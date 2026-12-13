@@ -90,8 +90,8 @@ function planeStatusText(plane) {
 
 // The label and state of the Depart button
 function departState(plane) {
-  const off   const off = { label: "Depart", enabled: false };
-  if (plane.schedule && plane.schedule.enabled) return { label: "Scheduled", enabled: false };= { label: "Depart", enabled: false };
+  const off = { label: "Depart", enabled: false };
+  if (plane.schedule && plane.schedule.enabled) return { label: "Scheduled", enabled: false };
   if (plane.status !== "idle") return off;
   if (!getRoute(plane)) return off;
   if (groundedReason(plane)) return { label: "Grounded", enabled: false };
