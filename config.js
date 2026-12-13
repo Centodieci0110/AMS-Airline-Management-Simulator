@@ -4,6 +4,10 @@ const CONFIG = {
   turnaroundMinutes: 40,     // time on the ground after landing
   startMoney: 15000000,
 
+  // ---------- Schedules ----------
+  minTurnaroundMinutes: 40,        // a scheduled turnaround can never be shorter than this
+  scheduleTurnaroundMinutes: 45,   // the turnaround a new scheduled flight starts with
+
   // ---------- Cabin refit (changing the seating of a plane you own) ----------
   refitCostFraction: 0.05,   // changing the whole cabin costs this share of the model's price (less if less is changed)
   refitDowntimeHours: 96,    // out of service this long when the whole cabin is changed
@@ -240,7 +244,7 @@ const PLANE_MODELS = [
   { id: "CR1L", name: "Bombardier CRJ100LR",        manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 3056, minRunwayM: 1920,  fuelBurnKgPerHour: 1750 },
   { id: "CRJ2", name: "Bombardier CRJ200",          manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 1824, minRunwayM: 1770,  fuelBurnKgPerHour: 1560 },
   { id: "CR2L", name: "Bombardier CRJ200LR",        manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 3148, minRunwayM: 1920,  fuelBurnKgPerHour: 1600 },
-  
+
   { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
   { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
   { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },

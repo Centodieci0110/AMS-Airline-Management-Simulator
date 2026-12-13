@@ -78,6 +78,8 @@ function planeStatusText(plane) {
     const job = plane.maint.job;
     return `${job ? job.label : "Maintenance"}, back in ${formatDuration(job ? job.minutesLeft : 0)}`;
   }
+  const scheduledText = scheduleStatusText(plane);
+  if (scheduledText) return scheduledText;
   const reason = groundedReason(plane);
   if (reason) return plane.grounded ? "Grounded by you" : `Grounded: ${reason}`;
   if (getRoute(plane) && !isAtRouteEnd(plane)) {
@@ -88,7 +90,8 @@ function planeStatusText(plane) {
 
 // The label and state of the Depart button
 function departState(plane) {
-  const off = { label: "Depart", enabled: false };
+  const off   const off = { label: "Depart", enabled: false };
+  if (plane.schedule && plane.schedule.enabled) return { label: "Scheduled", enabled: false };= { label: "Depart", enabled: false };
   if (plane.status !== "idle") return off;
   if (!getRoute(plane)) return off;
   if (groundedReason(plane)) return { label: "Grounded", enabled: false };
@@ -182,6 +185,7 @@ function buildFleetCard(plane) {
     <div class="specs ac-specs"></div>
     <div class="card-buttons">
       <button class="ac-ferry">Ferry to…</button>
+      <button class="ac-schedule">Schedule</button>
       <button class="ac-maint">Maintenance ▸</button>
       <button class="ac-sell">Sell</button>
     </div>`;
@@ -222,12 +226,14 @@ function buildFleetCard(plane) {
     fields: fields,
     select: select,
     ferry: root.querySelector(".ac-ferry"),
+    schedule: root.querySelector(".ac-schedule"),
     sell: root.querySelector(".ac-sell"),
   };
 
   card.ferry.addEventListener("click", () => {
     openPicker(airport => ferryTo(plane, airport.id), "Ferry to");
   });
+  card.schedule.addEventListener("click", () => openScheduleDialog(plane));
   root.querySelector(".ac-maint").addEventListener("click", () => showPanel("maintenance"));
   card.sell.addEventListener("click", () => sellPlane(plane));
 
@@ -383,7 +389,8 @@ function renderFleetCard(plane, card) {
   card.status.textContent = planeStatusText(plane) || `Parked at ${airportLabel(here)}`;
 
   if (card.select.value !== (plane.routeId || "")) card.select.value = plane.routeId || "";
-  card.select.disabled = !idle;
+  const scheduled = Boolean(plane.schedule && plane.schedule.enabled);
+  card.select.disabled = !idle || scheduled;
 
   const f = card.fields;
   f.location.textContent = plane.status === "flying" ? "In the air" : airportLabel(here);
@@ -402,7 +409,9 @@ function renderFleetCard(plane, card) {
   f.engines.textContent = "Not chosen";
   f.value.textContent = `$${sellValue(plane).toLocaleString()}`;
 
-  card.ferry.disabled = !idle;
+  card.ferry.disabled = !idle || scheduled;
+  const scheduleLabel = !plane.schedule ? "Schedule" : (plane.schedule.enabled ? "Schedule: on" : "Schedule: paused");
+  if (card.schedule.textContent !== scheduleLabel) card.schedule.textContent = scheduleLabel;
   card.sell.disabled = plane.status === "flying";
   card.sell.textContent = `Sell ($${sellValue(plane).toLocaleString()})`;
 }

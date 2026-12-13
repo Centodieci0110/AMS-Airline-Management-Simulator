@@ -372,5 +372,27 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 #auth-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
               padding: 1rem; text-align: center; background: #14181d; color: #e6e6e6; font-size: 1.2rem; }
 
+/* ---------- Schedules ---------- */
+#airport-picker { z-index: 150; }   /* so it opens above the schedule dialog */
+.schedule-box { width: min(760px, 96vw); max-height: 90vh; overflow-y: auto; }
+.sch-top { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: center; margin: 0.5rem 0; }
+.sch-days { display: flex; gap: 0.3rem; flex-wrap: wrap; margin: 0.4rem 0; }
+.sch-day { padding: 0.3rem 0.6rem; font-size: 0.9rem; }
+.sch-day.active { background: #2b7de9; border-color: #2b7de9; color: white; }
+.sch-timeline { position: relative; height: 44px; margin-top: 0.8rem; border-radius: 6px; overflow: hidden; background: rgba(128, 128, 128, 0.25); }
+.sch-seg { position: absolute; top: 4px; bottom: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; color: white; font-size: 0.75rem; white-space: nowrap; }
+.seg-flight { background: #2b7de9; }
+.seg-turn { background: #d98a2b; }
+.sch-axis { position: relative; height: 1.1rem; margin-bottom: 0.6rem; font-size: 0.7rem; opacity: 0.7; }
+.sch-axis span { position: absolute; transform: translateX(-50%); }
+.sch-leg { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.35rem 0; border-bottom: 1px solid rgba(128, 128, 128, 0.3); }
+.sch-num { width: 1.5rem; text-align: center; font-weight: bold; }
+.sch-route { min-width: 6.5rem; font-weight: bold; }
+.sch-cell { display: flex; flex-direction: column; padding: 0.25rem 0.55rem; border-radius: 6px; color: white; font-size: 0.85rem; }
+.sch-cell.flight { background: #2b7de9; }
+.sch-cell.turn { background: #d98a2b; }
+.sch-cell input { width: 4.5rem; padding: 0.15rem; font-size: 0.95rem; }
+.sch-problems { margin: 0.4rem 0; padding-left: 1.2rem; color: #ff6b6b; }
+
 /* Must stay last: hidden things stay hidden whatever else is set on them */
 .hidden { display: none !important; }

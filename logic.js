@@ -302,6 +302,7 @@ function land(plane) {
   plane.flightPax = null;
   plane.status = "turnaround";
   plane.turnaroundLeft = CONFIG.turnaroundMinutes;
+  if (leg.route) scheduleLanded(plane, leg);   // a scheduled flight: next leg, scheduled turnaround
   plane.minutesFlown = 0;
   recordLanding(plane, leg.distanceKm / plane.speedKmh);
 }
@@ -336,6 +337,7 @@ function advanceGame(ms) {
     state.clockMs += step;
     state.planes.forEach(plane => tickPlane(plane, step / 60000));
     state.routes.forEach(route => accrueDemand(route, step / 60000));
+    runSchedules();
     updateFuelPrice();
     processDeliveries();
     chargeHubCosts();
