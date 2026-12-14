@@ -394,5 +394,9 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 .sch-cell input { width: 4.5rem; padding: 0.15rem; font-size: 0.95rem; }
 .sch-problems { margin: 0.4rem 0; padding-left: 1.2rem; color: #ff6b6b; }
 
+.picker-country { font-weight: bold; background: rgba(128, 128, 128, 0.15); }
+.picker-airport { padding-left: 1.8rem; }
+.picker-note { padding: 0.6rem 0.4rem; color: #888; font-size: 0.9rem; }
+
 /* Must stay last: hidden things stay hidden whatever else is set on them */
 .hidden { display: none !important; }

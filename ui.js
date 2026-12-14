@@ -140,51 +140,105 @@ function openPicker(onChoose, label, describe) {
   pickerDescribe = describe || null;
   pickerCountry = null;
   document.getElementById("picker-filter").value = "";
+  pickerOpen = {};
+  pickerSearchClosed = {};
   document.getElementById("airport-picker").classList.remove("hidden");
   renderPicker();
+  // On a computer the search box is ready to type in. Not on phones: it would open the keyboard.
+  if (window.matchMedia("(pointer: fine)").matches) document.getElementById("picker-filter").focus();
 }
 
 function closePicker() {
   document.getElementById("airport-picker").classList.add("hidden");
 }
 
+// ---------- Airport picker: countries that expand, plus a search ----------
+let pickerOpen = {};            // country code -> true while its airports are shown
+let pickerSearchClosed = {};    // while searching: countries the player closed again
+const pickerNameCache = {};
+
+function pickerCountryName(code) {
+  return pickerNameCache[code] || (pickerNameCache[code] = countryName(code));
+}
+
+// How well an airport matches the search: 0 = exact code, 1 = starts with, 2 = contains, -1 = no match
+function airportMatchScore(a, query) {
+  const id = a.id.toLowerCase();
+  const iata = (a.iata || "").toLowerCase();
+  const city = a.city.toLowerCase();
+  if (id === query || iata === query) return 0;
+  if (id.startsWith(query) || iata.startsWith(query) || city.startsWith(query)) return 1;
+  if (city.includes(query) || a.name.toLowerCase().includes(query) ||
+      id.includes(query) || iata.includes(query)) return 2;
+  return -1;
+}
+
 function renderPicker() {
   const list = document.getElementById("picker-list");
-  const filter = document.getElementById("picker-filter").value.trim().toLowerCase();
-  const title = document.getElementById("picker-title");
-  const back = document.getElementById("picker-back");
+  const query = document.getElementById("picker-filter").value.trim().toLowerCase();
+  document.getElementById("picker-title").textContent = `${pickerLabel}: choose an airport`;
+  document.getElementById("picker-back").classList.add("hidden");
+  const scroll = list.scrollTop;
   list.innerHTML = "";
 
-  if (pickerCountry === null) {
-    // Step 1: the countries
-    title.textContent = `${pickerLabel}: choose a country`;
-    back.classList.add("hidden");
+  // Group the airports by country (only the ones that match the search)
+  const groups = {};
+  AIRPORTS.forEach(a => {
+    let score = 0;
+    if (query) {
+      score = airportMatchScore(a, query);
+      if (score < 0 && pickerCountryName(a.country).toLowerCase().includes(query)) score = 3;
+      if (score < 0) return;
+    }
+    (groups[a.country] = groups[a.country] || []).push({ airport: a, score: score });
+  });
 
-    const counts = {};
-    AIRPORTS.forEach(a => { counts[a.country] = (counts[a.country] || 0) + 1; });
+  const entries = Object.keys(groups).map(code => {
+    const items = groups[code].sort((x, y) =>
+      x.score - y.score || x.airport.city.localeCompare(y.airport.city));
+    return { code: code, name: pickerCountryName(code), items: items, best: items[0].score };
+  }).sort((x, y) => (query ? x.best - y.best : 0) || x.name.localeCompare(y.name));
 
-    Object.keys(counts)
-      .map(code => ({ code: code, name: countryName(code) }))
-      .filter(c => c.name.toLowerCase().includes(filter))
-      .sort((x, y) => x.name.localeCompare(y.name))
-      .forEach(c => addPickerItem(`${c.name} (${counts[c.code]})`, () => {
-        pickerCountry = c.code;
-        document.getElementById("picker-filter").value = "";
-        renderPicker();
-      }));
-  } else {
-    // Step 2: the airports in that country
-    title.textContent = countryName(pickerCountry);
-    back.classList.remove("hidden");
+  const LIMIT = 300;
+  let shown = 0;
+  entries.forEach(entry => {
+    const expanded = query ? !pickerSearchClosed[entry.code] : Boolean(pickerOpen[entry.code]);
 
-    AIRPORTS
-      .filter(a => a.country === pickerCountry)
-      .filter(a => `${a.city} ${a.name} ${a.id} ${a.iata}`.toLowerCase().includes(filter))
-      .sort((x, y) => x.city.localeCompare(y.city))
-      .forEach(a => addPickerItem(
-        `${a.city} (${a.iata || a.id}) – ${a.name}${pickerDescribe ? " · " + pickerDescribe(a) : ""}`,
-        () => chooseAirport(a)));
-  }
+    const header = document.createElement("button");
+    header.className = "picker-item picker-country";
+    header.textContent = `${expanded ? "▾" : "▸"} ${entry.name} (${entry.items.length})`;
+    header.addEventListener("click", () => {
+      if (query) pickerSearchClosed[entry.code] = expanded;
+      else pickerOpen[entry.code] = !expanded;
+      renderPicker();
+    });
+    list.appendChild(header);
+    if (!expanded) return;
+
+    entry.items.forEach(item => {
+      if (shown >= LIMIT) return;
+      shown++;
+      const a = item.airport;
+      const codes = a.iata ? `${a.iata} / ${a.id}` : a.id;
+      const extra = pickerDescribe ? " · " + pickerDescribe(a) : "";
+      const button = document.createElement("button");
+      button.className = "picker-item picker-airport";
+      button.textContent = `${a.city} (${codes}) – ${a.name}${extra}`;
+      button.addEventListener("click", () => chooseAirport(a));
+      list.appendChild(button);
+    });
+  });
+
+  const note = text => {
+    const el = document.createElement("div");
+    el.className = "picker-note";
+    el.textContent = text;
+    list.appendChild(el);
+  };
+  if (entries.length === 0) note("No airports found.");
+  else if (shown >= LIMIT) note(`Showing the first ${LIMIT} airports. Type more of the name or code to narrow it down.`);
+
+  list.scrollTop = scroll;   // keeps your place when a country opens or closes
 }
 
 function buildRouteForm() {
@@ -194,7 +248,10 @@ function buildRouteForm() {
     document.getElementById("picker-filter").value = "";
     renderPicker();
   });
-  document.getElementById("picker-filter").addEventListener("input", renderPicker);
+  document.getElementById("picker-filter").addEventListener("input", () => {
+    pickerSearchClosed = {};   // a new search shows all matching countries open
+    renderPicker();
+  });
 
   // Clicking the dark background or pressing Escape closes the picker
   document.getElementById("airport-picker").addEventListener("click", event => {
