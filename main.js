@@ -25,7 +25,7 @@ buildResetButton();
 document.getElementById("account-name").textContent = user.displayName || user.email || "player";
 document.getElementById("logout").addEventListener("click", () => {
   saveGame();
-  logOut();
+  cloudSaveNow().then(logOut, logOut);   // copy to the cloud first, then log out
 });
 if (typeof L !== "undefined") {   // skip the map if Leaflet could not load
   buildMap();
@@ -37,16 +37,27 @@ setInterval(tick, CONFIG.tickMs);
 }
 
 // The game starts once we know who is logged in. Nobody logged in: go to the login page.
-authReady.then(user => {
+authReady.then(async user => {
   if (!user) {
     location.replace("login.html");
     return;
   }
   try {
+    SAVE_KEY = "airline-sim-save-" + user.uid;
+    adoptOldSave(user);
+    const cloudResult = await syncFromCloud(user);   // takes the newest save from the cloud, if there is one
     startGame(user);
     document.getElementById("auth-cover").remove();
+    buildCloudUi();
+    if (cloudResult === "failed") {
+      toastError("Cloud save unavailable", cloudError);
+    } else {
+      saveGame();
+      cloudSaveNow();   // the first cloud save takes over the game on this device
+    }
   } catch (error) {
-    document.getElementById("auth-cover").textContent = "The game could not start: " + error.message;
+    const cover = document.getElementById("auth-cover");
+    if (cover) cover.textContent = "The game could not start: " + error.message;
     throw error;
   }
 }).catch(error => {

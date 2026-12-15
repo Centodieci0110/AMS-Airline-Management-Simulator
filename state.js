@@ -31,12 +31,13 @@ const SAVE_VERSION = 3;   // raise this number whenever the saved data format ch
 let resetting = false;    // stops auto-save from re-saving while we reset
 
 function saveGame() {
-  if (resetting) return;
+  if (resetting || saveBlocked) return;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: state }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), state: state }));
   } catch (error) {
     console.error("Could not save:", error);
   }
+  cloudMaybeSave();
 }
 
 // Returns true if a save was found and loaded
@@ -114,5 +115,7 @@ function loadGame() {
 function resetGame() {
   resetting = true;
   localStorage.removeItem(SAVE_KEY);
-  location.reload();
+  // The cloud save has to go too, otherwise it would come back
+  const done = () => location.reload();
+  cloudDeleteSave().then(done, done);
 }

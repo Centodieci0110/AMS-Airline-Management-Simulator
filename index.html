@@ -119,6 +119,8 @@
       <h3>Account</h3>
       <p>Logged in as <strong id="account-name"></strong></p>
       <button id="logout">Log out</button>
+      <p id="cloud-status" class="hint"></p>
+      <button id="cloud-save-now">Save to cloud now</button>
       <h3>Game</h3>
       <button id="reset">Reset game</button>
     </section>
@@ -179,8 +181,10 @@
   <script src="dev.js"></script>   <!-- DEV ONLY: remove together with dev.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script src="auth.js"></script>
+  <script src="cloud.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
