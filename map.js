@@ -143,7 +143,7 @@ function updateMapFlights() {
       }
 
       const minutes = plane.minutesFlown + (plane.minutesFlown === 0 ? 0 : extraMinutes);
-      const progress = Math.min(1, minutes / flightDurationMinutes(plane));
+      const progress = flightProgress(plane, minutes);
 
       position = [
         from[0] + (to[0] - from[0]) * progress,

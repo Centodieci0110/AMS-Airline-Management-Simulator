@@ -10,7 +10,10 @@ function fuelForKm(plane, km) {
 // How much fuel the plane's current (or next) flight needs
 function fuelNeededKg(plane) {
   const leg = currentLeg(plane);
-  return leg ? fuelForKm(plane, leg.distanceKm) : 0;
+  if (!leg) return 0;
+  const p = flightProfile(plane, leg.from, leg.to, leg.distanceKm);
+  const hours = p.airborne / 60 + ((p.taxiOut + p.taxiIn) / 60) * TAXI_FUEL_FACTOR;
+  return Math.ceil(hours * fuelBurnOf(plane));
 }
 
 // Called every tick. Once every fuelPriceUpdateMinutes (24 hours) the price moves by

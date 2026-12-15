@@ -19,7 +19,7 @@ function scheduleTimes(plane, schedule) {
   return schedule.legs.map((leg, i) => {
     const from = legFrom(schedule, i);
     const km = Math.round(haversineKm(AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to]));
-    const flight = (km / plane.speedKmh) * 60;
+    const flight = flightProfile(plane, AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to], km).block;
     const row = {
       from: from,
       to: leg.to,

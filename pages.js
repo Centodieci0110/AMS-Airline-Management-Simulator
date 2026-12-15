@@ -39,7 +39,7 @@ function hoursToCheck(plane, key) {
   const spec = maintSpec(plane).checks[key];
   const since = plane.maint.since[key];
   const route = getRoute(plane);
-  const hoursPerFlight = route ? route.distanceKm / plane.speedKmh : 1;
+  const hoursPerFlight = route ? flightHours(plane, route) : 1;
   const options = [];
   if (spec.intervalHours) options.push(spec.intervalHours - since.hours);
   if (spec.intervalFlights) options.push((spec.intervalFlights - since.flights) * hoursPerFlight);
@@ -428,10 +428,10 @@ function renderRouteRow(plane, row) {
   let minutes = 0;
   if (leg) {
     codes = `${airportCode(leg.from)} - ${airportCode(leg.to)}`;
-    minutes = (leg.distanceKm / plane.speedKmh) * 60;
+    minutes = flightProfile(plane, leg.from, leg.to, leg.distanceKm).block;
   } else if (route) {
     codes = `${airportCode(AIRPORT_BY_ID[route.aId])} - ${airportCode(AIRPORT_BY_ID[route.bId])}`;
-    minutes = (route.distanceKm / plane.speedKmh) * 60;
+    minutes = flightProfile(plane, AIRPORT_BY_ID[route.aId], AIRPORT_BY_ID[route.bId], route.distanceKm).block;
   }
 
   row.reg.textContent = plane.name;

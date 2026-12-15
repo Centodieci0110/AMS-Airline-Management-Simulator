@@ -96,7 +96,7 @@ function toCity(plane) {
 
 function flightDurationMinutes(plane) {
   const leg = currentLeg(plane);
-  return leg ? (leg.distanceKm / plane.speedKmh) * 60 : 0;
+  return leg ? flightProfile(plane, leg.from, leg.to, leg.distanceKm).block : 0;
 }
 
 // Passengers per day, each way, between two airports at the base price.
@@ -304,7 +304,7 @@ function land(plane) {
   plane.turnaroundLeft = CONFIG.turnaroundMinutes;
   if (leg.route) scheduleLanded(plane, leg);   // a scheduled flight: next leg, scheduled turnaround
   plane.minutesFlown = 0;
-  recordLanding(plane, leg.distanceKm / plane.speedKmh);
+  recordLanding(plane, flightProfile(plane, leg.from, leg.to, leg.distanceKm).airborne / 60);
 }
 
 // Moves one plane forward by this many game minutes

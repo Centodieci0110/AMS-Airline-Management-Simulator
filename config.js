@@ -817,3 +817,19 @@ const HUB_TIERS = {
 };
 const HUB_SIZE_GROWTH = 1.45;    // each airport size point makes the costs this many times higher
 const HUB_CLOSE_FRACTION = 0.5;  // closing a hub costs this share of what it cost to open
+
+// ---------- Flight profile (see flight-profile.js) ----------
+// Minutes per aircraft category. To change one model, add climbMinutes, descentMinutes,
+// taxiOutMinutes or taxiInMinutes to its line in PLANE_MODELS.
+// The taxi times are for an airport of size 5: bigger airports take longer, smaller ones less.
+const FLIGHT_PROFILE_DEFAULTS = {
+  "Turboprop":    { climb: 14, descent: 11, taxiOut: 6,  taxiIn: 4 },
+  "Regional jet": { climb: 18, descent: 15, taxiOut: 8,  taxiIn: 5 },
+  "Narrowbody":   { climb: 22, descent: 20, taxiOut: 10, taxiIn: 6 },
+  "Widebody":     { climb: 28, descent: 24, taxiOut: 13, taxiIn: 8 },
+};
+const SPEED_RAMP_EXPONENT = 0.5;   // 0.5 = quick acceleration at first, then easing off (average = 2/3 of cruise speed). 1 = steady.
+const MIN_AIRBORNE_MINUTES = 12;   // the shortest time in the air, so very short hops are not unrealistically quick
+const TAXI_SIZE_BASE = 0.4;        // taxi time = base time x (TAXI_SIZE_BASE + TAXI_SIZE_PER_POINT x airport size)
+const TAXI_SIZE_PER_POINT = 0.12;
+const TAXI_FUEL_FACTOR = 0.15;     // taxiing burns this share of the cruise fuel per hour
