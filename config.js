@@ -226,9 +226,9 @@ const PLANE_MODELS = [
   { id: "B78X", name: "Boeing 787-10",     manufacturer: "Boeing",  category: "Widebody",     seats: 434, speedKmh: 903, price: 250000, rangeKm: 13890, minRunwayM: 2900, fuelBurnKgPerHour: 5400 },
   
   
-  { id: "B461", name: "BAe 146-100",        manufacturer: "British Aerospace", category: "Regional Jet", seats: 93,  speedKmh: 767, price: 40000, rangeKm: 3870, minRunwayM: 1195,  fuelBurnKgPerHour: 2230 },
-  { id: "B462", name: "BAe 146-200",        manufacturer: "British Aerospace", category: "Regional Jet", seats: 112, speedKmh: 767, price: 40000, rangeKm: 3650, minRunwayM: 1390,  fuelBurnKgPerHour: 2240 },
-  { id: "B463", name: "BAe 146-300",        manufacturer: "British Aerospace", category: "Regional Jet", seats: 128, speedKmh: 767, price: 40000, rangeKm: 3340, minRunwayM: 1535,  fuelBurnKgPerHour: 2290 },
+  { id: "B461", name: "BAe 146-100",        manufacturer: "British Aerospace", category: "Regional jet", seats: 93,  speedKmh: 767, price: 40000, rangeKm: 3870, minRunwayM: 1195,  fuelBurnKgPerHour: 2230 },
+  { id: "B462", name: "BAe 146-200",        manufacturer: "British Aerospace", category: "Regional jet", seats: 112, speedKmh: 767, price: 40000, rangeKm: 3650, minRunwayM: 1390,  fuelBurnKgPerHour: 2240 },
+  { id: "B463", name: "BAe 146-300",        manufacturer: "British Aerospace", category: "Regional jet", seats: 128, speedKmh: 767, price: 40000, rangeKm: 3340, minRunwayM: 1535,  fuelBurnKgPerHour: 2290 },
 
 
   { id: "BE99", name: "Beechcraft Model 99",       manufacturer: "Beechcraft", category: "Turboprop", seats: 17, speedKmh: 410, price: 40000, rangeKm: 1690, minRunwayM: 975,   fuelBurnKgPerHour: 270 },
@@ -245,11 +245,22 @@ const PLANE_MODELS = [
   { id: "CRJ2", name: "Bombardier CRJ200",          manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 1824, minRunwayM: 1770,  fuelBurnKgPerHour: 1560 },
   { id: "CR2L", name: "Bombardier CRJ200LR",        manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 3148, minRunwayM: 1920,  fuelBurnKgPerHour: 1600 },
 
-  { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
-  { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
-  { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
-  { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
+  { id: "CRJ5", name: "Bombardier CRJ550",            manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 829, price: 40000, rangeKm: 1850, minRunwayM: 1360,  fuelBurnKgPerHour: 1350 },
 
+  { id: "CRJ7", name: "Bombardier CRJ700",            manufacturer: "Bombardier", category: "Regional jet", seats: 69, speedKmh: 829, price: 40000, rangeKm: 3152, minRunwayM: 1516,  fuelBurnKgPerHour: 1400 },
+  { id: "CR7E", name: "Bombardier CRJ700ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 68, speedKmh: 829, price: 40000, rangeKm: 3763, minRunwayM: 1605,  fuelBurnKgPerHour: 1400 },
+  { id: "CR71", name: "Bombardier CRJ701",            manufacturer: "Bombardier", category: "Regional jet", seats: 72, speedKmh: 829, price: 40000, rangeKm: 2656, minRunwayM: 1564,  fuelBurnKgPerHour: 1410 },
+  { id: "CR7R", name: "Bombardier CRJ701ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 72, speedKmh: 829, price: 40000, rangeKm: 3208, minRunwayM: 1676,  fuelBurnKgPerHour: 1400 },
+  { id: "CR72", name: "Bombardier CRJ702",            manufacturer: "Bombardier", category: "Regional jet", seats: 78, speedKmh: 829, price: 40000, rangeKm: 2300, minRunwayM: 1564,  fuelBurnKgPerHour: 1400 },
+  { id: "CR73", name: "Bombardier CRJ702ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 78, speedKmh: 829, price: 40000, rangeKm: 2900, minRunwayM: 1676,  fuelBurnKgPerHour: 1400 },
+
+  { id: "CRJ9", name: "Bombardier CRJ900",              manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2500, minRunwayM: 1760,  fuelBurnKgPerHour: 1525 },
+  { id: "CR9E", name: "Bombardier CRJ900ER",            manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2535, minRunwayM: 1770,  fuelBurnKgPerHour: 1525 },
+  { id: "CR9L", name: "Bombardier CRJ900LR",            manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2915, minRunwayM: 1860,  fuelBurnKgPerHour: 1530 },
+
+  { id: "CRJX", name: "Bombardier CRJ1000",             manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 2698, minRunwayM: 1990,  fuelBurnKgPerHour: 1675 },
+  { id: "CRXR", name: "Bombardier CRJ1000ER",           manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 3056, minRunwayM: 2030,  fuelBurnKgPerHour: 1675 },
+  { id: "CRXL", name: "Bombardier CRJ1000EL",           manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 1908, minRunwayM: 1820,  fuelBurnKgPerHour: 1625 },
 
 
   { id: "C408", name: "Cessna 408P",                    manufacturer: "Cessna", category: "Turboprop", seats: 19, speedKmh: 390, price: 40000, rangeKm: 715,  minRunwayM: 1116,  fuelBurnKgPerHour: 410 },
@@ -488,13 +499,28 @@ const MARKET = {
   C2GC: { status: "outOfProduction", priceUsed: 2200000 }, 
   C2EX: { status: "Production",      priceNew:  2950000,  priceUsed: 2700000 }, 
 
+
   CRJ1: { status: "outOfProduction", priceUsed: 1500000 }, 
-  CR1L: { status: "outOfProduction", priceUsed: 2000000 }, 
-  CRJ2: { status: "outOfProduction", priceUsed: 4500000 }, 
-  CR2L: { status: "outOfProduction", priceUsed: 6000000 }, 
+  CR1L: { status: "outOfProduction", priceUsed: 3200000 }, 
+  CRJ2: { status: "outOfProduction", priceUsed: 5500000 }, 
+  CR2L: { status: "outOfProduction", priceUsed: 7000000 }, 
 
+  CRJ5: { status: "outOfProduction", priceUsed: 30500000 }, 
 
+  CRJ7: { status: "outOfProduction", priceUsed: 12100000  }, 
+  CR7E: { status: "outOfProduction", priceUsed: 15500000 }, 
+  CR71: { status: "outOfProduction", priceUsed: 13100000  }, 
+  CR7R: { status: "outOfProduction", priceUsed: 14200000  }, 
+  CR72: { status: "outOfProduction", priceUsed: 13600000  }, 
+  CR73: { status: "outOfProduction", priceUsed: 15700000  }, 
 
+  CRJ9: { status: "outOfProduction", priceUsed: 26000000  }, 
+  CR9E: { status: "outOfProduction", priceUsed: 29000000  }, 
+  CR9L: { status: "outOfProduction", priceUsed: 33000000  }, 
+
+  CRJX: { status: "outOfProduction", priceUsed: 38000000  }, 
+  CRXR: { status: "outOfProduction", priceUsed: 39200000  }, 
+  CRXL: { status: "outOfProduction", priceUsed: 35100000  }, 
 
 
   DH6A: { status: "outOfProduction", priceUsed: 1800000 }, 
@@ -696,6 +722,22 @@ built(1992, 1996, ["CR1L"]);
 built(1996, 2006, ["CRJ2"]);
 built(1996, 2006, ["CR2L"]);
 
+built(2019, 2026, ["CRJ5"]);
+
+built(2001, 2020, ["CRJ7"]);
+built(2001, 2020, ["CR7E"]);
+built(2001, 2020, ["CR71"]);
+built(2001, 2020, ["CR7R"]);
+built(2001, 2020, ["CR72"]);
+built(2001, 2020, ["CR73"]);
+
+built(2003, 2021, ["CRJ9"]);
+built(2003, 2021, ["CR9E"]);
+built(2003, 2021, ["CR9L"]);
+
+built(2010, 2020, ["CRJX"]);
+built(2010, 2020, ["CRXR"]);
+built(2010, 2020, ["CRXL"]);
 
 
 // Cessna
