@@ -61,6 +61,86 @@ function makeUsedListing(model, nowMs, elapsedFraction) {
   };
 }
 
+// A random whole number with this average (how many new listings turn up in an hour, for example)
+function poissonCount(lambda) {
+  if (lambda <= 0) return 0;
+  if (lambda > 30) {   // for big numbers a bell curve is close enough
+    const u1 = Math.random() || 1e-9;
+    const u2 = Math.random();
+    const gauss = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * gauss));
+  }
+  const limit = Math.exp(-lambda);
+  let count = 0;
+  let p = 1;
+  do { count++; p *= Math.random(); } while (p > limit);
+  return count - 1;
+}
+
+// How many were built: from the model's line, or the old table
+function builtCountOf(model) {
+  if (model.built !== undefined) return model.built;
+  return typeof AIRCRAFT_BUILT !== "undefined" ? AIRCRAFT_BUILT[model.id] : undefined;
+}
+
+// [first delivery year, last delivery year or null if still produced]: from the model's line, or the old table
+function productionYearsOf(model) {
+  if (model.firstDelivery !== undefined) {
+    return [model.firstDelivery, model.lastDelivery === undefined ? null : model.lastDelivery];
+  }
+  return typeof PRODUCTION_YEARS !== "undefined" ? PRODUCTION_YEARS[model.id] : undefined;
+}
+
+// How many used aircraft of this model are for sale on average:
+// the number built, times the share still flying, times the share that is on the market
+function usedTarget(model) {
+  if (marketInfo(model).priceUsed === null) return 0;   // not sold used
+  const built = builtCountOf(model);
+  if (built === undefined) return CONFIG.usedListingsPerModel;   // not in the table: the old number
+
+  const nowYear = 1970 + state.clockMs / (365.2425 * DAY_MS);
+  const years = productionYearsOf(model);
+  let flying = 1;   // still in production: nearly all of them are flying
+  if (years && years[1] !== null) {
+    flying = Math.max(0.1, 1 - (nowYear - years[1]) / USED_INACTIVE_YEARS);
+  }
+  return built * flying * USED_FOR_SALE_SHARE;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // Runs every tick: removes expired listings and adds new ones
 function updateUsedMarket() {
   ensureUsedMarket();
@@ -275,52 +355,6 @@ function deliverAllNow() {
   state.orders.forEach(order => { order.deliverAtMs = state.clockMs; });
   processDeliveries();
   render();
-}
-
-// A random whole number with this average (how many new listings turn up in an hour, for example)
-function poissonCount(lambda) {
-  if (lambda <= 0) return 0;
-  if (lambda > 30) {   // for big numbers a bell curve is close enough
-    const u1 = Math.random() || 1e-9;
-    const u2 = Math.random();
-    const gauss = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-    return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * gauss));
-  }
-  const limit = Math.exp(-lambda);
-  let count = 0;
-  let p = 1;
-  do { count++; p *= Math.random(); } while (p > limit);
-  return count - 1;
-}
-
-// How many were built: from the model's line, or the old table
-function builtCountOf(model) {
-  if (model.built !== undefined) return model.built;
-  return typeof AIRCRAFT_BUILT !== "undefined" ? AIRCRAFT_BUILT[model.id] : undefined;
-}
-
-// [first delivery year, last delivery year or null if still produced]: from the model's line, or the old table
-function productionYearsOf(model) {
-  if (model.firstDelivery !== undefined) {
-    return [model.firstDelivery, model.lastDelivery === undefined ? null : model.lastDelivery];
-  }
-  return typeof PRODUCTION_YEARS !== "undefined" ? PRODUCTION_YEARS[model.id] : undefined;
-}
-
-// How many used aircraft of this model are for sale on average:
-// the number built, times the share still flying, times the share that is on the market
-function usedTarget(model) {
-  if (marketInfo(model).priceUsed === null) return 0;   // not sold used
-  const built = builtCountOf(model);
-  if (built === undefined) return CONFIG.usedListingsPerModel;   // not in the table: the old number
-
-  const nowYear = 1970 + state.clockMs / (365.2425 * DAY_MS);
-  const years = productionYearsOf(model);
-  let flying = 1;   // still in production: nearly all of them are flying
-  if (years && years[1] !== null) {
-    flying = Math.max(0.1, 1 - (nowYear - years[1]) / USED_INACTIVE_YEARS);
-  }
-  return built * flying * USED_FOR_SALE_SHARE;
 }
 
 // Runs when the game starts: takes listings off the market that no longer fit,
