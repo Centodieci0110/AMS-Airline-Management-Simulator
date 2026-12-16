@@ -400,5 +400,9 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 
 #auth-cover { flex-direction: column; gap: 1rem; }
 
+.sch-cell.depart { background: #3a7d44; }
+.sch-cell.bad { outline: 2px solid #ff6b6b; }
+.sch-cell input[type="time"] { width: 6.5rem; padding: 0.15rem; font-size: 0.95rem; }
+
 /* Must stay last: hidden things stay hidden whatever else is set on them */
 .hidden { display: none !important; }

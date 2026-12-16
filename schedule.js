@@ -13,51 +13,92 @@ function legFrom(schedule, i) {
   return i === 0 ? schedule.base : schedule.legs[i - 1].to;
 }
 
-// The flights of a schedule with their times, for this plane. Offsets are minutes after the rotation starts.
-function scheduleTimes(plane, schedule) {
-  let offset = 0;
-  return schedule.legs.map((leg, i) => {
-    const from = legFrom(schedule, i);
-    const km = Math.round(haversineKm(AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to]));
-    const flight = flightProfile(plane, AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to], km).block;
-    const row = {
-      from: from,
-      to: leg.to,
-      distanceKm: km,
-      flightMinutes: flight,
-      turnaround: leg.turnaround,
-      depOffset: offset,
-      arrOffset: offset + flight,
-    };
-    offset += flight + leg.turnaround;
-    return row;
-  });
+// ---------- Timetable times: whole 5 minutes, like airline timetables ----------
+const SCHEDULE_STEP = 5;
+
+function roundToStep(minutes) { return Math.round(minutes / SCHEDULE_STEP) * SCHEDULE_STEP; }
+function roundUpToStep(minutes) { return Math.ceil(minutes / SCHEDULE_STEP) * SCHEDULE_STEP; }
+
+// The flight time as printed in a timetable: the nearest 5 minutes,
+// but never more than a minute shorter than the real flight time
+function scheduledBlock(block) {
+  let minutes = roundToStep(block);
+  if (minutes < block - 1) minutes += SCHEDULE_STEP;
+  return minutes;
 }
 
-function rotationMinutes(times) {
-  const last = times[times.length - 1];
-  return last ? last.arrOffset + last.turnaround : 0;
+// Schedules saved before there were departure times: work the times out from the old turnarounds
+function upgradeSchedule(plane, schedule) {
+  if (schedule.legs.every(leg => leg.time !== undefined)) return;
+  let clock = schedule.startMinute;
+  schedule.legs.forEach((leg, i) => {
+    const from = legFrom(schedule, i);
+    const km = Math.round(haversineKm(AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to]));
+    const block = flightProfile(plane, AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to], km).block;
+    const start = roundToStep(clock);
+    leg.time = ((start % 1440) + 1440) % 1440;
+    clock = start + scheduledBlock(block) + (leg.turnaround || CONFIG.scheduleTurnaroundMinutes);
+  });
+  schedule.startMinute = schedule.legs[0].time;
+}
+
+// The flights of a schedule with their times, for this plane.
+// depart / arrive: minutes after midnight of the day the rotation starts (1440 and up = the next day).
+// depOffset / arrOffset: minutes after the first departure. turnaround: ground time before the next departure.
+function scheduleTimes(plane, schedule) {
+  if (schedule.legs.length > 0) upgradeSchedule(plane, schedule);
+  const rows = [];
+  let previousArrival = 0;
+  schedule.legs.forEach((leg, i) => {
+    const from = legFrom(schedule, i);
+    const km = Math.round(haversineKm(AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to]));
+    const block = flightProfile(plane, AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to], km).block;
+    const printed = scheduledBlock(block);
+    // The first flight leaves at its time. The others at the first time of day after the previous landing.
+    const depart = i === 0
+      ? leg.time
+      : leg.time + Math.ceil((previousArrival - leg.time) / 1440) * 1440;
+    rows.push({
+      from: from, to: leg.to, distanceKm: km,
+      realMinutes: block, flightMinutes: printed,
+      depart: depart, arrive: depart + printed,
+    });
+    previousArrival = depart + printed;
+  });
+
+  const first = rows.length > 0 ? rows[0].depart : 0;
+  rows.forEach((row, i) => {
+    row.depOffset = row.depart - first;
+    row.arrOffset = row.arrive - first;
+    // The last turnaround lasts until the first flight of the next day
+    const nextDeparture = i + 1 < rows.length ? rows[i + 1].depart : first + 1440;
+    row.turnaround = nextDeparture - row.arrive;
+  });
+  return rows;
 }
 
 // Everything that is wrong with a schedule. An empty list means it can be saved.
 function scheduleProblems(plane, schedule) {
-  const problems = [];
   if (schedule.legs.length === 0) return ["Add at least one flight."];
+  const problems = [];
+  const code = id => airportCode(AIRPORT_BY_ID[id]);
+  const times = scheduleTimes(plane, schedule);
 
-  schedule.legs.forEach((leg, i) => {
-    const from = legFrom(schedule, i);
-    const km = Math.round(haversineKm(AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to]));
-    const reason = whyCannotFly(plane, { distanceKm: km, aId: from, bId: leg.to });
-    if (reason) {
-      problems.push(`${airportCode(AIRPORT_BY_ID[from])} - ${airportCode(AIRPORT_BY_ID[leg.to])}: ${reason}`);
+  times.forEach((row, i) => {
+    const reason = whyCannotFly(plane, { distanceKm: row.distanceKm, aId: row.from, bId: row.to });
+    if (reason) problems.push(`${code(row.from)} - ${code(row.to)}: ${reason}`);
+
+    if (row.turnaround < CONFIG.minTurnaroundMinutes) {
+      const earliest = clockText(roundUpToStep(row.arrive + CONFIG.minTurnaroundMinutes));
+      const last = i === times.length - 1;
+      problems.push(last
+        ? `The last flight lands too late: the first flight of the next day needs at least ${CONFIG.minTurnaroundMinutes} min on the ground (earliest ${earliest}).`
+        : `Flight ${i + 2} leaves too early: at least ${CONFIG.minTurnaroundMinutes} min are needed in ${code(row.to)} after landing (earliest ${earliest}).`);
     }
   });
+
   if (schedule.legs[schedule.legs.length - 1].to !== schedule.base) {
     problems.push("The last flight must return to the base, so the rotation can repeat.");
-  }
-  const total = rotationMinutes(scheduleTimes(plane, schedule));
-  if (total > 24 * 60) {
-    problems.push(`The rotation takes ${formatHM(total)}. It has to fit in one day.`);
   }
   if (!schedule.days.some(Boolean)) problems.push("Choose at least one day.");
   return problems;
@@ -140,7 +181,7 @@ function scheduleLanded(plane, landedLeg) {
   const current = times[sched.index];
   if (!current || current.from !== landedLeg.from.id || current.to !== landedLeg.to.id) return;
 
-  plane.turnaroundLeft = current.turnaround;
+  plane.turnaroundLeft = Math.min(current.turnaround, CONFIG.minTurnaroundMinutes);   // then it waits for the departure time
   sched.index += 1;
   if (sched.index >= times.length) {   // the rotation is finished: wait for the next operating day
     sched.index = 0;
@@ -194,10 +235,9 @@ function buildScheduleDialog() {
   box.innerHTML = `
     <div class="picker-box schedule-box">
       <div class="picker-head"><strong id="sch-title"></strong><button id="sch-x">✕</button></div>
-      <p class="shop-sub">The plane flies this rotation by itself on the chosen days. Times are in your computer's time, like the clock at the top.</p>
+      <p class="shop-sub">Choose when each flight departs. Times use steps of 5 minutes, like an airline timetable, and the ground time between flights is worked out from them (at least 40 minutes). A departure earlier than the landing means the next day. The plane flies this by itself on the chosen days. Times are in your computer's time, like the clock at the top.</p>
       <div class="sch-top">
         <label>Base airport <button id="sch-base"></button></label>
-        <label>First departure <input id="sch-start" type="time"></label>
       </div>
       <div id="sch-days" class="sch-days"></div>
       <div id="sch-timeline"></div>
@@ -224,11 +264,6 @@ function buildScheduleDialog() {
 
   document.getElementById("sch-base").addEventListener("click", () => {
     openPicker(airport => { scheduleDraft.base = airport.id; renderScheduleDialog(); }, "Base airport");
-  });
-  document.getElementById("sch-start").addEventListener("change", event => {
-    const [h, m] = event.target.value.split(":").map(Number);
-    if (!Number.isNaN(h)) scheduleDraft.startMinute = h * 60 + (m || 0);
-    renderScheduleDialog();
   });
   document.getElementById("sch-add").addEventListener("click", () => {
     openPicker(airport => addScheduleLeg(airport.id), "Fly to");
@@ -269,7 +304,15 @@ function addScheduleLeg(toId) {
     toastError("Can't add this flight", reason);
     return;
   }
-  draft.legs.push({ to: toId, turnaround: CONFIG.scheduleTurnaroundMinutes });
+
+  // The first flight starts at 07:00. A later flight starts 45 minutes after the previous landing.
+  let time = 7 * 60;
+  if (draft.legs.length > 0) {
+    const times = scheduleTimes(schedulePlane, draft);
+    const arrival = times[times.length - 1].arrive;
+    time = roundUpToStep(arrival + CONFIG.scheduleTurnaroundMinutes) % 1440;
+  }
+  draft.legs.push({ to: toId, time: time });
   renderScheduleDialog();
 }
 
@@ -278,11 +321,11 @@ function renderScheduleDialog() {
   const draft = scheduleDraft;
   if (!plane || !draft) return;
   const code = id => airportCode(AIRPORT_BY_ID[id]);
+  if (draft.legs.length > 0) draft.startMinute = draft.legs[0].time;   // the first flight's time is the start time
   const times = scheduleTimes(plane, draft);
 
   document.getElementById("sch-title").textContent = `Schedule: ${plane.name} (${plane.modelName})`;
   document.getElementById("sch-base").textContent = airportLabel(AIRPORT_BY_ID[draft.base]);
-  document.getElementById("sch-start").value = minutesToTime(draft.startMinute);
 
   // Days
   const daysBox = document.getElementById("sch-days");
@@ -319,10 +362,10 @@ function renderScheduleDialog() {
     };
     times.forEach(t => {
       const name = `${code(t.from)} → ${code(t.to)}`;
-      addSegment(draft.startMinute + t.depOffset, t.flightMinutes, "seg-flight", name,
-                 `${name}, flight ${formatHM(t.flightMinutes)}`);
-      addSegment(draft.startMinute + t.arrOffset, t.turnaround, "seg-turn", "",
-                 `Turnaround in ${code(t.to)}: ${t.turnaround} min`);
+      addSegment(t.depart, t.flightMinutes, "seg-flight", name,
+                 `${name}, ${clockText(t.depart)} - ${clockText(t.arrive)}`);
+      addSegment(t.arrive, t.turnaround, "seg-turn", "",
+                 `On the ground in ${code(t.to)}: ${formatHM(t.turnaround)}`);
     });
     const axis = schEl("div", "sch-axis");
     for (let h = 0; h <= 24; h += 3) {
@@ -333,34 +376,38 @@ function renderScheduleDialog() {
     timelineBox.append(bar, axis);
   }
 
-  // The flights, each with a flight box and a turnaround box
+  // The flights: departure time (you choose), flight box, turnaround box (worked out)
   const legsBox = document.getElementById("sch-legs");
   legsBox.innerHTML = "";
   times.forEach((t, i) => {
     const row = schEl("div", "sch-leg");
     row.appendChild(schEl("span", "sch-num", String(i + 1)));
+
+    const departBox = schEl("span", "sch-cell depart");
+    departBox.appendChild(schEl("span", "", "Departs"));
+    const input = document.createElement("input");
+    input.type = "time";
+    input.step = 300;   // 5 minutes
+    input.value = minutesToTime(draft.legs[i].time);
+    input.addEventListener("change", () => {
+      const [h, m] = input.value.split(":").map(Number);
+      if (!Number.isNaN(h)) draft.legs[i].time = roundToStep(h * 60 + (m || 0)) % 1440;
+      renderScheduleDialog();
+    });
+    departBox.appendChild(input);
+    row.appendChild(departBox);
+
     row.appendChild(schEl("span", "sch-route", `${code(t.from)} → ${code(t.to)}`));
 
     const flightBox = schEl("span", "sch-cell flight");
     flightBox.appendChild(schEl("span", "", `Flight ${formatHM(t.flightMinutes)}`));
-    flightBox.appendChild(schEl("small", "",
-      `${clockText(draft.startMinute + t.depOffset)} → ${clockText(draft.startMinute + t.arrOffset)}`));
+    flightBox.appendChild(schEl("small", "", `lands ${clockText(t.arrive)}`));
     row.appendChild(flightBox);
 
-    const turnBox = schEl("span", "sch-cell turn");
-    turnBox.appendChild(schEl("span", "", "Turnaround (min)"));
-    const input = document.createElement("input");
-    input.type = "number";
-    input.min = CONFIG.minTurnaroundMinutes;
-    input.max = 24 * 60;
-    input.step = 5;
-    input.value = draft.legs[i].turnaround;
-    input.addEventListener("change", () => {
-      const wanted = Math.round(Number(input.value)) || CONFIG.minTurnaroundMinutes;
-      draft.legs[i].turnaround = Math.min(24 * 60, Math.max(CONFIG.minTurnaroundMinutes, wanted));
-      renderScheduleDialog();
-    });
-    turnBox.appendChild(input);
+    const tooShort = t.turnaround < CONFIG.minTurnaroundMinutes;
+    const turnBox = schEl("span", "sch-cell turn" + (tooShort ? " bad" : ""));
+    turnBox.appendChild(schEl("span", "", "Turnaround"));
+    turnBox.appendChild(schEl("small", "", t.turnaround >= 0 ? formatHM(t.turnaround) : "too short"));
     row.appendChild(turnBox);
 
     const remove = schEl("button", "", "✕");
@@ -382,7 +429,7 @@ function renderScheduleDialog() {
     const away = plane.locationId === draft.base ? ""
       : ` The plane is at ${code(plane.locationId)}, so it first flies to the base.`;
     summary.textContent =
-      `${times.length} flights, the rotation takes ${formatHM(rotationMinutes(times))}, operating ${dayNames}. ` +
+      `${times.length} flights, operating ${dayNames}. ` +
       `First departure ${formatStamp(startOnOrAfter(draft, state.clockMs))}.${away}`;
   }
   const list = document.getElementById("sch-problems");
@@ -401,12 +448,13 @@ function saveSchedule() {
   const draft = scheduleDraft;
   if (!plane || scheduleProblems(plane, draft).length > 0) return;
 
+  draft.startMinute = draft.legs[0].time;
   draft.legs.forEach((leg, i) => ensureRoute(legFrom(draft, i), leg.to));
   plane.schedule = {
     base: draft.base,
-    startMinute: draft.startMinute,
+    startMinute: draft.legs[0].time,
     days: draft.days.slice(),
-    legs: draft.legs.map(leg => ({ to: leg.to, turnaround: leg.turnaround })),
+    legs: draft.legs.map(leg => ({ to: leg.to, time: leg.time })),
     enabled: true,
     index: 0,
     problem: "",
