@@ -240,8 +240,6 @@ function startFlight(plane, ferryToId) {
   plane.minutesFlown = 0;
   addLog(`${plane.name} departed ${airportLabel(leg.from)} for ${airportLabel(leg.to)}` +
          `${plane.ferryToId ? " (ferry flight, no passengers)" : ""} (${needed.toLocaleString()} kg fuel)`);
-  toastSuccess(plane.ferryToId ? "Ferry flight started" : "Departed",
-               `${plane.name}: ${airportLabel(leg.from)} to ${airportLabel(leg.to)}`);
   render();
 }
 
