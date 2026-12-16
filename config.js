@@ -115,232 +115,232 @@ const PLANE_MODELS = [
   { id: "BCS1", name: "Airbus A220-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 127, speedKmh: 829, price: 120000, rangeKm: 6670,  minRunwayM: 1500, fuelBurnKgPerHour: 1700,  built: 75  },
   { id: "BCS3", name: "Airbus A220-300",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 149, speedKmh: 829, price: 120000, rangeKm: 6300,  minRunwayM: 2100, fuelBurnKgPerHour: 2000,  built: 494 },
 
-  { id: "A30B", name: "Airbus A300 B2-100",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 3100, minRunwayM: 1750, fuelBurnKgPerHour: 6200 },
-  { id: "A30C", name: "Airbus A300 B2-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 3250, minRunwayM: 1850, fuelBurnKgPerHour: 6250 },
-  { id: "A30D", name: "Airbus A300 B2-320",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 3250, minRunwayM: 1850, fuelBurnKgPerHour: 6250 },
-  { id: "A30E", name: "Airbus A300 B4-100",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 4900, minRunwayM: 2250, fuelBurnKgPerHour: 6400 },
-  { id: "A30G", name: "Airbus A300 B4-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 850, price: 300000, rangeKm: 5300, minRunwayM: 2400, fuelBurnKgPerHour: 6500 },
-  { id: "A306", name: "Airbus A300-600",     manufacturer: "Airbus",  category: "Widebody",     seats: 361, speedKmh: 845, price: 300000, rangeKm: 6600, minRunwayM: 2240, fuelBurnKgPerHour: 5900 },
-  { id: "A308", name: "Airbus A300-600R",    manufacturer: "Airbus",  category: "Widebody",     seats: 361, speedKmh: 880, price: 300000, rangeKm: 7400, minRunwayM: 2380, fuelBurnKgPerHour: 6100 },
+  { id: "A30B", name: "Airbus A300 B2-100",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 3100, minRunwayM: 1750, fuelBurnKgPerHour: 6200,  built: 30   },
+  { id: "A30C", name: "Airbus A300 B2-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 3250, minRunwayM: 1850, fuelBurnKgPerHour: 6250,  built: 9    },
+  { id: "A30D", name: "Airbus A300 B2-320",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 3250, minRunwayM: 1850, fuelBurnKgPerHour: 6250,  built: 4    },
+  { id: "A30E", name: "Airbus A300 B4-100",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 4900, minRunwayM: 2250, fuelBurnKgPerHour: 6400,  built: 51   },
+  { id: "A30G", name: "Airbus A300 B4-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 850, price: 300000, rangeKm: 5300, minRunwayM: 2400, fuelBurnKgPerHour: 6500,  built: 137  },
+  { id: "A306", name: "Airbus A300-600",     manufacturer: "Airbus",  category: "Widebody",     seats: 361, speedKmh: 845, price: 300000, rangeKm: 6600, minRunwayM: 2240, fuelBurnKgPerHour: 5900,  built: 53   },
+  { id: "A308", name: "Airbus A300-600R",    manufacturer: "Airbus",  category: "Widebody",     seats: 361, speedKmh: 880, price: 300000, rangeKm: 7400, minRunwayM: 2380, fuelBurnKgPerHour: 6100,  built: 183  },
 
-  { id: "A312", name: "Airbus A310-200",     manufacturer: "Airbus",  category: "Widebody",     seats: 279, speedKmh: 860, price: 300000, rangeKm: 6600, minRunwayM: 1950, fuelBurnKgPerHour: 5000 },
-  { id: "A313", name: "Airbus A310-300",     manufacturer: "Airbus",  category: "Widebody",     seats: 279, speedKmh: 860, price: 300000, rangeKm: 8200, minRunwayM: 2400, fuelBurnKgPerHour: 5200 },
+  { id: "A312", name: "Airbus A310-200",     manufacturer: "Airbus",  category: "Widebody",     seats: 279, speedKmh: 860, price: 300000, rangeKm: 6600, minRunwayM: 1950, fuelBurnKgPerHour: 5000,  built: 85   },
+  { id: "A313", name: "Airbus A310-300",     manufacturer: "Airbus",  category: "Widebody",     seats: 279, speedKmh: 860, price: 300000, rangeKm: 8200, minRunwayM: 2400, fuelBurnKgPerHour: 5200,  built: 170  },
 
-  { id: "A318", name: "Airbus A318-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 136, speedKmh: 829, price: 120000, rangeKm: 5740,  minRunwayM: 1780, fuelBurnKgPerHour: 2300 },
-  { id: "A319", name: "Airbus A319-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 160, speedKmh: 829, price: 120000, rangeKm: 6850,  minRunwayM: 1950, fuelBurnKgPerHour: 2500 },
-  { id: "A322", name: "Airbus A319-100LR", manufacturer: "Airbus",  category: "Narrowbody",   seats: 160, speedKmh: 829, price: 120000, rangeKm: 8300,  minRunwayM: 2100, fuelBurnKgPerHour: 2650 },
-  { id: "A320", name: "Airbus A320-200",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 180, speedKmh: 829, price: 120000, rangeKm: 6150,  minRunwayM: 2100, fuelBurnKgPerHour: 2500 },
-  { id: "A321", name: "Airbus A321-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 829, price: 120000, rangeKm: 4400,  minRunwayM: 2180, fuelBurnKgPerHour: 2900 },
-  { id: "A323", name: "Airbus A321-200",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 829, price: 120000, rangeKm: 5900,  minRunwayM: 2400, fuelBurnKgPerHour: 2500 },
+  { id: "A318", name: "Airbus A318-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 136, speedKmh: 829, price: 120000, rangeKm: 5740,  minRunwayM: 1780, fuelBurnKgPerHour: 2300,  built: 80     },
+  { id: "A319", name: "Airbus A319-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 160, speedKmh: 829, price: 120000, rangeKm: 6850,  minRunwayM: 1950, fuelBurnKgPerHour: 2500,  built: 1464   },
+  { id: "A322", name: "Airbus A319-100LR", manufacturer: "Airbus",  category: "Narrowbody",   seats: 160, speedKmh: 829, price: 120000, rangeKm: 8300,  minRunwayM: 2100, fuelBurnKgPerHour: 2650,  built: 20     },
+  { id: "A320", name: "Airbus A320-200",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 180, speedKmh: 829, price: 120000, rangeKm: 6150,  minRunwayM: 2100, fuelBurnKgPerHour: 2500,  built: 4731   },
+  { id: "A321", name: "Airbus A321-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 829, price: 120000, rangeKm: 4400,  minRunwayM: 2180, fuelBurnKgPerHour: 2900,  built: 90     },
+  { id: "A323", name: "Airbus A321-200",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 829, price: 120000, rangeKm: 5900,  minRunwayM: 2400, fuelBurnKgPerHour: 2500,  built: 1674   },
 
-  { id: "A19N", name: "Airbus A319neo",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 160, speedKmh: 833, price: 150000, rangeKm: 6700,  minRunwayM: 1950, fuelBurnKgPerHour: 2020 },
-  { id: "A20N", name: "Airbus A320neo",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 180, speedKmh: 833, price: 150000, rangeKm: 6400,  minRunwayM: 2050, fuelBurnKgPerHour: 2100 },
-  { id: "A21N", name: "Airbus A321neo",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 833, price: 150000, rangeKm: 6500,  minRunwayM: 2350, fuelBurnKgPerHour: 2300 },
-  { id: "A22N", name: "Airbus A321LR",    manufacturer: "Airbus",  category: "Narrowbody",   seats: 206, speedKmh: 833, price: 150000, rangeKm: 7400,  minRunwayM: 2500, fuelBurnKgPerHour: 2350 },
-  { id: "A23N", name: "Airbus A321XLR",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 833, price: 150000, rangeKm: 8700,  minRunwayM: 2550, fuelBurnKgPerHour: 2400 },
+  { id: "A19N", name: "Airbus A319neo",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 160, speedKmh: 833, price: 150000, rangeKm: 6700,  minRunwayM: 1950, fuelBurnKgPerHour: 2020,  built: 46     },
+  { id: "A20N", name: "Airbus A320neo",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 180, speedKmh: 833, price: 150000, rangeKm: 6400,  minRunwayM: 2050, fuelBurnKgPerHour: 2100,  built: 2537   },
+  { id: "A21N", name: "Airbus A321neo",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 833, price: 150000, rangeKm: 6500,  minRunwayM: 2350, fuelBurnKgPerHour: 2300,  built: 2050   },
+  { id: "A22N", name: "Airbus A321LR",    manufacturer: "Airbus",  category: "Narrowbody",   seats: 206, speedKmh: 833, price: 150000, rangeKm: 7400,  minRunwayM: 2500, fuelBurnKgPerHour: 2350,  built: 240    },
+  { id: "A23N", name: "Airbus A321XLR",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 833, price: 150000, rangeKm: 8700,  minRunwayM: 2550, fuelBurnKgPerHour: 2400,  built: 51     },
 
-  { id: "A332", name: "Airbus A330-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 406, speedKmh: 871, price: 300000, rangeKm: 13200, minRunwayM: 2750, fuelBurnKgPerHour: 5900 },
-  { id: "A333", name: "Airbus A330-300",  manufacturer: "Airbus",  category: "Widebody",     seats: 440, speedKmh: 871, price: 300000, rangeKm: 11700, minRunwayM: 2850, fuelBurnKgPerHour: 6000 },
-  { id: "A338", name: "Airbus A330-800",  manufacturer: "Airbus",  category: "Widebody",     seats: 406, speedKmh: 895, price: 300000, rangeKm: 15000, minRunwayM: 2800, fuelBurnKgPerHour: 4950 },
-  { id: "A339", name: "Airbus A330-900",  manufacturer: "Airbus",  category: "Widebody",     seats: 465, speedKmh: 895, price: 300000, rangeKm: 13000, minRunwayM: 3000, fuelBurnKgPerHour: 5150 },
+  { id: "A332", name: "Airbus A330-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 406, speedKmh: 871, price: 300000, rangeKm: 13200, minRunwayM: 2750, fuelBurnKgPerHour: 5900,  built: 662   },
+  { id: "A333", name: "Airbus A330-300",  manufacturer: "Airbus",  category: "Widebody",     seats: 440, speedKmh: 871, price: 300000, rangeKm: 11700, minRunwayM: 2850, fuelBurnKgPerHour: 6000,  built: 786   },
+  { id: "A338", name: "Airbus A330-800",  manufacturer: "Airbus",  category: "Widebody",     seats: 406, speedKmh: 895, price: 300000, rangeKm: 15000, minRunwayM: 2800, fuelBurnKgPerHour: 4950,  built: 7     },
+  { id: "A339", name: "Airbus A330-900",  manufacturer: "Airbus",  category: "Widebody",     seats: 465, speedKmh: 895, price: 300000, rangeKm: 13000, minRunwayM: 3000, fuelBurnKgPerHour: 5150,  built: 168   },
 
-  { id: "A342", name: "Airbus A340-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 375, speedKmh: 885, price: 300000, rangeKm: 13700, minRunwayM: 2900, fuelBurnKgPerHour: 6800 },
-  { id: "A343", name: "Airbus A340-300",  manufacturer: "Airbus",  category: "Widebody",     seats: 440, speedKmh: 880, price: 300000, rangeKm: 12400, minRunwayM: 3000, fuelBurnKgPerHour: 7000 },
-  { id: "A345", name: "Airbus A340-500",  manufacturer: "Airbus",  category: "Widebody",     seats: 375, speedKmh: 890, price: 300000, rangeKm: 16000, minRunwayM: 3100, fuelBurnKgPerHour: 8600 },
-  { id: "A346", name: "Airbus A340-600",  manufacturer: "Airbus",  category: "Widebody",     seats: 440, speedKmh: 890, price: 300000, rangeKm: 13900, minRunwayM: 3200, fuelBurnKgPerHour: 9000 },
+  { id: "A342", name: "Airbus A340-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 375, speedKmh: 885, price: 300000, rangeKm: 13700, minRunwayM: 2900, fuelBurnKgPerHour: 6800,  built: 28   },
+  { id: "A343", name: "Airbus A340-300",  manufacturer: "Airbus",  category: "Widebody",     seats: 440, speedKmh: 880, price: 300000, rangeKm: 12400, minRunwayM: 3000, fuelBurnKgPerHour: 7000,  built: 218  },
+  { id: "A345", name: "Airbus A340-500",  manufacturer: "Airbus",  category: "Widebody",     seats: 375, speedKmh: 890, price: 300000, rangeKm: 16000, minRunwayM: 3100, fuelBurnKgPerHour: 8600,  built: 34   },
+  { id: "A346", name: "Airbus A340-600",  manufacturer: "Airbus",  category: "Widebody",     seats: 440, speedKmh: 890, price: 300000, rangeKm: 13900, minRunwayM: 3200, fuelBurnKgPerHour: 9000,  built: 97   },
 
-  { id: "A359", name: "Airbus A350-900",            manufacturer: "Airbus",  category: "Widebody",     seats: 352, speedKmh: 903, price: 300000, rangeKm: 15000, minRunwayM: 2700, fuelBurnKgPerHour: 5600 },
-  { id: "A351", name: "Airbus A350-900 Regional",   manufacturer: "Airbus",  category: "Widebody",     seats: 400, speedKmh: 903, price: 300000, rangeKm: 12600, minRunwayM: 2350, fuelBurnKgPerHour: 5300 },
-  { id: "A352", name: "Airbus A350-900ULR",         manufacturer: "Airbus",  category: "Widebody",     seats: 200, speedKmh: 903, price: 300000, rangeKm: 18000, minRunwayM: 2650, fuelBurnKgPerHour: 5500 },
-  { id: "A35K", name: "Airbus A350-1000",           manufacturer: "Airbus",  category: "Widebody",     seats: 420, speedKmh: 903, price: 300000, rangeKm: 16000, minRunwayM: 2900, fuelBurnKgPerHour: 6300 },
-  { id: "A353", name: "Airbus A350-1000ULR",        manufacturer: "Airbus",  category: "Widebody",     seats: 240, speedKmh: 903, price: 300000, rangeKm: 18500, minRunwayM: 3100, fuelBurnKgPerHour: 6800 },
+  { id: "A359", name: "Airbus A350-900",            manufacturer: "Airbus",  category: "Widebody",     seats: 352, speedKmh: 903, price: 300000, rangeKm: 15000, minRunwayM: 2700, fuelBurnKgPerHour: 5600,  built: 585   },
+  { id: "A351", name: "Airbus A350-900 Regional",   manufacturer: "Airbus",  category: "Widebody",     seats: 400, speedKmh: 903, price: 300000, rangeKm: 12600, minRunwayM: 2350, fuelBurnKgPerHour: 5300,  built: 15    },
+  { id: "A352", name: "Airbus A350-900ULR",         manufacturer: "Airbus",  category: "Widebody",     seats: 200, speedKmh: 903, price: 300000, rangeKm: 18000, minRunwayM: 2650, fuelBurnKgPerHour: 5500,  built: 7     },
+  { id: "A35K", name: "Airbus A350-1000",           manufacturer: "Airbus",  category: "Widebody",     seats: 420, speedKmh: 903, price: 300000, rangeKm: 16000, minRunwayM: 2900, fuelBurnKgPerHour: 6300,  built: 115   },
+  { id: "A353", name: "Airbus A350-1000ULR",        manufacturer: "Airbus",  category: "Widebody",     seats: 240, speedKmh: 903, price: 300000, rangeKm: 18500, minRunwayM: 3100, fuelBurnKgPerHour: 6800,  built: 0     },
 
-  { id: "A388", name: "Airbus A380-800",  manufacturer: "Airbus",  category: "Widebody",     seats: 853, speedKmh: 910, price: 300000, rangeKm: 14800, minRunwayM: 3200, fuelBurnKgPerHour: 12500 },
-
-
-  { id: "B701", name: "Boeing 707-120",    manufacturer: "Boeing",  category: "Narrowbody",   seats: 174, speedKmh: 885, price: 120000, rangeKm: 5750,  minRunwayM: 3050, fuelBurnKgPerHour: 7300 },
-  { id: "B703", name: "Boeing 707-320",    manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 885, price: 120000, rangeKm: 6940,  minRunwayM: 3200, fuelBurnKgPerHour: 7100 },
-  { id: "B704", name: "Boeing 707-420",    manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 885, price: 120000, rangeKm: 7370,  minRunwayM: 3200, fuelBurnKgPerHour: 6960 },
-  { id: "B705", name: "Boeing 707-320B",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 192, speedKmh: 886, price: 120000, rangeKm: 9260,  minRunwayM: 3050, fuelBurnKgPerHour: 6540 },
-  { id: "B706", name: "Boeing 707-320C",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 194, speedKmh: 886, price: 120000, rangeKm: 9020,  minRunwayM: 3240, fuelBurnKgPerHour: 6400 },
-
-  { id: "B712", name: "Boeing 717-200",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 117, speedKmh: 811, price: 120000, rangeKm: 2645,  minRunwayM: 1750, fuelBurnKgPerHour: 2050 },
-
-  { id: "B720", name: "Boeing 720",       manufacturer: "Boeing",  category: "Narrowbody",   seats: 149, speedKmh: 880, price: 120000, rangeKm: 5200,  minRunwayM: 2600, fuelBurnKgPerHour: 6170 },
-
-  { id: "B721", name: "Boeing 727-100",            manufacturer: "Boeing",  category: "Narrowbody",   seats: 125, speedKmh: 917, price: 120000, rangeKm: 4170,  minRunwayM: 2500, fuelBurnKgPerHour: 4200 },
-  { id: "B722", name: "Boeing 727-200",            manufacturer: "Boeing",  category: "Narrowbody",   seats: 155, speedKmh: 865, price: 120000, rangeKm: 3500,  minRunwayM: 2600, fuelBurnKgPerHour: 4500 },
-  { id: "B723", name: "Boeing 727-200 Advanced",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 155, speedKmh: 865, price: 120000, rangeKm: 4390,  minRunwayM: 3080, fuelBurnKgPerHour: 4800 },
-
-  { id: "B731", name: "Boeing 737-100",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 115, speedKmh: 782, price: 120000, rangeKm: 2850,  minRunwayM: 1800, fuelBurnKgPerHour: 2700 },
-  { id: "B732", name: "Boeing 737-200",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 132, speedKmh: 782, price: 120000, rangeKm: 3440,  minRunwayM: 2100, fuelBurnKgPerHour: 2500 },
-  { id: "B733", name: "Boeing 737-300",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 145, speedKmh: 794, price: 120000, rangeKm: 4175,  minRunwayM: 2286, fuelBurnKgPerHour: 2450 },
-  { id: "B734", name: "Boeing 737-400",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 794, price: 120000, rangeKm: 3815,  minRunwayM: 2649, fuelBurnKgPerHour: 2650 },
-  { id: "B735", name: "Boeing 737-500",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 132, speedKmh: 794, price: 120000, rangeKm: 4400,  minRunwayM: 2630, fuelBurnKgPerHour: 2400 },
-  { id: "B736", name: "Boeing 737-600",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 130, speedKmh: 839, price: 120000, rangeKm: 5650,  minRunwayM: 1878, fuelBurnKgPerHour: 2200 },
-  { id: "B737", name: "Boeing 737-700",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 149, speedKmh: 839, price: 120000, rangeKm: 5570,  minRunwayM: 2040, fuelBurnKgPerHour: 2250 },
-  { id: "B738", name: "Boeing 737-800",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 842, price: 120000, rangeKm: 5400,  minRunwayM: 2316, fuelBurnKgPerHour: 2250 },
-  { id: "B739", name: "Boeing 737-900",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 842, price: 120000, rangeKm: 5080,  minRunwayM: 2300, fuelBurnKgPerHour: 2350 },
-  { id: "B73A", name: "Boeing 737-900ER",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 215, speedKmh: 842, price: 120000, rangeKm: 5460,  minRunwayM: 2987, fuelBurnKgPerHour: 2500 },
-
-  { id: "B37M", name: "Boeing 737 MAX 7",        manufacturer: "Boeing",  category: "Narrowbody",   seats: 172, speedKmh: 839, price: 120000, rangeKm: 7040,  minRunwayM: 2100, fuelBurnKgPerHour: 1950 },
-  { id: "B38M", name: "Boeing 737 MAX 8",        manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 839, price: 120000, rangeKm: 6570,  minRunwayM: 2300, fuelBurnKgPerHour: 2100 },
-  { id: "B3AM", name: "Boeing 737 MAX 8-200",    manufacturer: "Boeing",  category: "Narrowbody",   seats: 195, speedKmh: 839, price: 120000, rangeKm: 6250,  minRunwayM: 2300, fuelBurnKgPerHour: 2150 },
-  { id: "B39M", name: "Boeing 737 MAX 9",        manufacturer: "Boeing",  category: "Narrowbody",   seats: 212, speedKmh: 839, price: 120000, rangeKm: 6110,  minRunwayM: 2600, fuelBurnKgPerHour: 2250 },
-  { id: "B3XM", name: "Boeing 737 MAX 10",       manufacturer: "Boeing",  category: "Narrowbody",   seats: 224, speedKmh: 839, price: 120000, rangeKm: 5740,  minRunwayM: 2750, fuelBurnKgPerHour: 2350 },
+  { id: "A388", name: "Airbus A380-800",  manufacturer: "Airbus",  category: "Widebody",     seats: 853, speedKmh: 910, price: 300000, rangeKm: 14800, minRunwayM: 3200, fuelBurnKgPerHour: 12500,  built: 251   },
 
 
-  { id: "B741", name: "Boeing 747-100",     manufacturer: "Boeing",  category: "Widebody",     seats: 480, speedKmh: 895, price: 250000, rangeKm: 8560,  minRunwayM: 3190, fuelBurnKgPerHour: 11000 },
-  { id: "B74A", name: "Boeing 747-100SR",   manufacturer: "Boeing",  category: "Widebody",     seats: 550, speedKmh: 895, price: 250000, rangeKm: 4070,  minRunwayM: 2800, fuelBurnKgPerHour: 10500 },
-  { id: "B74B", name: "Boeing 747-100B",    manufacturer: "Boeing",  category: "Widebody",     seats: 480, speedKmh: 895, price: 250000, rangeKm: 9260,  minRunwayM: 3250, fuelBurnKgPerHour: 11200 },
-  { id: "B74C", name: "Boeing 747SP",       manufacturer: "Boeing",  category: "Widebody",     seats: 400, speedKmh: 914, price: 250000, rangeKm: 10800, minRunwayM: 2820, fuelBurnKgPerHour: 9800 },
-  { id: "B742", name: "Boeing 747-200",     manufacturer: "Boeing",  category: "Widebody",     seats: 500, speedKmh: 895, price: 250000, rangeKm: 11300, minRunwayM: 3338, fuelBurnKgPerHour: 10500 },
-  { id: "B74D", name: "Boeing 747-200B",    manufacturer: "Boeing",  category: "Widebody",     seats: 480, speedKmh: 900, price: 250000, rangeKm: 12150, minRunwayM: 3300, fuelBurnKgPerHour: 10700 },
-  { id: "B743", name: "Boeing 747-300",     manufacturer: "Boeing",  category: "Widebody",     seats: 608, speedKmh: 900, price: 250000, rangeKm: 11720, minRunwayM: 3320, fuelBurnKgPerHour: 11300 },
-  { id: "B744", name: "Boeing 747-400",     manufacturer: "Boeing",  category: "Widebody",     seats: 660, speedKmh: 907, price: 250000, rangeKm: 13490, minRunwayM: 2955, fuelBurnKgPerHour: 10230 },
-  { id: "B74E", name: "Boeing 747-400D",    manufacturer: "Boeing",  category: "Widebody",     seats: 660, speedKmh: 900, price: 250000, rangeKm: 4630,  minRunwayM: 2600, fuelBurnKgPerHour: 10000 },
-  { id: "B748", name: "Boeing 747-8I",      manufacturer: "Boeing",  category: "Widebody",     seats: 605, speedKmh: 907, price: 250000, rangeKm: 14320, minRunwayM: 3190, fuelBurnKgPerHour: 9600 },
+  { id: "B701", name: "Boeing 707-120",    manufacturer: "Boeing",  category: "Narrowbody",   seats: 174, speedKmh: 885, price: 120000, rangeKm: 5750,  minRunwayM: 3050, fuelBurnKgPerHour: 7300,  built: 138   },
+  { id: "B703", name: "Boeing 707-320",    manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 885, price: 120000, rangeKm: 6940,  minRunwayM: 3200, fuelBurnKgPerHour: 7100,  built: 69    },
+  { id: "B704", name: "Boeing 707-420",    manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 885, price: 120000, rangeKm: 7370,  minRunwayM: 3200, fuelBurnKgPerHour: 6960,  built: 37    },
+  { id: "B705", name: "Boeing 707-320B",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 192, speedKmh: 886, price: 120000, rangeKm: 9260,  minRunwayM: 3050, fuelBurnKgPerHour: 6540,  built: 174   },
+  { id: "B706", name: "Boeing 707-320C",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 194, speedKmh: 886, price: 120000, rangeKm: 9020,  minRunwayM: 3240, fuelBurnKgPerHour: 6400,  built: 337   },
+
+  { id: "B712", name: "Boeing 717-200",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 117, speedKmh: 811, price: 120000, rangeKm: 2645,  minRunwayM: 1750, fuelBurnKgPerHour: 2050,  built: 156   },
+
+  { id: "B720", name: "Boeing 720",       manufacturer: "Boeing",  category: "Narrowbody",   seats: 149, speedKmh: 880, price: 120000, rangeKm: 5200,  minRunwayM: 2600, fuelBurnKgPerHour: 6170,  built: 154   },
+
+  { id: "B721", name: "Boeing 727-100",            manufacturer: "Boeing",  category: "Narrowbody",   seats: 125, speedKmh: 917, price: 120000, rangeKm: 4170,  minRunwayM: 2500, fuelBurnKgPerHour: 4200,  built: 572   },
+  { id: "B722", name: "Boeing 727-200",            manufacturer: "Boeing",  category: "Narrowbody",   seats: 155, speedKmh: 865, price: 120000, rangeKm: 3500,  minRunwayM: 2600, fuelBurnKgPerHour: 4500,  built: 310   },
+  { id: "B723", name: "Boeing 727-200 Advanced",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 155, speedKmh: 865, price: 120000, rangeKm: 4390,  minRunwayM: 3080, fuelBurnKgPerHour: 4800,  built: 935   },
+
+  { id: "B731", name: "Boeing 737-100",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 115, speedKmh: 782, price: 120000, rangeKm: 2850,  minRunwayM: 1800, fuelBurnKgPerHour: 2700,  built: 30     },
+  { id: "B732", name: "Boeing 737-200",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 132, speedKmh: 782, price: 120000, rangeKm: 3440,  minRunwayM: 2100, fuelBurnKgPerHour: 2500,  built: 991    },
+  { id: "B733", name: "Boeing 737-300",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 145, speedKmh: 794, price: 120000, rangeKm: 4175,  minRunwayM: 2286, fuelBurnKgPerHour: 2450,  built: 1113   },
+  { id: "B734", name: "Boeing 737-400",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 794, price: 120000, rangeKm: 3815,  minRunwayM: 2649, fuelBurnKgPerHour: 2650,  built: 486    },
+  { id: "B735", name: "Boeing 737-500",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 132, speedKmh: 794, price: 120000, rangeKm: 4400,  minRunwayM: 2630, fuelBurnKgPerHour: 2400,  built: 389    },
+  { id: "B736", name: "Boeing 737-600",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 130, speedKmh: 839, price: 120000, rangeKm: 5650,  minRunwayM: 1878, fuelBurnKgPerHour: 2200,  built: 69     },
+  { id: "B737", name: "Boeing 737-700",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 149, speedKmh: 839, price: 120000, rangeKm: 5570,  minRunwayM: 2040, fuelBurnKgPerHour: 2250,  built: 1130   },
+  { id: "B738", name: "Boeing 737-800",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 842, price: 120000, rangeKm: 5400,  minRunwayM: 2316, fuelBurnKgPerHour: 2250,  built: 4991   },
+  { id: "B739", name: "Boeing 737-900",     manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 842, price: 120000, rangeKm: 5080,  minRunwayM: 2300, fuelBurnKgPerHour: 2350,  built: 52     },
+  { id: "B73A", name: "Boeing 737-900ER",   manufacturer: "Boeing",  category: "Narrowbody",   seats: 215, speedKmh: 842, price: 120000, rangeKm: 5460,  minRunwayM: 2987, fuelBurnKgPerHour: 2500,  built: 505    },
+
+  { id: "B37M", name: "Boeing 737 MAX 7",        manufacturer: "Boeing",  category: "Narrowbody",   seats: 172, speedKmh: 839, price: 120000, rangeKm: 7040,  minRunwayM: 2100, fuelBurnKgPerHour: 1950,  built: 27   },
+  { id: "B38M", name: "Boeing 737 MAX 8",        manufacturer: "Boeing",  category: "Narrowbody",   seats: 189, speedKmh: 839, price: 120000, rangeKm: 6570,  minRunwayM: 2300, fuelBurnKgPerHour: 2100,  built: 1900   },
+  { id: "B3AM", name: "Boeing 737 MAX 8-200",    manufacturer: "Boeing",  category: "Narrowbody",   seats: 195, speedKmh: 839, price: 120000, rangeKm: 6250,  minRunwayM: 2300, fuelBurnKgPerHour: 2120,  built: 220   },
+  { id: "B39M", name: "Boeing 737 MAX 9",        manufacturer: "Boeing",  category: "Narrowbody",   seats: 212, speedKmh: 839, price: 120000, rangeKm: 6110,  minRunwayM: 2600, fuelBurnKgPerHour: 2250,  built: 230   },
+  { id: "B3XM", name: "Boeing 737 MAX 10",       manufacturer: "Boeing",  category: "Narrowbody",   seats: 224, speedKmh: 839, price: 120000, rangeKm: 5740,  minRunwayM: 2750, fuelBurnKgPerHour: 2350,  built: 0   },
+
+
+  { id: "B741", name: "Boeing 747-100",     manufacturer: "Boeing",  category: "Widebody",     seats: 480, speedKmh: 895, price: 250000, rangeKm: 8560,  minRunwayM: 3190, fuelBurnKgPerHour: 11000,  built: 128   },
+  { id: "B74A", name: "Boeing 747-100SR",   manufacturer: "Boeing",  category: "Widebody",     seats: 550, speedKmh: 895, price: 250000, rangeKm: 4070,  minRunwayM: 2800, fuelBurnKgPerHour: 10500,  built: 29    },
+  { id: "B74B", name: "Boeing 747-100B",    manufacturer: "Boeing",  category: "Widebody",     seats: 480, speedKmh: 895, price: 250000, rangeKm: 9260,  minRunwayM: 3250, fuelBurnKgPerHour: 11200,  built: 9     },
+  { id: "B74C", name: "Boeing 747SP",       manufacturer: "Boeing",  category: "Widebody",     seats: 400, speedKmh: 914, price: 250000, rangeKm: 10800, minRunwayM: 2820, fuelBurnKgPerHour: 9800,   built: 45    },
+  { id: "B742", name: "Boeing 747-200",     manufacturer: "Boeing",  category: "Widebody",     seats: 500, speedKmh: 895, price: 250000, rangeKm: 11300, minRunwayM: 3338, fuelBurnKgPerHour: 10500,  built: 225   },
+  { id: "B74D", name: "Boeing 747-200B",    manufacturer: "Boeing",  category: "Widebody",     seats: 480, speedKmh: 900, price: 250000, rangeKm: 12150, minRunwayM: 3300, fuelBurnKgPerHour: 10700,  built: 208   },
+  { id: "B743", name: "Boeing 747-300",     manufacturer: "Boeing",  category: "Widebody",     seats: 608, speedKmh: 900, price: 250000, rangeKm: 11720, minRunwayM: 3320, fuelBurnKgPerHour: 11300,  built: 56    },
+  { id: "B744", name: "Boeing 747-400",     manufacturer: "Boeing",  category: "Widebody",     seats: 660, speedKmh: 907, price: 250000, rangeKm: 13490, minRunwayM: 2955, fuelBurnKgPerHour: 10230,  built: 429   },
+  { id: "B74E", name: "Boeing 747-400D",    manufacturer: "Boeing",  category: "Widebody",     seats: 660, speedKmh: 900, price: 250000, rangeKm: 4630,  minRunwayM: 2600, fuelBurnKgPerHour: 10000,  built: 19    },
+  { id: "B748", name: "Boeing 747-8I",      manufacturer: "Boeing",  category: "Widebody",     seats: 605, speedKmh: 907, price: 250000, rangeKm: 14320, minRunwayM: 3190, fuelBurnKgPerHour: 9600,   built: 48    },
 
  
-  { id: "B752", name: "Boeing 757-200",       manufacturer: "Boeing",  category: "Narrowbody",  seats: 228, speedKmh: 850, price: 120000, rangeKm: 7222,   minRunwayM: 2010, fuelBurnKgPerHour: 3300 },
-  { id: "B753", name: "Boeing 757-300",       manufacturer: "Boeing",  category: "Narrowbody",  seats: 289, speedKmh: 850, price: 120000, rangeKm: 6290,   minRunwayM: 2600, fuelBurnKgPerHour: 3650 },
+  { id: "B752", name: "Boeing 757-200",       manufacturer: "Boeing",  category: "Narrowbody",  seats: 228, speedKmh: 850, price: 120000, rangeKm: 7222,   minRunwayM: 2010, fuelBurnKgPerHour: 3300,  built: 914   },
+  { id: "B753", name: "Boeing 757-300",       manufacturer: "Boeing",  category: "Narrowbody",  seats: 289, speedKmh: 850, price: 120000, rangeKm: 6290,   minRunwayM: 2600, fuelBurnKgPerHour: 3650,  built: 55    },
 
-  { id: "B762", name: "Boeing 767-200",       manufacturer: "Boeing",  category: "Widebody",    seats: 255, speedKmh: 851, price: 120000, rangeKm: 7200,   minRunwayM: 1980, fuelBurnKgPerHour: 4300 },
-  { id: "B76A", name: "Boeing 767-200ER",     manufacturer: "Boeing",  category: "Widebody",    seats: 255, speedKmh: 851, price: 120000, rangeKm: 12220,  minRunwayM: 2450, fuelBurnKgPerHour: 4400 },
-  { id: "B763", name: "Boeing 767-300",       manufacturer: "Boeing",  category: "Widebody",    seats: 350, speedKmh: 851, price: 120000, rangeKm: 7200,   minRunwayM: 2400, fuelBurnKgPerHour: 4800 },
-  { id: "B76B", name: "Boeing 767-300ER",     manufacturer: "Boeing",  category: "Widebody",    seats: 350, speedKmh: 851, price: 120000, rangeKm: 11070,  minRunwayM: 2650, fuelBurnKgPerHour: 4900 },
-  { id: "B764", name: "Boeing 767-400ER",     manufacturer: "Boeing",  category: "Widebody",    seats: 402, speedKmh: 850, price: 120000, rangeKm: 10415,  minRunwayM: 2900, fuelBurnKgPerHour: 5100 },
+  { id: "B762", name: "Boeing 767-200",       manufacturer: "Boeing",  category: "Widebody",    seats: 255, speedKmh: 851, price: 120000, rangeKm: 7200,   minRunwayM: 1980, fuelBurnKgPerHour: 4300,  built: 128   },
+  { id: "B76A", name: "Boeing 767-200ER",     manufacturer: "Boeing",  category: "Widebody",    seats: 255, speedKmh: 851, price: 120000, rangeKm: 12220,  minRunwayM: 2450, fuelBurnKgPerHour: 4400,  built: 121   },
+  { id: "B763", name: "Boeing 767-300",       manufacturer: "Boeing",  category: "Widebody",    seats: 350, speedKmh: 851, price: 120000, rangeKm: 7200,   minRunwayM: 2400, fuelBurnKgPerHour: 4800,  built: 104   },
+  { id: "B76B", name: "Boeing 767-300ER",     manufacturer: "Boeing",  category: "Widebody",    seats: 350, speedKmh: 851, price: 120000, rangeKm: 11070,  minRunwayM: 2650, fuelBurnKgPerHour: 4900,  built: 583   },
+  { id: "B764", name: "Boeing 767-400ER",     manufacturer: "Boeing",  category: "Widebody",    seats: 402, speedKmh: 850, price: 120000, rangeKm: 10415,  minRunwayM: 2900, fuelBurnKgPerHour: 5100,  built: 37    },
 
-  { id: "B772", name: "Boeing 777-200",        manufacturer: "Boeing",  category: "Widebody",    seats: 440, speedKmh: 893, price: 120000, rangeKm: 9700,    minRunwayM: 2450, fuelBurnKgPerHour: 6200 },
-  { id: "B77A", name: "Boeing 777-200ER",      manufacturer: "Boeing",  category: "Widebody",    seats: 440, speedKmh: 893, price: 120000, rangeKm: 13080,   minRunwayM: 3100, fuelBurnKgPerHour: 6400 },
-  { id: "B77B", name: "Boeing 777-200LR",      manufacturer: "Boeing",  category: "Widebody",    seats: 440, speedKmh: 893, price: 120000, rangeKm: 15840,   minRunwayM: 3200, fuelBurnKgPerHour: 6600 },
+  { id: "B772", name: "Boeing 777-200",        manufacturer: "Boeing",  category: "Widebody",    seats: 440, speedKmh: 893, price: 120000, rangeKm: 9700,    minRunwayM: 2450, fuelBurnKgPerHour: 6200,  built: 88   },
+  { id: "B77A", name: "Boeing 777-200ER",      manufacturer: "Boeing",  category: "Widebody",    seats: 440, speedKmh: 893, price: 120000, rangeKm: 13080,   minRunwayM: 3100, fuelBurnKgPerHour: 6400,  built: 422  },
+  { id: "B77B", name: "Boeing 777-200LR",      manufacturer: "Boeing",  category: "Widebody",    seats: 440, speedKmh: 893, price: 120000, rangeKm: 15840,   minRunwayM: 3200, fuelBurnKgPerHour: 6600,  built: 61   },
 
-  { id: "B773", name: "Boeing 777-300",        manufacturer: "Boeing",  category: "Widebody",    seats: 550, speedKmh: 893, price: 120000, rangeKm: 11130,   minRunwayM: 2900, fuelBurnKgPerHour: 7000 },
-  { id: "B77C", name: "Boeing 777-300ER",      manufacturer: "Boeing",  category: "Widebody",    seats: 550, speedKmh: 893, price: 120000, rangeKm: 13650,   minRunwayM: 3050, fuelBurnKgPerHour: 7200 },
+  { id: "B773", name: "Boeing 777-300",        manufacturer: "Boeing",  category: "Widebody",    seats: 550, speedKmh: 893, price: 120000, rangeKm: 11130,   minRunwayM: 2900, fuelBurnKgPerHour: 7000,  built: 60    },
+  { id: "B77C", name: "Boeing 777-300ER",      manufacturer: "Boeing",  category: "Widebody",    seats: 550, speedKmh: 893, price: 120000, rangeKm: 13650,   minRunwayM: 3050, fuelBurnKgPerHour: 7200,  built: 838   },
 
-  { id: "B778", name: "Boeing 777-8X",      manufacturer: "Boeing",  category: "Widebody",       seats: 426, speedKmh: 895, price: 120000, rangeKm: 16190,   minRunwayM: 2850, fuelBurnKgPerHour: 6100 },
-  { id: "B779", name: "Boeing 777-9X",      manufacturer: "Boeing",  category: "Widebody",       seats: 475, speedKmh: 895, price: 120000, rangeKm: 13500,   minRunwayM: 3050, fuelBurnKgPerHour: 6300 },
+  { id: "B778", name: "Boeing 777-8X",      manufacturer: "Boeing",  category: "Widebody",       seats: 426, speedKmh: 895, price: 120000, rangeKm: 16190,   minRunwayM: 2850, fuelBurnKgPerHour: 6100,  built: 0   },
+  { id: "B779", name: "Boeing 777-9X",      manufacturer: "Boeing",  category: "Widebody",       seats: 475, speedKmh: 895, price: 120000, rangeKm: 13500,   minRunwayM: 3050, fuelBurnKgPerHour: 6300,  built: 0   },
 
-  { id: "B788", name: "Boeing 787-8",      manufacturer: "Boeing",  category: "Widebody",     seats: 359, speedKmh: 903, price: 250000, rangeKm: 14820, minRunwayM: 2500, fuelBurnKgPerHour: 4800 },
-  { id: "B789", name: "Boeing 787-9",      manufacturer: "Boeing",  category: "Widebody",     seats: 402, speedKmh: 903, price: 250000, rangeKm: 15110, minRunwayM: 2700, fuelBurnKgPerHour: 5100 },
-  { id: "B78X", name: "Boeing 787-10",     manufacturer: "Boeing",  category: "Widebody",     seats: 434, speedKmh: 903, price: 250000, rangeKm: 13890, minRunwayM: 2900, fuelBurnKgPerHour: 5400 },
+  { id: "B788", name: "Boeing 787-8",      manufacturer: "Boeing",  category: "Widebody",     seats: 359, speedKmh: 903, price: 250000, rangeKm: 14820, minRunwayM: 2500, fuelBurnKgPerHour: 4800,  built: 405   },
+  { id: "B789", name: "Boeing 787-9",      manufacturer: "Boeing",  category: "Widebody",     seats: 402, speedKmh: 903, price: 250000, rangeKm: 15110, minRunwayM: 2700, fuelBurnKgPerHour: 5100,  built: 775   },
+  { id: "B78X", name: "Boeing 787-10",     manufacturer: "Boeing",  category: "Widebody",     seats: 434, speedKmh: 903, price: 250000, rangeKm: 13890, minRunwayM: 2900, fuelBurnKgPerHour: 5400,  built: 150   },
   
   
-  { id: "B461", name: "BAe 146-100",        manufacturer: "British Aerospace", category: "Regional jet", seats: 93,  speedKmh: 767, price: 40000, rangeKm: 3870, minRunwayM: 1195,  fuelBurnKgPerHour: 2230 },
-  { id: "B462", name: "BAe 146-200",        manufacturer: "British Aerospace", category: "Regional jet", seats: 112, speedKmh: 767, price: 40000, rangeKm: 3650, minRunwayM: 1390,  fuelBurnKgPerHour: 2240 },
-  { id: "B463", name: "BAe 146-300",        manufacturer: "British Aerospace", category: "Regional jet", seats: 128, speedKmh: 767, price: 40000, rangeKm: 3340, minRunwayM: 1535,  fuelBurnKgPerHour: 2290 },
+  { id: "B461", name: "BAe 146-100",        manufacturer: "British Aerospace", category: "Regional jet", seats: 93,  speedKmh: 767, price: 40000, rangeKm: 3870, minRunwayM: 1195,  fuelBurnKgPerHour: 2230,  built: 30   },
+  { id: "B462", name: "BAe 146-200",        manufacturer: "British Aerospace", category: "Regional jet", seats: 112, speedKmh: 767, price: 40000, rangeKm: 3650, minRunwayM: 1390,  fuelBurnKgPerHour: 2240,  built: 115  },
+  { id: "B463", name: "BAe 146-300",        manufacturer: "British Aerospace", category: "Regional jet", seats: 128, speedKmh: 767, price: 40000, rangeKm: 3340, minRunwayM: 1535,  fuelBurnKgPerHour: 2290,  built: 76   },
 
 
-  { id: "BE99", name: "Beechcraft Model 99",       manufacturer: "Beechcraft", category: "Turboprop", seats: 17, speedKmh: 410, price: 40000, rangeKm: 1690, minRunwayM: 975,   fuelBurnKgPerHour: 270 },
-  { id: "BE20", name: "Beechcraft Model B200",     manufacturer: "Beechcraft", category: "Turboprop", seats: 11, speedKmh: 505, price: 40000, rangeKm: 2100, minRunwayM: 1615,  fuelBurnKgPerHour: 310 },
-  { id: "B350", name: "King Air 300",              manufacturer: "Beechcraft", category: "Turboprop", seats: 10, speedKmh: 500, price: 40000, rangeKm: 2705, minRunwayM: 1204,  fuelBurnKgPerHour: 350 },
-  { id: "B35I", name: "King Air 350i",             manufacturer: "Beechcraft", category: "Turboprop", seats: 11, speedKmh: 530, price: 40000, rangeKm: 2667, minRunwayM: 1006,  fuelBurnKgPerHour: 290 },
+  { id: "BE99", name: "Beechcraft Model 99",       manufacturer: "Beechcraft", category: "Turboprop", seats: 17, speedKmh: 410, price: 40000, rangeKm: 1690, minRunwayM: 975,   fuelBurnKgPerHour: 270,  built: 239   },
+  { id: "BE20", name: "Beechcraft Model B200",     manufacturer: "Beechcraft", category: "Turboprop", seats: 11, speedKmh: 505, price: 40000, rangeKm: 2100, minRunwayM: 1615,  fuelBurnKgPerHour: 310,  built: 1800  },
+  { id: "B350", name: "King Air 300",              manufacturer: "Beechcraft", category: "Turboprop", seats: 10, speedKmh: 500, price: 40000, rangeKm: 2705, minRunwayM: 1204,  fuelBurnKgPerHour: 350,  built: 247   },
+  { id: "B35I", name: "King Air 350i",             manufacturer: "Beechcraft", category: "Turboprop", seats: 11, speedKmh: 530, price: 40000, rangeKm: 2667, minRunwayM: 1006,  fuelBurnKgPerHour: 290,  built: 440   },
 
-  { id: "B19C", name: "Beechcraft 1900C",             manufacturer: "Beechcraft", category: "Turboprop", seats: 19, speedKmh: 485, price: 40000, rangeKm: 740,  minRunwayM: 1000,  fuelBurnKgPerHour: 355 },
-  { id: "B19D", name: "Beechcraft 1900D",             manufacturer: "Beechcraft", category: "Turboprop", seats: 19, speedKmh: 518, price: 40000, rangeKm: 1120, minRunwayM: 1180,  fuelBurnKgPerHour: 415 },
-
-
-  { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 1820, minRunwayM: 1770,  fuelBurnKgPerHour: 1700 },
-  { id: "CR1L", name: "Bombardier CRJ100LR",        manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 3056, minRunwayM: 1920,  fuelBurnKgPerHour: 1750 },
-  { id: "CRJ2", name: "Bombardier CRJ200",          manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 1824, minRunwayM: 1770,  fuelBurnKgPerHour: 1560 },
-  { id: "CR2L", name: "Bombardier CRJ200LR",        manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 3148, minRunwayM: 1920,  fuelBurnKgPerHour: 1600 },
-
-  { id: "CRJ5", name: "Bombardier CRJ550",            manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 829, price: 40000, rangeKm: 1850, minRunwayM: 1360,  fuelBurnKgPerHour: 1350 },
-
-  { id: "CRJ7", name: "Bombardier CRJ700",            manufacturer: "Bombardier", category: "Regional jet", seats: 69, speedKmh: 829, price: 40000, rangeKm: 3152, minRunwayM: 1516,  fuelBurnKgPerHour: 1400 },
-  { id: "CR7E", name: "Bombardier CRJ700ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 68, speedKmh: 829, price: 40000, rangeKm: 3763, minRunwayM: 1605,  fuelBurnKgPerHour: 1400 },
-  { id: "CR71", name: "Bombardier CRJ701",            manufacturer: "Bombardier", category: "Regional jet", seats: 72, speedKmh: 829, price: 40000, rangeKm: 2656, minRunwayM: 1564,  fuelBurnKgPerHour: 1410 },
-  { id: "CR7R", name: "Bombardier CRJ701ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 72, speedKmh: 829, price: 40000, rangeKm: 3208, minRunwayM: 1676,  fuelBurnKgPerHour: 1400 },
-  { id: "CR72", name: "Bombardier CRJ702",            manufacturer: "Bombardier", category: "Regional jet", seats: 78, speedKmh: 829, price: 40000, rangeKm: 2300, minRunwayM: 1564,  fuelBurnKgPerHour: 1400 },
-  { id: "CR73", name: "Bombardier CRJ702ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 78, speedKmh: 829, price: 40000, rangeKm: 2900, minRunwayM: 1676,  fuelBurnKgPerHour: 1400 },
-
-  { id: "CRJ9", name: "Bombardier CRJ900",              manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2500, minRunwayM: 1760,  fuelBurnKgPerHour: 1525 },
-  { id: "CR9E", name: "Bombardier CRJ900ER",            manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2535, minRunwayM: 1770,  fuelBurnKgPerHour: 1525 },
-  { id: "CR9L", name: "Bombardier CRJ900LR",            manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2915, minRunwayM: 1860,  fuelBurnKgPerHour: 1530 },
-
-  { id: "CRJX", name: "Bombardier CRJ1000",             manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 2698, minRunwayM: 1990,  fuelBurnKgPerHour: 1675 },
-  { id: "CRXR", name: "Bombardier CRJ1000ER",           manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 3056, minRunwayM: 2030,  fuelBurnKgPerHour: 1675 },
-  { id: "CRXL", name: "Bombardier CRJ1000EL",           manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 1908, minRunwayM: 1820,  fuelBurnKgPerHour: 1625 },
+  { id: "B19C", name: "Beechcraft 1900C",             manufacturer: "Beechcraft", category: "Turboprop", seats: 19, speedKmh: 485, price: 40000, rangeKm: 740,  minRunwayM: 1000,  fuelBurnKgPerHour: 355,  built: 254   },
+  { id: "B19D", name: "Beechcraft 1900D",             manufacturer: "Beechcraft", category: "Turboprop", seats: 19, speedKmh: 518, price: 40000, rangeKm: 1120, minRunwayM: 1180,  fuelBurnKgPerHour: 415,  built: 439   },
 
 
-  { id: "C408", name: "Cessna 408P",                    manufacturer: "Cessna", category: "Turboprop", seats: 19, speedKmh: 390, price: 40000, rangeKm: 715,  minRunwayM: 1116,  fuelBurnKgPerHour: 410 },
-  { id: "C208", name: "Cessna 208",                     manufacturer: "Cessna", category: "Turboprop", seats: 12, speedKmh: 335, price: 40000, rangeKm: 1100, minRunwayM: 626,   fuelBurnKgPerHour: 155 },
-  { id: "C2GC", name: "Cessna 208B Grand Caravan",      manufacturer: "Cessna", category: "Turboprop", seats: 14, speedKmh: 335, price: 40000, rangeKm: 1280, minRunwayM: 738,   fuelBurnKgPerHour: 160 },
-  { id: "C2EX", name: "Cessna 208B Grand Caravan EX",   manufacturer: "Cessna", category: "Turboprop", seats: 14, speedKmh: 350, price: 40000, rangeKm: 1275, minRunwayM: 569,   fuelBurnKgPerHour: 180 },
+  { id: "CRJ1", name: "Bombardier CRJ100",          manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 1820, minRunwayM: 1770,  fuelBurnKgPerHour: 1700,  built: 170    },
+  { id: "CR1L", name: "Bombardier CRJ100LR",        manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 3056, minRunwayM: 1920,  fuelBurnKgPerHour: 1750,  built: 56     },
+  { id: "CRJ2", name: "Bombardier CRJ200",          manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 1824, minRunwayM: 1770,  fuelBurnKgPerHour: 1560,  built: 530    },
+  { id: "CR2L", name: "Bombardier CRJ200LR",        manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 786, price: 40000, rangeKm: 3148, minRunwayM: 1920,  fuelBurnKgPerHour: 1600,  built: 179    },
+
+  { id: "CRJ5", name: "Bombardier CRJ550",            manufacturer: "Bombardier", category: "Regional jet", seats: 50, speedKmh: 829, price: 40000, rangeKm: 1850, minRunwayM: 1360,  fuelBurnKgPerHour: 1350,  built: 85   },
+
+  { id: "CRJ7", name: "Bombardier CRJ700",            manufacturer: "Bombardier", category: "Regional jet", seats: 69, speedKmh: 829, price: 40000, rangeKm: 3152, minRunwayM: 1516,  fuelBurnKgPerHour: 1400,  built: 135   },
+  { id: "CR7E", name: "Bombardier CRJ700ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 68, speedKmh: 829, price: 40000, rangeKm: 3763, minRunwayM: 1605,  fuelBurnKgPerHour: 1400,  built: 125   },
+  { id: "CR71", name: "Bombardier CRJ701",            manufacturer: "Bombardier", category: "Regional jet", seats: 72, speedKmh: 829, price: 40000, rangeKm: 2656, minRunwayM: 1564,  fuelBurnKgPerHour: 1410,  built: 50    },
+  { id: "CR7R", name: "Bombardier CRJ701ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 72, speedKmh: 829, price: 40000, rangeKm: 3208, minRunwayM: 1676,  fuelBurnKgPerHour: 1400,  built: 40    },
+  { id: "CR72", name: "Bombardier CRJ702",            manufacturer: "Bombardier", category: "Regional jet", seats: 78, speedKmh: 829, price: 40000, rangeKm: 2300, minRunwayM: 1564,  fuelBurnKgPerHour: 1400,  built: 12    },
+  { id: "CR73", name: "Bombardier CRJ702ER",          manufacturer: "Bombardier", category: "Regional jet", seats: 78, speedKmh: 829, price: 40000, rangeKm: 2900, minRunwayM: 1676,  fuelBurnKgPerHour: 1400,  built: 8     },
+
+  { id: "CRJ9", name: "Bombardier CRJ900",              manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2500, minRunwayM: 1760,  fuelBurnKgPerHour: 1525,  built: 145   },
+  { id: "CR9E", name: "Bombardier CRJ900ER",            manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2535, minRunwayM: 1770,  fuelBurnKgPerHour: 1525,  built: 185   },
+  { id: "CR9L", name: "Bombardier CRJ900LR",            manufacturer: "Bombardier", category: "Regional jet", seats: 90, speedKmh: 829, price: 40000, rangeKm: 2915, minRunwayM: 1860,  fuelBurnKgPerHour: 1530,  built: 161   },
+
+  { id: "CRJX", name: "Bombardier CRJ1000",             manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 2698, minRunwayM: 1990,  fuelBurnKgPerHour: 1675,  built: 25   },
+  { id: "CRXR", name: "Bombardier CRJ1000ER",           manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 3056, minRunwayM: 2030,  fuelBurnKgPerHour: 1675,  built: 23   },
+  { id: "CRXL", name: "Bombardier CRJ1000EL",           manufacturer: "Bombardier", category: "Regional jet", seats: 104, speedKmh: 829, price: 40000, rangeKm: 1908, minRunwayM: 1820,  fuelBurnKgPerHour: 1625,  built: 15   },
 
 
-  { id: "DH6A", name: "DHC 6-100",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 19, speedKmh: 278, price: 40000, rangeKm: 1435, minRunwayM: 366,  fuelBurnKgPerHour: 220 },
-  { id: "DH6B", name: "DHC 6-200",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 19, speedKmh: 278, price: 40000, rangeKm: 1435, minRunwayM: 366,  fuelBurnKgPerHour: 220 },
-  { id: "DH6C", name: "DHC 6-300",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 19, speedKmh: 295, price: 40000, rangeKm: 1427, minRunwayM: 366,  fuelBurnKgPerHour: 230 },
-  { id: "DH6D", name: "DHC 6-400",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 19, speedKmh: 295, price: 40000, rangeKm: 1443, minRunwayM: 366,  fuelBurnKgPerHour: 227 },
-
-  { id: "DH7A", name: "DHC 7-100",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 50, speedKmh: 400, price: 40000, rangeKm: 1280, minRunwayM: 689,  fuelBurnKgPerHour: 800 },
-  { id: "DH7B", name: "DHC 7-150",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 50, speedKmh: 405, price: 40000, rangeKm: 2165, minRunwayM: 730,  fuelBurnKgPerHour: 820 },
-
-  { id: "DH8A", name: "Dash 8 100",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
-  { id: "DH8E", name: "Dash 8 Q100",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
-  { id: "DH8B", name: "Dash 8 Q200",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 40, speedKmh: 540, price: 40000, rangeKm: 1800, minRunwayM: 1000, fuelBurnKgPerHour: 500 },
-  { id: "DH8C", name: "Dash 8 Q300",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 56, speedKmh: 530, price: 40000, rangeKm: 1600, minRunwayM: 1200, fuelBurnKgPerHour: 580 },
-  { id: "DH8D", name: "Dash 8 Q400",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 86, speedKmh: 655, price: 40000, rangeKm: 1600, minRunwayM: 1300, fuelBurnKgPerHour: 950 },
+  { id: "C408", name: "Cessna 408P",                    manufacturer: "Cessna", category: "Turboprop", seats: 19, speedKmh: 390, price: 40000, rangeKm: 715,  minRunwayM: 1116,  fuelBurnKgPerHour: 410,  built: 15     },
+  { id: "C208", name: "Cessna 208",                     manufacturer: "Cessna", category: "Turboprop", seats: 12, speedKmh: 335, price: 40000, rangeKm: 1100, minRunwayM: 626,   fuelBurnKgPerHour: 155,  built: 850    },
+  { id: "C2GC", name: "Cessna 208B Grand Caravan",      manufacturer: "Cessna", category: "Turboprop", seats: 14, speedKmh: 335, price: 40000, rangeKm: 1280, minRunwayM: 738,   fuelBurnKgPerHour: 160,  built: 1550   },
+  { id: "C2EX", name: "Cessna 208B Grand Caravan EX",   manufacturer: "Cessna", category: "Turboprop", seats: 14, speedKmh: 350, price: 40000, rangeKm: 1275, minRunwayM: 569,   fuelBurnKgPerHour: 180,  built: 650    },
 
 
-  { id: "E110", name: "Embraer EMB 110",        manufacturer: "Embraer", category: "Turboprop", seats: 12, speedKmh: 350, price: 40000, rangeKm: 1800, minRunwayM: 550,  fuelBurnKgPerHour: 280 },
-  { id: "E111", name: "Embraer EMB 110C",       manufacturer: "Embraer", category: "Turboprop", seats: 15, speedKmh: 350, price: 40000, rangeKm: 1800, minRunwayM: 550,  fuelBurnKgPerHour: 280 },
-  { id: "E112", name: "Embraer EMB 110P",       manufacturer: "Embraer", category: "Turboprop", seats: 18, speedKmh: 345, price: 40000, rangeKm: 2000, minRunwayM: 800,  fuelBurnKgPerHour: 300 },
-  { id: "E113", name: "Embraer EMB 110P2/41",   manufacturer: "Embraer", category: "Turboprop", seats: 21, speedKmh: 355, price: 40000, rangeKm: 1960, minRunwayM: 950,  fuelBurnKgPerHour: 305 },
+  { id: "DH6A", name: "DHC 6-100",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 19, speedKmh: 278, price: 40000, rangeKm: 1435, minRunwayM: 366,  fuelBurnKgPerHour: 220,  built: 115   },
+  { id: "DH6B", name: "DHC 6-200",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 19, speedKmh: 278, price: 40000, rangeKm: 1435, minRunwayM: 366,  fuelBurnKgPerHour: 220,  built: 115   },
+  { id: "DH6C", name: "DHC 6-300",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 19, speedKmh: 295, price: 40000, rangeKm: 1427, minRunwayM: 366,  fuelBurnKgPerHour: 230,  built: 614   },
+  { id: "DH6D", name: "DHC 6-400",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 19, speedKmh: 295, price: 40000, rangeKm: 1443, minRunwayM: 366,  fuelBurnKgPerHour: 227,  built: 156   },
 
-  { id: "E120", name: "Embraer EMB 120",        manufacturer: "Embraer", category: "Turboprop", seats: 30, speedKmh: 490, price: 40000, rangeKm: 920,  minRunwayM: 1400,  fuelBurnKgPerHour: 500 },
-  { id: "E121", name: "Embraer EMB 120ER",      manufacturer: "Embraer", category: "Turboprop", seats: 30, speedKmh: 515, price: 40000, rangeKm: 1480, minRunwayM: 1560,  fuelBurnKgPerHour: 510 },
+  { id: "DH7A", name: "DHC 7-100",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 50, speedKmh: 400, price: 40000, rangeKm: 1280, minRunwayM: 689,  fuelBurnKgPerHour: 800,  built: 90   },
+  { id: "DH7B", name: "DHC 7-150",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 50, speedKmh: 405, price: 40000, rangeKm: 2165, minRunwayM: 730,  fuelBurnKgPerHour: 820,  built: 22   },
 
-  { id: "E135", name: "Embraer ERJ135ER",     manufacturer: "Embraer", category: "Regional jet", seats: 37,  speedKmh: 790, price: 70000,  rangeKm: 2400,  minRunwayM: 1600, fuelBurnKgPerHour: 880 },
-  { id: "E136", name: "Embraer ERJ135LR",     manufacturer: "Embraer", category: "Regional jet", seats: 37,  speedKmh: 790, price: 70000,  rangeKm: 3240,  minRunwayM: 1750, fuelBurnKgPerHour: 920 },
+  { id: "DH8A", name: "Dash 8 100",        manufacturer: "De Havilland Canada", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 245   },
+  { id: "DH8E", name: "Dash 8 Q100",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 54    },
+  { id: "DH8B", name: "Dash 8 Q200",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 40, speedKmh: 540, price: 40000, rangeKm: 1800, minRunwayM: 1000, fuelBurnKgPerHour: 500,  built: 105   },
+  { id: "DH8C", name: "Dash 8 Q300",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 56, speedKmh: 530, price: 40000, rangeKm: 1600, minRunwayM: 1200, fuelBurnKgPerHour: 580,  built: 267   },
+  { id: "DH8D", name: "Dash 8 Q400",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 86, speedKmh: 655, price: 40000, rangeKm: 1600, minRunwayM: 1300, fuelBurnKgPerHour: 950,  built: 590   },
+
+
+  { id: "E110", name: "Embraer EMB 110",        manufacturer: "Embraer", category: "Turboprop", seats: 12, speedKmh: 350, price: 40000, rangeKm: 1800, minRunwayM: 550,  fuelBurnKgPerHour: 280,  built: 90   },
+  { id: "E111", name: "Embraer EMB 110C",       manufacturer: "Embraer", category: "Turboprop", seats: 15, speedKmh: 350, price: 40000, rangeKm: 1800, minRunwayM: 550,  fuelBurnKgPerHour: 280,  built: 75   },
+  { id: "E112", name: "Embraer EMB 110P",       manufacturer: "Embraer", category: "Turboprop", seats: 18, speedKmh: 345, price: 40000, rangeKm: 2000, minRunwayM: 800,  fuelBurnKgPerHour: 300,  built: 220   },
+  { id: "E113", name: "Embraer EMB 110P2/41",   manufacturer: "Embraer", category: "Turboprop", seats: 21, speedKmh: 355, price: 40000, rangeKm: 1960, minRunwayM: 950,  fuelBurnKgPerHour: 305,  built: 115   },
+
+  { id: "E120", name: "Embraer EMB 120",        manufacturer: "Embraer", category: "Turboprop", seats: 30, speedKmh: 490, price: 40000, rangeKm: 920,  minRunwayM: 1400,  fuelBurnKgPerHour: 500,  built: 150   },
+  { id: "E121", name: "Embraer EMB 120ER",      manufacturer: "Embraer", category: "Turboprop", seats: 30, speedKmh: 515, price: 40000, rangeKm: 1480, minRunwayM: 1560,  fuelBurnKgPerHour: 510,  built: 205   },
+
+  { id: "E135", name: "Embraer ERJ135ER",     manufacturer: "Embraer", category: "Regional jet", seats: 37,  speedKmh: 790, price: 70000,  rangeKm: 2400,  minRunwayM: 1600, fuelBurnKgPerHour: 880,  built: 2   },
+  { id: "E136", name: "Embraer ERJ135LR",     manufacturer: "Embraer", category: "Regional jet", seats: 37,  speedKmh: 790, price: 70000,  rangeKm: 3240,  minRunwayM: 1750, fuelBurnKgPerHour: 920,  built: 2   },
   
-  { id: "E140", name: "Embraer ERJ140ER",     manufacturer: "Embraer", category: "Regional jet", seats: 44,  speedKmh: 790, price: 70000,  rangeKm: 2315,  minRunwayM: 1900, fuelBurnKgPerHour: 900 },
-  { id: "E141", name: "Embraer ERJ140LR",     manufacturer: "Embraer", category: "Regional jet", seats: 44,  speedKmh: 790, price: 70000,  rangeKm: 3050,  minRunwayM: 1650, fuelBurnKgPerHour: 950 },
+  { id: "E140", name: "Embraer ERJ140ER",     manufacturer: "Embraer", category: "Regional jet", seats: 44,  speedKmh: 790, price: 70000,  rangeKm: 2315,  minRunwayM: 1900, fuelBurnKgPerHour: 900,  built: 2   },
+  { id: "E141", name: "Embraer ERJ140LR",     manufacturer: "Embraer", category: "Regional jet", seats: 44,  speedKmh: 790, price: 70000,  rangeKm: 3050,  minRunwayM: 1650, fuelBurnKgPerHour: 950,  built: 2   },
   
-  { id: "E145", name: "Embraer ERJ145EU",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 1900,  minRunwayM: 1600, fuelBurnKgPerHour: 970 },
-  { id: "E146", name: "Embraer ERJ145ER",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2400,  minRunwayM: 1900, fuelBurnKgPerHour: 1000 },
-  { id: "E147", name: "Embraer ERJ145EP",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2460,  minRunwayM: 2000, fuelBurnKgPerHour: 1050 },
-  { id: "E148", name: "Embraer ERJ145LR",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2900,  minRunwayM: 2200, fuelBurnKgPerHour: 1100 },
-  { id: "E149", name: "Embraer ERJ145LU",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2900,  minRunwayM: 2200, fuelBurnKgPerHour: 1100 },
-  { id: "E150", name: "Embraer ERJ145MP",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2460,  minRunwayM: 2000, fuelBurnKgPerHour: 1050 },
-  { id: "E151", name: "Embraer ERJ145XR",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 3700,  minRunwayM: 2050, fuelBurnKgPerHour: 1100 },
+  { id: "E145", name: "Embraer ERJ145EU",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 1900,  minRunwayM: 1600, fuelBurnKgPerHour: 970,   built: 2   },
+  { id: "E146", name: "Embraer ERJ145ER",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2400,  minRunwayM: 1900, fuelBurnKgPerHour: 1000,  built: 2   },
+  { id: "E147", name: "Embraer ERJ145EP",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2460,  minRunwayM: 2000, fuelBurnKgPerHour: 1050,  built: 2   },
+  { id: "E148", name: "Embraer ERJ145LR",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2900,  minRunwayM: 2200, fuelBurnKgPerHour: 1100,  built: 2   },
+  { id: "E149", name: "Embraer ERJ145LU",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2900,  minRunwayM: 2200, fuelBurnKgPerHour: 1100,  built: 2   },
+  { id: "E150", name: "Embraer ERJ145MP",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 2460,  minRunwayM: 2000, fuelBurnKgPerHour: 1050,  built: 2   },
+  { id: "E151", name: "Embraer ERJ145XR",     manufacturer: "Embraer", category: "Regional jet", seats: 50,  speedKmh: 790, price: 70000,  rangeKm: 3700,  minRunwayM: 2050, fuelBurnKgPerHour: 1100,  built: 2   },
 
-  { id: "E170", name: "Embraer E170STD",    manufacturer: "Embraer", category: "Regional jet", seats: 80,  speedKmh: 820, price: 70000,  rangeKm: 3330,  minRunwayM: 1480, fuelBurnKgPerHour: 1200 },
-  { id: "E171", name: "Embraer E170LR",     manufacturer: "Embraer", category: "Regional jet", seats: 80,  speedKmh: 820, price: 70000,  rangeKm: 3880,  minRunwayM: 1580, fuelBurnKgPerHour: 1250 },
-  { id: "E172", name: "Embraer E170SU",     manufacturer: "Embraer", category: "Regional jet", seats: 76,  speedKmh: 820, price: 70000,  rangeKm: 3900,  minRunwayM: 1580, fuelBurnKgPerHour: 1250 },
-  { id: "E173", name: "Embraer E170SE",     manufacturer: "Embraer", category: "Regional jet", seats: 70,  speedKmh: 825, price: 70000,  rangeKm: 3900,  minRunwayM: 1550, fuelBurnKgPerHour: 1250 },
+  { id: "E170", name: "Embraer E170STD",    manufacturer: "Embraer", category: "Regional jet", seats: 80,  speedKmh: 820, price: 70000,  rangeKm: 3330,  minRunwayM: 1480, fuelBurnKgPerHour: 1200,  built: 2   },
+  { id: "E171", name: "Embraer E170LR",     manufacturer: "Embraer", category: "Regional jet", seats: 80,  speedKmh: 820, price: 70000,  rangeKm: 3880,  minRunwayM: 1580, fuelBurnKgPerHour: 1250,  built: 2   },
+  { id: "E172", name: "Embraer E170SU",     manufacturer: "Embraer", category: "Regional jet", seats: 76,  speedKmh: 820, price: 70000,  rangeKm: 3900,  minRunwayM: 1580, fuelBurnKgPerHour: 1250,  built: 2   },
+  { id: "E173", name: "Embraer E170SE",     manufacturer: "Embraer", category: "Regional jet", seats: 70,  speedKmh: 825, price: 70000,  rangeKm: 3900,  minRunwayM: 1550, fuelBurnKgPerHour: 1250,  built: 2   },
 
-  { id: "E175", name: "Embraer E175STD",    manufacturer: "Embraer", category: "Regional jet", seats: 88,  speedKmh: 820, price: 70000,  rangeKm: 3330,  minRunwayM: 1600, fuelBurnKgPerHour: 1250 },
-  { id: "E176", name: "Embraer E175LR",     manufacturer: "Embraer", category: "Regional jet", seats: 88,  speedKmh: 820, price: 70000,  rangeKm: 3980,  minRunwayM: 1720, fuelBurnKgPerHour: 1300 },
-  { id: "E177", name: "Embraer E175SU",     manufacturer: "Embraer", category: "Regional jet", seats: 76,  speedKmh: 820, price: 70000,  rangeKm: 4000,  minRunwayM: 1720, fuelBurnKgPerHour: 1300 },
-  { id: "E178", name: "Embraer E175SC",     manufacturer: "Embraer", category: "Regional jet", seats: 70,  speedKmh: 820, price: 70000,  rangeKm: 4000,  minRunwayM: 1720, fuelBurnKgPerHour: 1300 },
+  { id: "E175", name: "Embraer E175STD",    manufacturer: "Embraer", category: "Regional jet", seats: 88,  speedKmh: 820, price: 70000,  rangeKm: 3330,  minRunwayM: 1600, fuelBurnKgPerHour: 1250,  built: 2   },
+  { id: "E176", name: "Embraer E175LR",     manufacturer: "Embraer", category: "Regional jet", seats: 88,  speedKmh: 820, price: 70000,  rangeKm: 3980,  minRunwayM: 1720, fuelBurnKgPerHour: 1300,  built: 2   },
+  { id: "E177", name: "Embraer E175SU",     manufacturer: "Embraer", category: "Regional jet", seats: 76,  speedKmh: 820, price: 70000,  rangeKm: 4000,  minRunwayM: 1720, fuelBurnKgPerHour: 1300,  built: 2   },
+  { id: "E178", name: "Embraer E175SC",     manufacturer: "Embraer", category: "Regional jet", seats: 70,  speedKmh: 820, price: 70000,  rangeKm: 4000,  minRunwayM: 1720, fuelBurnKgPerHour: 1300,  built: 2   },
 
-  { id: "E190", name: "Embraer E190STD",    manufacturer: "Embraer", category: "Regional jet", seats: 106,  speedKmh: 830, price: 70000,  rangeKm: 2330,  minRunwayM: 1600, fuelBurnKgPerHour: 1650 },
-  { id: "E191", name: "Embraer E190LR",     manufacturer: "Embraer", category: "Regional jet", seats: 106,  speedKmh: 830, price: 70000,  rangeKm: 4450,  minRunwayM: 1830, fuelBurnKgPerHour: 1700 },
-  { id: "E192", name: "Embraer E190AR",     manufacturer: "Embraer", category: "Regional jet", seats: 106,  speedKmh: 830, price: 70000,  rangeKm: 4530,  minRunwayM: 2000, fuelBurnKgPerHour: 1700 },
+  { id: "E190", name: "Embraer E190STD",    manufacturer: "Embraer", category: "Regional jet", seats: 106,  speedKmh: 830, price: 70000,  rangeKm: 2330,  minRunwayM: 1600, fuelBurnKgPerHour: 1650,  built: 2   },
+  { id: "E191", name: "Embraer E190LR",     manufacturer: "Embraer", category: "Regional jet", seats: 106,  speedKmh: 830, price: 70000,  rangeKm: 4450,  minRunwayM: 1830, fuelBurnKgPerHour: 1700,  built: 2   },
+  { id: "E192", name: "Embraer E190AR",     manufacturer: "Embraer", category: "Regional jet", seats: 106,  speedKmh: 830, price: 70000,  rangeKm: 4530,  minRunwayM: 2000, fuelBurnKgPerHour: 1700,  built: 2   },
 
-  { id: "E195", name: "Embraer E195STD",    manufacturer: "Embraer", category: "Regional jet", seats: 122,  speedKmh: 830, price: 70000,  rangeKm: 2600,  minRunwayM: 1740, fuelBurnKgPerHour: 1700 },
-  { id: "E196", name: "Embraer E195LR",     manufacturer: "Embraer", category: "Regional jet", seats: 122,  speedKmh: 830, price: 70000,  rangeKm: 3700,  minRunwayM: 1990, fuelBurnKgPerHour: 1750 },
-  { id: "E197", name: "Embraer E195AR",     manufacturer: "Embraer", category: "Regional jet", seats: 122,  speedKmh: 830, price: 70000,  rangeKm: 4260,  minRunwayM: 2180, fuelBurnKgPerHour: 1750 },
+  { id: "E195", name: "Embraer E195STD",    manufacturer: "Embraer", category: "Regional jet", seats: 122,  speedKmh: 830, price: 70000,  rangeKm: 2600,  minRunwayM: 1740, fuelBurnKgPerHour: 1700,  built: 2   },
+  { id: "E196", name: "Embraer E195LR",     manufacturer: "Embraer", category: "Regional jet", seats: 122,  speedKmh: 830, price: 70000,  rangeKm: 3700,  minRunwayM: 1990, fuelBurnKgPerHour: 1750,  built: 2   },
+  { id: "E197", name: "Embraer E195AR",     manufacturer: "Embraer", category: "Regional jet", seats: 122,  speedKmh: 830, price: 70000,  rangeKm: 4260,  minRunwayM: 2180, fuelBurnKgPerHour: 1750,  built: 2   },
 
-  { id: "E275", name: "Embraer E175-E2",  manufacturer: "Embraer", category: "Regional jet", seats: 90,  speedKmh: 833, price: 120000, rangeKm: 3730,  minRunwayM: 1740, fuelBurnKgPerHour: 1000 },
-  { id: "E290", name: "Embraer E190-E2",  manufacturer: "Embraer", category: "Regional jet", seats: 114, speedKmh: 833, price: 120000, rangeKm: 5270,  minRunwayM: 1650, fuelBurnKgPerHour: 1380 },
-  { id: "E295", name: "Embraer E195-E2",  manufacturer: "Embraer", category: "Regional jet", seats: 146, speedKmh: 833, price: 120000, rangeKm: 4550,  minRunwayM: 1800, fuelBurnKgPerHour: 1500 },
-
-
-  { id: "xxxx", name: "fokker",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
+  { id: "E275", name: "Embraer E175-E2",  manufacturer: "Embraer", category: "Regional jet", seats: 90,  speedKmh: 833, price: 120000, rangeKm: 3730,  minRunwayM: 1740, fuelBurnKgPerHour: 1000,  built: 2   },
+  { id: "E290", name: "Embraer E190-E2",  manufacturer: "Embraer", category: "Regional jet", seats: 114, speedKmh: 833, price: 120000, rangeKm: 5270,  minRunwayM: 1650, fuelBurnKgPerHour: 1380,  built: 2   },
+  { id: "E295", name: "Embraer E195-E2",  manufacturer: "Embraer", category: "Regional jet", seats: 146, speedKmh: 833, price: 120000, rangeKm: 4550,  minRunwayM: 1800, fuelBurnKgPerHour: 1500,  built: 2   },
 
 
+  { id: "xxxx", name: "fokker",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 2   },
 
 
-  { id: "xxxx", name: "lockheed martin",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
 
 
-  { id: "xxxx", name: "mcdonnel douglas",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
+  { id: "xxxx", name: "lockheed martin",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 2   },
 
 
-  { id: "xxxx", name: "saab",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460 },
+  { id: "xxxx", name: "mcdonnel douglas",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 2   },
+
+
+  { id: "xxxx", name: "saab",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 2   },
 
 
 
