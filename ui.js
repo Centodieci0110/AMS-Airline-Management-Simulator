@@ -356,10 +356,21 @@ function openUsedListings(modelId) {
           <button id="used-close" class="back-btn">Close</button>
         </div>
         <p id="used-note" class="shop-sub"></p>
+        <label class="shop-sub">Sort by
+          <select id="used-sort">
+            <option value="price">Price: low to high</option>
+            <option value="age">Age: newest first</option>
+            <option value="cycles">Cycles: fewest first</option>
+          </select>
+        </label>
         <div id="used-list"></div>
       </div>`;
     document.body.appendChild(box);
     document.getElementById("used-close").addEventListener("click", closeUsedListings);
+    document.getElementById("used-sort").addEventListener("change", () => {
+      document.getElementById("used-list").dataset.signature = "";
+      renderUsedListings();
+    });
     box.addEventListener("click", event => { if (event.target === box) closeUsedListings(); });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closeUsedListings(); });
   }
@@ -379,8 +390,11 @@ function renderUsedListings() {
   const model = PLANE_MODELS.find(m => m.id === usedListingsModelId);
   const list = document.getElementById("used-list");
   const listings = usedListingsFor(model.id);
+  const sortBy = document.getElementById("used-sort").value;
+  if (sortBy === "age") listings.sort((a, b) => a.ageYears - b.ageYears);
+  if (sortBy === "cycles") listings.sort((a, b) => a.cycles - b.cycles);
 
-  document.getElementById("used-title").textContent = `Used ${model.name}`;
+  document.getElementById("used-title").textContent = `Used ${model.name} (${listings.length} for sale)`;
   document.getElementById("used-note").textContent =
     `Delivery ${formatDeliveryRange(CONFIG.deliveryHours.used)} after purchase`;
 

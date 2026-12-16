@@ -26,7 +26,7 @@ function usedPriceFor(model, cycles) {
 // The youngest and oldest age (in years) a used plane of this model can have right now
 function usedAgeRange(model, nowMs) {
   const nowYear = 1970 + nowMs / (365.2425 * DAY_MS);   // the game date as a year with decimals
-  const years = PRODUCTION_YEARS[model.id];
+  const years = productionYearsOf(model);
   if (!years) return [0.5, 20];                          // not filled in: any age up to 20 years
   const oldest = Math.max(0.5, nowYear - years[0]);      // built in the first production year
   const youngest = years[1] === null
@@ -61,18 +61,33 @@ function makeUsedListing(model, nowMs, elapsedFraction) {
   };
 }
 
-function ensureUsedMarket() {
-  if (state.usedMarket) return;
-  state.usedMarket = { listings: [], lastUpdateMs: state.clockMs };
-  PLANE_MODELS.forEach(model => {
-    if (marketInfo(model).priceUsed === null) return;
-    const target = CONFIG.usedListingsPerModel;
-    const count = Math.round(randomBetween(target * 0.5, target * 1.5));
-    for (let i = 0; i < count; i++) {
-      // pretend they were listed a while ago, so they do not all expire at once
-      state.usedMarket.listings.push(makeUsedListing(model, state.clockMs, Math.random() * 0.9));
-    }
-  });
+// Runs every tick: removes expired listings and adds new ones
+function updateUsedMarket() {
+  ensureUsedMarket();
+  const market = state.usedMarket;
+  const avgLifeDays = (CONFIG.usedListingDays[0] + CONFIG.usedListingDays[1]) / 2;
+
+  let steps = 0;
+  while (state.clockMs - market.lastUpdateMs >= HOUR_MS && steps < 24 * 30) {
+    market.lastUpdateMs += HOUR_MS;
+    steps++;
+
+    const counts = {};
+    market.listings.forEach(l => { counts[l.modelId] = (counts[l.modelId] || 0) + 1; });
+    PLANE_MODELS.forEach(model => {
+      const target = usedTarget(model);
+      if (target <= 0) return;
+      // New listings this hour. With a 7 to 14 day life, this keeps about "target" listings on the market.
+      const arrivals = poissonCount(target / avgLifeDays / 24);
+      const room = Math.ceil(target * 2) + 1 - (counts[model.id] || 0);
+      for (let i = 0; i < Math.min(arrivals, room); i++) {
+        market.listings.push(makeUsedListing(model, market.lastUpdateMs, 0));
+      }
+    });
+  }
+  if (steps >= 24 * 30) market.lastUpdateMs = state.clockMs;   // very long jump: skip the rest
+
+  market.listings = market.listings.filter(l => l.expiresAtMs > state.clockMs);
 }
 
 // Runs every tick: removes expired listings and adds new ones now and then
@@ -262,36 +277,75 @@ function deliverAllNow() {
   render();
 }
 
+// A random whole number with this average (how many new listings turn up in an hour, for example)
+function poissonCount(lambda) {
+  if (lambda <= 0) return 0;
+  if (lambda > 30) {   // for big numbers a bell curve is close enough
+    const u1 = Math.random() || 1e-9;
+    const u2 = Math.random();
+    const gauss = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * gauss));
+  }
+  const limit = Math.exp(-lambda);
+  let count = 0;
+  let p = 1;
+  do { count++; p *= Math.random(); } while (p > limit);
+  return count - 1;
+}
+
+// How many were built: from the model's line, or the old table
+function builtCountOf(model) {
+  if (model.built !== undefined) return model.built;
+  return typeof AIRCRAFT_BUILT !== "undefined" ? AIRCRAFT_BUILT[model.id] : undefined;
+}
+
+// [first delivery year, last delivery year or null if still produced]: from the model's line, or the old table
+function productionYearsOf(model) {
+  if (model.firstDelivery !== undefined) {
+    return [model.firstDelivery, model.lastDelivery === undefined ? null : model.lastDelivery];
+  }
+  return typeof PRODUCTION_YEARS !== "undefined" ? PRODUCTION_YEARS[model.id] : undefined;
+}
+
+// How many used aircraft of this model are for sale on average:
+// the number built, times the share still flying, times the share that is on the market
+function usedTarget(model) {
+  if (marketInfo(model).priceUsed === null) return 0;   // not sold used
+  const built = builtCountOf(model);
+  if (built === undefined) return CONFIG.usedListingsPerModel;   // not in the table: the old number
+
+  const nowYear = 1970 + state.clockMs / (365.2425 * DAY_MS);
+  const years = productionYearsOf(model);
+  let flying = 1;   // still in production: nearly all of them are flying
+  if (years && years[1] !== null) {
+    flying = Math.max(0.1, 1 - (nowYear - years[1]) / USED_INACTIVE_YEARS);
+  }
+  return built * flying * USED_FOR_SALE_SHARE;
+}
+
 // Runs when the game starts: takes listings off the market that no longer fit,
-// gives the others the price from the current MARKET table, and tops up
+// gives the others the price from the current MARKET table, and tops up thin models
 function repriceUsedMarket() {
   ensureUsedMarket();
   const market = state.usedMarket;
-  const removed = {};   // model id -> how many listings were taken off the market
 
   market.listings = market.listings.filter(listing => {
     const model = PLANE_MODELS.find(m => m.id === listing.modelId);
-    let keep = Boolean(model) && marketInfo(model).priceUsed !== null;
-    if (keep) {
-      // an age that does not fit the years the model was built goes off the market
-      const [youngest, oldest] = usedAgeRange(model, state.clockMs);
-      if (listing.ageYears > oldest + 0.1 || listing.ageYears < youngest - 0.1) keep = false;
-    }
-    if (!keep) {
-      removed[listing.modelId] = (removed[listing.modelId] || 0) + 1;
-      return false;
-    }
+    if (!model || marketInfo(model).priceUsed === null) return false;   // not sold used any more
+    // an age that does not fit the years the model was built goes off the market
+    const [youngest, oldest] = usedAgeRange(model, state.clockMs);
+    if (listing.ageYears > oldest + 0.1 || listing.ageYears < youngest - 0.1) return false;
     if (!listing.noise) listing.noise = randomBetween(0.95, 1.05);
     listing.price = Number((usedPriceFor(model, listing.cycles) * listing.noise).toPrecision(3));
     return true;
   });
 
-  // Replace the removed listings, and give models with none a couple
+  // A model with fewer listings than it normally has gets more
+  const counts = {};
+  market.listings.forEach(l => { counts[l.modelId] = (counts[l.modelId] || 0) + 1; });
   PLANE_MODELS.forEach(model => {
-    if (marketInfo(model).priceUsed === null) return;
-    const has = market.listings.some(l => l.modelId === model.id);
-    const wanted = Math.max(removed[model.id] || 0, has ? 0 : 2);
-    for (let i = 0; i < wanted; i++) {
+    const minimum = Math.floor(usedTarget(model) * 0.7);
+    for (let n = counts[model.id] || 0; n < minimum; n++) {
       market.listings.push(makeUsedListing(model, state.clockMs, Math.random() * 0.9));
     }
   });

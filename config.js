@@ -99,21 +99,21 @@ const REPAIR_KINDS = [
 
 // Planes you can buy in the shop
 const PLANE_MODELS = [
-  { id: "AT42", name: "ATR 42-200",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 495, price: 30000,  rangeKm: 890,  minRunwayM: 1040, fuelBurnKgPerHour: 560 },
-  { id: "AT43", name: "ATR 42-300",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 495, price: 30000,  rangeKm: 870,  minRunwayM: 1090, fuelBurnKgPerHour: 570 },
-  { id: "AT47", name: "ATR 42-320",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 500, price: 30000,  rangeKm: 850,  minRunwayM: 1040, fuelBurnKgPerHour: 580 },
-  { id: "AT44", name: "ATR 42-400",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 490, price: 30000,  rangeKm: 1470,  minRunwayM: 1130, fuelBurnKgPerHour: 580 },
-  { id: "AT45", name: "ATR 42-500",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 556, price: 30000,  rangeKm: 1330,  minRunwayM: 1170, fuelBurnKgPerHour: 770 },
-  { id: "AT46", name: "ATR 42-600",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 556, price: 30000,  rangeKm: 1330,  minRunwayM: 1110, fuelBurnKgPerHour: 750 },
+  { id: "AT42", name: "ATR 42-200",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 495, price: 30000,  rangeKm: 890,  minRunwayM: 1040, fuelBurnKgPerHour:  560,  built: 2   },
+  { id: "AT43", name: "ATR 42-300",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 495, price: 30000,  rangeKm: 870,  minRunwayM: 1090, fuelBurnKgPerHour:  570,  built: 215 },
+  { id: "AT47", name: "ATR 42-320",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 500, price: 30000,  rangeKm: 850,  minRunwayM: 1040, fuelBurnKgPerHour:  580,  built: 75  },
+  { id: "AT44", name: "ATR 42-400",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 490, price: 30000,  rangeKm: 1470,  minRunwayM: 1130, fuelBurnKgPerHour: 580,  built: 5   },
+  { id: "AT45", name: "ATR 42-500",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 556, price: 30000,  rangeKm: 1330,  minRunwayM: 1170, fuelBurnKgPerHour: 770,  built: 110 },
+  { id: "AT46", name: "ATR 42-600",       manufacturer: "ATR",     category: "Turboprop",    seats: 48,  speedKmh: 556, price: 30000,  rangeKm: 1330,  minRunwayM: 1110, fuelBurnKgPerHour: 750,  built: 96  },
 
-  { id: "AT72", name: "ATR 72-200",       manufacturer: "ATR",     category: "Turboprop",    seats: 74,  speedKmh: 517, price: 40000,  rangeKm: 1610,  minRunwayM: 1410, fuelBurnKgPerHour: 720 },
-  { id: "AT73", name: "ATR 72-210",       manufacturer: "ATR",     category: "Turboprop",    seats: 74,  speedKmh: 515, price: 40000,  rangeKm: 1480,  minRunwayM: 1210, fuelBurnKgPerHour: 760 },
-  { id: "AT75", name: "ATR 72-500",       manufacturer: "ATR",     category: "Turboprop",    seats: 74,  speedKmh: 510, price: 40000,  rangeKm: 1430,  minRunwayM: 1290, fuelBurnKgPerHour: 760 },
-  { id: "AT76", name: "ATR 72-600",       manufacturer: "ATR",     category: "Turboprop",    seats: 74,  speedKmh: 500, price: 40000,  rangeKm: 1340,  minRunwayM: 1330, fuelBurnKgPerHour: 650 },
+  { id: "AT72", name: "ATR 72-200",       manufacturer: "ATR",     category: "Turboprop",    seats: 74,  speedKmh: 517, price: 40000,  rangeKm: 1610,  minRunwayM: 1410, fuelBurnKgPerHour: 720,  built: 185 },
+  { id: "AT73", name: "ATR 72-210",       manufacturer: "ATR",     category: "Turboprop",    seats: 74,  speedKmh: 515, price: 40000,  rangeKm: 1480,  minRunwayM: 1210, fuelBurnKgPerHour: 760,  built: 95  },
+  { id: "AT75", name: "ATR 72-500",       manufacturer: "ATR",     category: "Turboprop",    seats: 74,  speedKmh: 510, price: 40000,  rangeKm: 1430,  minRunwayM: 1290, fuelBurnKgPerHour: 760,  built: 365 },
+  { id: "AT76", name: "ATR 72-600",       manufacturer: "ATR",     category: "Turboprop",    seats: 74,  speedKmh: 500, price: 40000,  rangeKm: 1340,  minRunwayM: 1330, fuelBurnKgPerHour: 650,  built: 588 },
 
 
-  { id: "BCS1", name: "Airbus A220-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 127, speedKmh: 829, price: 120000, rangeKm: 6670,  minRunwayM: 1500, fuelBurnKgPerHour: 1700 },
-  { id: "BCS3", name: "Airbus A220-300",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 149, speedKmh: 829, price: 120000, rangeKm: 6300,  minRunwayM: 2100, fuelBurnKgPerHour: 2000 },
+  { id: "BCS1", name: "Airbus A220-100",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 127, speedKmh: 829, price: 120000, rangeKm: 6670,  minRunwayM: 1500, fuelBurnKgPerHour: 1700,  built: 75  },
+  { id: "BCS3", name: "Airbus A220-300",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 149, speedKmh: 829, price: 120000, rangeKm: 6300,  minRunwayM: 2100, fuelBurnKgPerHour: 2000,  built: 494 },
 
   { id: "A30B", name: "Airbus A300 B2-100",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 3100, minRunwayM: 1750, fuelBurnKgPerHour: 6200 },
   { id: "A30C", name: "Airbus A300 B2-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 345, speedKmh: 847, price: 300000, rangeKm: 3250, minRunwayM: 1850, fuelBurnKgPerHour: 6250 },
