@@ -404,5 +404,11 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 .sch-cell.bad { outline: 2px solid #ff6b6b; }
 .sch-cell input[type="time"] { width: 6.5rem; padding: 0.15rem; font-size: 0.95rem; }
 
+/* Fleet cards: the route dropdown must not make the card wider than the page */
+.ac-specs { grid-template-columns: auto minmax(0, 1fr); }
+.ac-specs > span { min-width: 0; overflow-wrap: anywhere; }
+.ac-specs select { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+#panel { overflow-x: hidden; }
+
 /* Must stay last: hidden things stay hidden whatever else is set on them */
 .hidden { display: none !important; }
