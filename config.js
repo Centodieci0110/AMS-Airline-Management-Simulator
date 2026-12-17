@@ -284,6 +284,19 @@ const PLANE_MODELS = [
   { id: "DH8D", name: "Dash 8 Q400",       manufacturer: "De Havilland Canada", category: "Turboprop", seats: 86, speedKmh: 655, price: 40000, rangeKm: 1600, minRunwayM: 1300, fuelBurnKgPerHour: 950,  built: 590   },
 
 
+  { id: "D810", name: "Douglas DC-8-10",     manufacturer: "Douglas",  category: "Narrowbody", seats: 144, speedKmh: 870, price: 40000, rangeKm: 6050, minRunwayM: 2800, fuelBurnKgPerHour: 6300, built: 28   },
+  { id: "D820", name: "Douglas DC-8-20",     manufacturer: "Douglas",  category: "Narrowbody", seats: 144, speedKmh: 880, price: 40000, rangeKm: 7400, minRunwayM: 2900, fuelBurnKgPerHour: 6400, built: 34   },
+  { id: "D830", name: "Douglas DC-8-30",     manufacturer: "Douglas",  category: "Narrowbody", seats: 144, speedKmh: 880, price: 40000, rangeKm: 8500, minRunwayM: 3100, fuelBurnKgPerHour: 6500, built: 57   },
+  { id: "D840", name: "Douglas DC-8-40",     manufacturer: "Douglas",  category: "Narrowbody", seats: 144, speedKmh: 885, price: 40000, rangeKm: 9200, minRunwayM: 3000, fuelBurnKgPerHour: 5900, built: 32   },
+  { id: "D850", name: "Douglas DC-8-50",     manufacturer: "Douglas",  category: "Narrowbody", seats: 144, speedKmh: 885, price: 40000, rangeKm: 9600, minRunwayM: 3000, fuelBurnKgPerHour: 5500, built: 143   },
+  { id: "D861", name: "Douglas DC-8-61",     manufacturer: "Douglas",  category: "Narrowbody", seats: 210, speedKmh: 885, price: 40000, rangeKm: 6040, minRunwayM: 3100, fuelBurnKgPerHour: 5800, built: 88   },
+  { id: "D862", name: "Douglas DC-8-62",     manufacturer: "Douglas",  category: "Narrowbody", seats: 159, speedKmh: 895, price: 40000, rangeKm: 9620, minRunwayM: 3100, fuelBurnKgPerHour: 5700, built: 67   },
+  { id: "D863", name: "Douglas DC-8-63",     manufacturer: "Douglas",  category: "Narrowbody", seats: 210, speedKmh: 895, price: 40000, rangeKm: 7240, minRunwayM: 3200, fuelBurnKgPerHour: 5900, built: 107   },
+  { id: "D871", name: "Douglas DC-8-71",     manufacturer: "Douglas",  category: "Narrowbody", seats: 210, speedKmh: 885, price: 40000, rangeKm: 6500, minRunwayM: 2800, fuelBurnKgPerHour: 4600, built: 32   },
+  { id: "D872", name: "Douglas DC-8-72",     manufacturer: "Douglas",  category: "Narrowbody", seats: 159, speedKmh: 895, price: 40000, rangeKm: 10400, minRunwayM: 2800, fuelBurnKgPerHour: 4500, built: 19   },
+  { id: "D873", name: "Douglas DC-8-73",     manufacturer: "Douglas",  category: "Narrowbody", seats: 210, speedKmh: 895, price: 40000, rangeKm: 8200, minRunwayM: 2900, fuelBurnKgPerHour: 4700, built: 59   },
+
+
   { id: "E110", name: "Embraer EMB 110",        manufacturer: "Embraer", category: "Turboprop", seats: 12, speedKmh: 350, price: 40000, rangeKm: 1800, minRunwayM: 550,  fuelBurnKgPerHour: 280,  built: 90   },
   { id: "E111", name: "Embraer EMB 110C",       manufacturer: "Embraer", category: "Turboprop", seats: 15, speedKmh: 350, price: 40000, rangeKm: 1800, minRunwayM: 550,  fuelBurnKgPerHour: 280,  built: 75   },
   { id: "E112", name: "Embraer EMB 110P",       manufacturer: "Embraer", category: "Turboprop", seats: 18, speedKmh: 345, price: 40000, rangeKm: 2000, minRunwayM: 800,  fuelBurnKgPerHour: 300,  built: 220   },
@@ -329,21 +342,79 @@ const PLANE_MODELS = [
   { id: "E295", name: "Embraer E195-E2",  manufacturer: "Embraer", category: "Regional jet", seats: 146, speedKmh: 833, price: 120000, rangeKm: 4550,  minRunwayM: 1800, fuelBurnKgPerHour: 1500,  built: 182   },
 
 
-  { id: "xxxx", name: "fokker",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 2   },
+  { id: "FH27", name: "Fairchild FH227",                    manufacturer: "Fairchild", category: "Turboprop", seats: 52, speedKmh: 435, price: 40000, rangeKm: 1650, minRunwayM: 1200, fuelBurnKgPerHour: 520, built: 78   },
+
+  { id: "SW46", name: "Swearingen Metroliner SA226",        manufacturer: "Fairchild", category: "Turboprop", seats: 19, speedKmh: 460, price: 40000, rangeKm: 1290, minRunwayM: 1050, fuelBurnKgPerHour: 330, built: 198   },
+  { id: "SW47", name: "Swearingen Metroliner SA227",        manufacturer: "Fairchild", category: "Turboprop", seats: 19, speedKmh: 500, price: 40000, rangeKm: 1700, minRunwayM: 1100, fuelBurnKgPerHour: 350, built: 291   },
+  { id: "SW43", name: "Swearingen Metro 23",                manufacturer: "Fairchild", category: "Turboprop", seats: 19, speedKmh: 540, price: 40000, rangeKm: 2050, minRunwayM: 1180, fuelBurnKgPerHour: 360, built: 115   },
 
 
+  { id: "F271", name: "Fokker F27-100",        manufacturer: "Fokker", category: "Turboprop", seats: 44, speedKmh: 430, price: 40000, rangeKm: 1713, minRunwayM: 1200, fuelBurnKgPerHour: 480, built: 84    },
+  { id: "F272", name: "Fokker F27-200",        manufacturer: "Fokker", category: "Turboprop", seats: 44, speedKmh: 460, price: 40000, rangeKm: 1850, minRunwayM: 1200, fuelBurnKgPerHour: 500, built: 117   },
+  { id: "F275", name: "Fokker F27-500",        manufacturer: "Fokker", category: "Turboprop", seats: 52, speedKmh: 460, price: 40000, rangeKm: 1926, minRunwayM: 1250, fuelBurnKgPerHour: 520, built: 123   },
+
+  { id: "F281", name: "Fokker F28-1000",        manufacturer: "Fokker", category: "Regional jet", seats: 65, speedKmh: 843, price: 40000, rangeKm: 1850, minRunwayM: 1676, fuelBurnKgPerHour: 2050, built: 94    },
+  { id: "F282", name: "Fokker F28-2000",        manufacturer: "Fokker", category: "Regional jet", seats: 79, speedKmh: 843, price: 40000, rangeKm: 1350, minRunwayM: 1650, fuelBurnKgPerHour: 2100, built: 10    },
+  { id: "F283", name: "Fokker F28-3000",        manufacturer: "Fokker", category: "Regional jet", seats: 65, speedKmh: 843, price: 40000, rangeKm: 2740, minRunwayM: 1640, fuelBurnKgPerHour: 2050, built: 19    },
+  { id: "F284", name: "Fokker F28-4000",        manufacturer: "Fokker", category: "Regional jet", seats: 85, speedKmh: 843, price: 40000, rangeKm: 1900, minRunwayM: 1676, fuelBurnKgPerHour: 2150, built: 112   },
+
+  { id: "FO50", name: "Fokker F50",         manufacturer: "Fokker", category: "Turboprop",     seats: 52,  speedKmh:  500, price: 40000, rangeKm: 1700, minRunwayM: 1350, fuelBurnKgPerHour: 540, built: 213     },
+  { id: "FO70", name: "Fokker F70",         manufacturer: "Fokker", category: "Regional jet",  seats: 79,  speedKmh:  845, price: 40000, rangeKm: 3410, minRunwayM: 1640, fuelBurnKgPerHour: 1900, built: 47     },
+  { id: "F100", name: "Fokker F100",        manufacturer: "Fokker", category: "Regional jet",  seats: 107, speedKmh:  845, price: 40000, rangeKm: 3170, minRunwayM: 1520, fuelBurnKgPerHour: 2200, built: 283    },
 
 
-  { id: "xxxx", name: "lockheed martin",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 2   },
+  { id: "D228", name: "Dornier 228",          manufacturer: "Dornier", category: "Turboprop",    seats: 19, speedKmh: 413, price: 40000, rangeKm: 1037, minRunwayM: 790,  fuelBurnKgPerHour: 390, built: 245   },
+  { id: "D229", name: "Dornier 228NG",        manufacturer: "Dornier", category: "Turboprop",    seats: 19, speedKmh: 413, price: 40000, rangeKm: 1740, minRunwayM: 613,  fuelBurnKgPerHour: 360, built: 25    },
+  { id: "D328", name: "Dornier 228NG",        manufacturer: "Dornier", category: "Turboprop",    seats: 30, speedKmh: 620, price: 40000, rangeKm: 1650, minRunwayM: 1090, fuelBurnKgPerHour: 650, built: 35    },
+  { id: "D329", name: "Dornier 228NG",        manufacturer: "Dornier", category: "Turboprop",    seats: 32, speedKmh: 620, price: 40000, rangeKm: 1852, minRunwayM: 1090, fuelBurnKgPerHour: 680, built: 72    },
+  { id: "J328", name: "Dornier 328JET",       manufacturer: "Dornier", category: "Regional jet", seats: 32, speedKmh: 750, price: 40000, rangeKm: 2740, minRunwayM: 1370, fuelBurnKgPerHour: 780, built: 110   },
 
 
-  { id: "xxxx", name: "mcdonnel douglas",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 2   },
+  { id: "L101", name: "Lockheed Martin L1011-1",          manufacturer: "Lockheed Martin", category: "Widebody", seats: 256, speedKmh: 890, price: 40000, rangeKm: 5315, minRunwayM: 2450, fuelBurnKgPerHour: 6500, built: 161   },
+  { id: "L105", name: "Lockheed Martin L1011-50",         manufacturer: "Lockheed Martin", category: "Widebody", seats: 256, speedKmh: 890, price: 40000, rangeKm: 6110, minRunwayM: 2500, fuelBurnKgPerHour: 6550, built: 15    },
+  { id: "L110", name: "Lockheed Martin L1011-100",        manufacturer: "Lockheed Martin", category: "Widebody", seats: 256, speedKmh: 890, price: 40000, rangeKm: 6780, minRunwayM: 2550, fuelBurnKgPerHour: 6700, built: 14    },
+  { id: "L115", name: "Lockheed Martin L1011-150",        manufacturer: "Lockheed Martin", category: "Widebody", seats: 290, speedKmh: 890, price: 40000, rangeKm: 7000, minRunwayM: 2600, fuelBurnKgPerHour: 6750, built: 10    },
+  { id: "L120", name: "Lockheed Martin L1011-200",        manufacturer: "Lockheed Martin", category: "Widebody", seats: 256, speedKmh: 890, price: 40000, rangeKm: 6820, minRunwayM: 2650, fuelBurnKgPerHour: 6850, built: 24    },
+  { id: "L125", name: "Lockheed Martin L1011-250",        manufacturer: "Lockheed Martin", category: "Widebody", seats: 256, speedKmh: 890, price: 40000, rangeKm: 7400, minRunwayM: 2700, fuelBurnKgPerHour: 6900, built: 4     },
+  { id: "L150", name: "Lockheed Martin L1011-500",        manufacturer: "Lockheed Martin", category: "Widebody", seats: 246, speedKmh: 890, price: 40000, rangeKm: 9900, minRunwayM: 2750, fuelBurnKgPerHour: 6600, built: 50    },
 
 
-  { id: "xxxx", name: "saab",        manufacturer: "bae", category: "Turboprop", seats: 40, speedKmh: 500, price: 40000, rangeKm: 1400, minRunwayM: 950,  fuelBurnKgPerHour: 460,  built: 2   },
+  { id: "D911", name: "DC9-11",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 80, speedKmh: 870, price: 40000, rangeKm: 2040, minRunwayM: 1850, fuelBurnKgPerHour: 2450, built: 29     },
+  { id: "D912", name: "DC9-12",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 80, speedKmh: 870, price: 40000, rangeKm: 2100, minRunwayM: 1850, fuelBurnKgPerHour: 2450, built: 3      },
+  { id: "D914", name: "DC9-14",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 80, speedKmh: 870, price: 40000, rangeKm: 2340, minRunwayM: 1950, fuelBurnKgPerHour: 2500, built: 54     },
+  { id: "D915", name: "DC9-15",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 80, speedKmh: 870, price: 40000, rangeKm: 2500, minRunwayM: 2000, fuelBurnKgPerHour: 2550, built: 51     },
+  { id: "D921", name: "DC9-21",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 80, speedKmh: 880, price: 40000, rangeKm: 2965, minRunwayM: 1520, fuelBurnKgPerHour: 2600, built: 10     },
+  { id: "D931", name: "DC9-31",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 105, speedKmh: 880, price: 40000, rangeKm: 2630, minRunwayM: 2050, fuelBurnKgPerHour: 2650, built: 190   },
+  { id: "D932", name: "DC9-32",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 105, speedKmh: 880, price: 40000, rangeKm: 3030, minRunwayM: 2150, fuelBurnKgPerHour: 2700, built: 390   },
+  { id: "D933", name: "DC9-33",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 105, speedKmh: 880, price: 40000, rangeKm: 3300, minRunwayM: 2250, fuelBurnKgPerHour: 2750, built: 22    },
+  { id: "D934", name: "DC9-34",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 105, speedKmh: 880, price: 40000, rangeKm: 3500, minRunwayM: 2300, fuelBurnKgPerHour: 2800, built: 19    },
+  { id: "D941", name: "DC9-41",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 115, speedKmh: 880, price: 40000, rangeKm: 2850, minRunwayM: 2250, fuelBurnKgPerHour: 2850, built: 71    },
+  { id: "D951", name: "DC9-51",        manufacturer: "Mcdonnell Douglas", category: "Regional jet", seats: 125, speedKmh: 880, price: 40000, rangeKm: 3030, minRunwayM: 2450, fuelBurnKgPerHour: 2950, built: 96    },
+
+  { id: "D110", name: "DC10-10",        manufacturer: "Mcdonnell Douglas", category: "Widebody", seats: 270, speedKmh: 908, price: 40000, rangeKm: 6115, minRunwayM: 2600, fuelBurnKgPerHour: 6800, built: 122   },
+  { id: "D115", name: "DC10-15",        manufacturer: "Mcdonnell Douglas", category: "Widebody", seats: 270, speedKmh: 908, price: 40000, rangeKm: 7000, minRunwayM: 2450, fuelBurnKgPerHour: 6900, built: 7     },
+  { id: "D130", name: "DC10-30",        manufacturer: "Mcdonnell Douglas", category: "Widebody", seats: 270, speedKmh: 908, price: 40000, rangeKm: 9630, minRunwayM: 3100, fuelBurnKgPerHour: 7100, built: 164   },
+  { id: "D13E", name: "DC10-30ER",      manufacturer: "Mcdonnell Douglas", category: "Widebody", seats: 270, speedKmh: 908, price: 40000, rangeKm: 10620, minRunwayM: 3200, fuelBurnKgPerHour: 7200, built: 11   },
+  { id: "D140", name: "DC10-40",        manufacturer: "Mcdonnell Douglas", category: "Widebody", seats: 270, speedKmh: 908, price: 40000, rangeKm: 9265, minRunwayM: 3150, fuelBurnKgPerHour: 7300, built: 22    },
+  { id: "D14D", name: "DC10-40D",       manufacturer: "Mcdonnell Douglas", category: "Widebody", seats: 310, speedKmh: 908, price: 40000, rangeKm: 6500, minRunwayM: 2800, fuelBurnKgPerHour: 7300, built: 20    },
+
+  { id: "MD11", name: "MD-11",         manufacturer: "Mcdonnell Douglas", category: "Widebody", seats: 298, speedKmh: 945, price: 40000, rangeKm: 12670, minRunwayM: 2950, fuelBurnKgPerHour: 7600, built: 131   },
+  { id: "MD1E", name: "MD-11ER",       manufacturer: "Mcdonnell Douglas", category: "Widebody", seats: 298, speedKmh: 945, price: 40000, rangeKm: 13410, minRunwayM: 3290, fuelBurnKgPerHour: 7800, built: 5     },
+
+  { id: "MD81", name: "MD-81",       manufacturer: "Mcdonnell Douglas", category: "Narrowbody", seats: 155, speedKmh: 811, price: 40000, rangeKm: 2898, minRunwayM: 2100, fuelBurnKgPerHour: 2900, built: 80    },
+  { id: "MD82", name: "MD-82",       manufacturer: "Mcdonnell Douglas", category: "Narrowbody", seats: 155, speedKmh: 811, price: 40000, rangeKm: 3800, minRunwayM: 2200, fuelBurnKgPerHour: 3100, built: 603   },
+  { id: "MD83", name: "MD-83",       manufacturer: "Mcdonnell Douglas", category: "Narrowbody", seats: 155, speedKmh: 811, price: 40000, rangeKm: 4640, minRunwayM: 2300, fuelBurnKgPerHour: 3250, built: 277   },
+  { id: "MD87", name: "MD-87",       manufacturer: "Mcdonnell Douglas", category: "Narrowbody", seats: 130, speedKmh: 812, price: 40000, rangeKm: 4440, minRunwayM: 1950, fuelBurnKgPerHour: 2750, built: 75    },
+  { id: "MD88", name: "MD-88",       manufacturer: "Mcdonnell Douglas", category: "Narrowbody", seats: 155, speedKmh: 811, price: 40000, rangeKm: 3800, minRunwayM: 2200, fuelBurnKgPerHour: 3100, built: 158   },
+
+  { id: "MD90", name: "MD-90-30",         manufacturer: "Mcdonnell Douglas", category: "Narrowbody", seats: 158, speedKmh: 812, price: 40000, rangeKm: 3860, minRunwayM: 2270, fuelBurnKgPerHour: 2450, built: 114   },
+  { id: "MD9E", name: "MD-90-30ER",       manufacturer: "Mcdonnell Douglas", category: "Narrowbody", seats: 158, speedKmh: 812, price: 40000, rangeKm: 4425, minRunwayM: 2350, fuelBurnKgPerHour: 2500, built: 2     },
 
 
-
+  { id: "SF34", name: "Saab 340A",           manufacturer: "Saab", category: "Turboprop", seats: 34, speedKmh: 467, price: 40000, rangeKm: 1300, minRunwayM: 1220, fuelBurnKgPerHour: 430, built: 159   },
+  { id: "SF3B", name: "Saab 340B",           manufacturer: "Saab", category: "Turboprop", seats: 34, speedKmh: 502, price: 40000, rangeKm: 1520, minRunwayM: 1290, fuelBurnKgPerHour: 450, built: 200   },
+  { id: "SF3P", name: "Saab 340B PLUS",      manufacturer: "Saab", category: "Turboprop", seats: 34, speedKmh: 502, price: 40000, rangeKm: 1732, minRunwayM: 1290, fuelBurnKgPerHour: 450, built: 100   },
+  { id: "SF20", name: "Saab 2000",           manufacturer: "Saab", category: "Turboprop", seats: 50, speedKmh: 665, price: 40000, rangeKm: 2185, minRunwayM: 1300, fuelBurnKgPerHour: 980, built: 63    },
 
 ];
 
@@ -535,10 +606,90 @@ const MARKET = {
   DH7B: { status: "outOfProduction", priceUsed: 5000000 }, 
 
 
+  FH27: { status: "outOfProduction", priceUsed: 1000000 }, 
+  SW46: { status: "outOfProduction", priceUsed: 900000  }, 
+  SW47: { status: "outOfProduction", priceUsed: 1200000 }, 
+  SW43: { status: "outOfProduction", priceUsed: 1800000 }, 
 
-  // A318: { status: "outOfProduction", priceUsed: 0 },
-  // A20N: { status: "production",      priceNew: 0, priceUsed: 0 },
-  // B779: { status: "uncertified",     priceNew: 0 },   // needs its own line in PLANE_MODELS first
+
+  F271: { status: "outOfProduction", priceUsed: 1000000 }, 
+  F272: { status: "outOfProduction", priceUsed: 1200000 }, 
+  F275: { status: "outOfProduction", priceUsed: 1500000 }, 
+
+  F281: { status: "outOfProduction", priceUsed: 1000000 }, 
+  F282: { status: "outOfProduction", priceUsed: 1400000 }, 
+  F283: { status: "outOfProduction", priceUsed: 1700000 }, 
+  F284: { status: "outOfProduction", priceUsed: 2100000 }, 
+
+  FO50: { status: "outOfProduction", priceUsed: 2800000 }, 
+  FO70: { status: "outOfProduction", priceUsed: 4000000 }, 
+  F100: { status: "outOfProduction", priceUsed: 5000000 }, 
+
+
+  D228: { status: "outOfProduction", priceUsed: 2000000 }, 
+  D229: { status: "outOfProduction", priceUsed: 4500000 }, 
+  D328: { status: "outOfProduction", priceUsed: 3500000 }, 
+  D329: { status: "outOfProduction", priceUsed: 4600000 }, 
+  J328: { status: "outOfProduction", priceUsed: 5700000 }, 
+
+
+  L101: { status: "outOfProduction", priceUsed: 3000000 }, 
+  L105: { status: "outOfProduction", priceUsed: 3200000 }, 
+  L110: { status: "outOfProduction", priceUsed: 3800000 }, 
+  L115: { status: "outOfProduction", priceUsed: 4000000 }, 
+  L120: { status: "outOfProduction", priceUsed: 5000000 }, 
+  L125: { status: "outOfProduction", priceUsed: 5500000 }, 
+  L150: { status: "outOfProduction", priceUsed: 7500000 }, 
+
+
+  D810: { status: "outOfProduction", priceUsed: 1500000 }, 
+  D820: { status: "outOfProduction", priceUsed: 1800000 }, 
+  D830: { status: "outOfProduction", priceUsed: 2000000 }, 
+  D840: { status: "outOfProduction", priceUsed: 2200000 }, 
+  D850: { status: "outOfProduction", priceUsed: 2500000 }, 
+  D861: { status: "outOfProduction", priceUsed: 3000000 }, 
+  D862: { status: "outOfProduction", priceUsed: 3500000 }, 
+  D863: { status: "outOfProduction", priceUsed: 4000000 }, 
+  D871: { status: "outOfProduction", priceUsed: 6500000 }, 
+  D872: { status: "outOfProduction", priceUsed: 7500000 }, 
+  D873: { status: "outOfProduction", priceUsed: 8500000 }, 
+
+  D911: { status: "outOfProduction", priceUsed: 1000000 }, 
+  D912: { status: "outOfProduction", priceUsed: 1000000 }, 
+  D914: { status: "outOfProduction", priceUsed: 1200000 }, 
+  D915: { status: "outOfProduction", priceUsed: 1300000 }, 
+  D921: { status: "outOfProduction", priceUsed: 1500000 }, 
+  D931: { status: "outOfProduction", priceUsed: 1800000 }, 
+  D932: { status: "outOfProduction", priceUsed: 2200000 }, 
+  D933: { status: "outOfProduction", priceUsed: 2500000 }, 
+  D934: { status: "outOfProduction", priceUsed: 2800000 }, 
+  D941: { status: "outOfProduction", priceUsed: 2600000 }, 
+  D951: { status: "outOfProduction", priceUsed: 3200000 }, 
+
+  D110: { status: "outOfProduction", priceUsed: 3500000 }, 
+  D115: { status: "outOfProduction", priceUsed: 4200000 }, 
+  D130: { status: "outOfProduction", priceUsed: 5500000 }, 
+  D13E: { status: "outOfProduction", priceUsed: 6500000 }, 
+  D140: { status: "outOfProduction", priceUsed: 4500000 }, 
+  D14D: { status: "outOfProduction", priceUsed: 4500000 }, 
+
+  MD11: { status: "outOfProduction", priceUsed: 12000000 }, 
+  MD1E: { status: "outOfProduction", priceUsed: 14000000 }, 
+
+  MD81: { status: "outOfProduction", priceUsed: 1800000 }, 
+  MD82: { status: "outOfProduction", priceUsed: 2200000 }, 
+  MD83: { status: "outOfProduction", priceUsed: 2800000 }, 
+  MD87: { status: "outOfProduction", priceUsed: 2500000 }, 
+  MD88: { status: "outOfProduction", priceUsed: 2600000 }, 
+
+  MD90: { status: "outOfProduction", priceUsed: 5500000 }, 
+  MD9E: { status: "outOfProduction", priceUsed: 6500000 }, 
+
+  SF34: { status: "outOfProduction", priceUsed: 2200000 }, 
+  SF3B: { status: "outOfProduction", priceUsed: 3200000 }, 
+  SF3P: { status: "outOfProduction", priceUsed: 4200000 }, 
+  SF20: { status: "outOfProduction", priceUsed: 6500000 }, 
+
 };
 
 function marketInfo(model) {
@@ -602,6 +753,7 @@ built(1992, 1998, ["AT73"]);
 built(1996, 2012, ["AT75"]);
 built(2009, null, ["AT76"]);
 
+
 // Airbus
 built(2016, null, ["BCS1", "BCS3"]);
 built(1973, 1980, ["A30B", "A30E"]);
@@ -637,6 +789,7 @@ built(2018, 2018, ["A352"]);
 built(2018, null, ["A35K"]);
 built(2026, null, ["A353"]);
 built(2007, 2021, ["A388"]);
+
 
 // Boeing
 built(1958, 1960, ["B701"]);
@@ -767,6 +920,21 @@ built(1995, 2009, ["DH8B"]);
 built(1989, 2009, ["DH8C"]);
 built(2000, 2022, ["DH8D"]);
 
+
+// Douglas
+built(1958, 1960, ["D810"]);
+built(1959, 1961, ["D820"]);
+built(1959, 1961, ["D830"]);
+built(1960, 1962, ["D840"]);
+built(1961, 1966, ["D850"]);
+built(1966, 1971, ["D861"]);
+built(1966, 1972, ["D862"]);
+built(1967, 1972, ["D863"]);
+built(1982, 1986, ["D871"]);
+built(1982, 1986, ["D872"]);
+built(1982, 1986, ["D873"]);
+
+
 // Embraer
 built(1973, 1990, ["E110"]);
 built(1973, 1976, ["E111"]);
@@ -809,6 +977,88 @@ built(2008, 2020, ["E197"]);
 built(2026, null, ["E275"]);
 built(2018, null, ["E290"]);
 built(2019, null, ["E295"]);
+
+
+// Fairchild
+built(1966, 1968, ["FH27"]);
+built(1969, 1981, ["SW46"]);
+built(1980, 1998, ["SW47"]);
+built(1990, 2001, ["SW43"]);
+
+
+// Fokker
+built(1955, 1987, ["F271"]);
+built(1955, 1987, ["F272"]);
+built(1955, 1987, ["F275"]);
+
+built(1967, 1978, ["F281"]);
+built(1971, 1972, ["F282"]);
+built(1978, 1983, ["F283"]);
+built(1976, 1987, ["F284"]);
+
+built(1985, 1997, ["FO50"]);
+built(1993, 1997, ["FO70"]);
+built(1986, 1997, ["F100"]);
+
+
+// Dornier
+built(1981, 1998, ["D228"]);
+built(2009, null, ["D229"]);
+built(1991, 2000, ["D328"]);
+built(1993, 2000, ["D329"]);
+built(1998, 2002, ["J328"]);
+
+
+// Lockheed Martin
+built(1970, 1981, ["L101"]);
+built(1972, 1981, ["L105"]);
+built(1973, 1981, ["L110"]);
+built(1974, 1982, ["L115"]);
+built(1976, 1982, ["L120"]);
+built(1978, 1982, ["L125"]);
+built(1978, 1984, ["L150"]);
+
+
+// Mcdonnell Douglas
+built(1965, 1966, ["D911"]);
+built(1965, 1966, ["D912"]);
+built(1965, 1968, ["D914"]);
+built(1966, 1968, ["D915"]);
+built(1968, 1969, ["D921"]);
+built(1966, 1974, ["D931"]);
+built(1967, 1982, ["D932"]);
+built(1968, 1973, ["D933"]);
+built(1975, 1982, ["D934"]);
+built(1967, 1979, ["D941"]);
+built(1974, 1981, ["D951"]);
+
+built(1970, 1981, ["D110"]);
+built(1981, 1982, ["D115"]);
+built(1972, 1988, ["D130"]);
+built(1981, 1988, ["D13E"]);
+built(1972, 1974, ["D140"]);
+built(1975, 1978, ["D14D"]);
+
+built(1988, 1998, ["MD11"]);
+built(1995, 1997, ["MD1E"]);
+built(1979, 1994, ["MD81"]);
+built(1981, 1997, ["MD82"]);
+built(1984, 1999, ["MD83"]);
+built(1986, 1992, ["MD87"]);
+built(1987, 1997, ["MD88"]);
+
+built(1993, 2000, ["MD90"]);
+built(1996, 1998, ["MD9E"]);
+
+
+// Saab
+built(1983, 1989, ["SF34"]);
+built(1989, 1994, ["SF3B"]);
+built(1994, 1999, ["SF3P"]);
+built(1992, 1999, ["SF20"]);
+
+
+
 
 // ---------- Bases and hubs ----------
 // openCost / dailyCost are for an airport of size 1. Bigger airports cost more (HUB_SIZE_GROWTH per size point).
