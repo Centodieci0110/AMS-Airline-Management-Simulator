@@ -347,6 +347,9 @@ const PLANE_MODELS = [
 
 ];
 
+const USED_FOR_SALE_SHARE = 0.03;   // about this share of the aircraft still flying is for sale at any time
+const USED_INACTIVE_YEARS = 30;     // years after the last delivery until most aircraft of a type are retired
+
 // Which models can be bought how, and for how much.
 //   status: "production"      = Buy New + Buy Used
 //           "outOfProduction" = Buy Used only
