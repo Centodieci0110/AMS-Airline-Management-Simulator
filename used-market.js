@@ -7,11 +7,11 @@ const CYCLES_PER_YEAR = { "Turboprop": 3000, "Regional jet": 2500, "Narrowbody":
 
 function randomBetween(min, max) { return min + Math.random() * (max - min); }
 
-// If you already have a function that gives a model's cycle limit, use that one instead.
+// The cycle limit of a model, the same way the maintenance code finds it
 function cycleLimitOf(model) {
-  if (model.cycleLimit) return model.cycleLimit;
-  const defaults = MAINTENANCE_DEFAULTS[model.category];
-  return defaults ? defaults.cycleLimit : 60000;
+  if (model.pressurizationCycleLimit) return model.pressurizationCycleLimit;
+  const defaults = MAINTENANCE_DEFAULTS[model.category] || MAINTENANCE_DEFAULTS["Narrowbody"];
+  return defaults.cycleLimit;
 }
 
 // More cycles = cheaper. Price falls from priceUsed down to priceUsed * usedPriceFloor.
@@ -54,8 +54,8 @@ function makeUsedListing(model, nowMs, elapsedFraction) {
     modelId: model.id,
     cycles: cycles,
     ageYears: Math.round(ageYears * 10) / 10,
-    noise: noise,
     price: price,
+    noise: noise,
     listedAtMs: listedAtMs,
     expiresAtMs: listedAtMs + lifeMs,
   };
@@ -96,7 +96,7 @@ function productionYearsOf(model) {
 function usedTarget(model) {
   if (marketInfo(model).priceUsed === null) return 0;   // not sold used
   const built = builtCountOf(model);
-  if (built === undefined) return CONFIG.usedListingsPerModel;   // not in the table: the old number
+  if (built === undefined) return CONFIG.usedListingsPerModel;   // not filled in: the old number
 
   const nowYear = 1970 + state.clockMs / (365.2425 * DAY_MS);
   const years = productionYearsOf(model);
@@ -107,39 +107,17 @@ function usedTarget(model) {
   return built * flying * USED_FOR_SALE_SHARE;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+function ensureUsedMarket() {
+  if (state.usedMarket) return;
+  state.usedMarket = { listings: [], lastUpdateMs: state.clockMs };
+  PLANE_MODELS.forEach(model => {
+    const count = poissonCount(usedTarget(model));
+    for (let i = 0; i < count; i++) {
+      // pretend they were listed a while ago, so they do not all expire at once
+      state.usedMarket.listings.push(makeUsedListing(model, state.clockMs, Math.random() * 0.9));
+    }
+  });
+}
 
 // Runs every tick: removes expired listings and adds new ones
 function updateUsedMarket() {
@@ -161,30 +139,6 @@ function updateUsedMarket() {
       const arrivals = poissonCount(target / avgLifeDays / 24);
       const room = Math.ceil(target * 2) + 1 - (counts[model.id] || 0);
       for (let i = 0; i < Math.min(arrivals, room); i++) {
-        market.listings.push(makeUsedListing(model, market.lastUpdateMs, 0));
-      }
-    });
-  }
-  if (steps >= 24 * 30) market.lastUpdateMs = state.clockMs;   // very long jump: skip the rest
-
-  market.listings = market.listings.filter(l => l.expiresAtMs > state.clockMs);
-}
-
-// Runs every tick: removes expired listings and adds new ones now and then
-function updateUsedMarket() {
-  ensureUsedMarket();
-  const market = state.usedMarket;
-  const avgLifeDays = (CONFIG.usedListingDays[0] + CONFIG.usedListingDays[1]) / 2;
-  const arrivalChancePerHour = CONFIG.usedListingsPerModel / avgLifeDays / 24;
-
-  let steps = 0;
-  while (state.clockMs - market.lastUpdateMs >= HOUR_MS && steps < 24 * 30) {
-    market.lastUpdateMs += HOUR_MS;
-    steps++;
-    PLANE_MODELS.forEach(model => {
-      if (marketInfo(model).priceUsed === null) return;
-      const count = market.listings.filter(l => l.modelId === model.id).length;
-      if (count < CONFIG.usedListingsPerModel * 2 && Math.random() < arrivalChancePerHour) {
         market.listings.push(makeUsedListing(model, market.lastUpdateMs, 0));
       }
     });
