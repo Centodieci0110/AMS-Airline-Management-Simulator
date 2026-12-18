@@ -108,6 +108,7 @@ if (typeof firebase === "undefined") {
   busy(true);
 } else {
   firebase.initializeApp(FIREBASE_CONFIG);
+  startAppCheck();
   auth = firebase.auth();
 
   // Already logged in? Go straight to the game.

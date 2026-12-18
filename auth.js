@@ -11,6 +11,7 @@ const authReady = new Promise(resolve => {
     return;
   }
   firebase.initializeApp(FIREBASE_CONFIG);
+  startAppCheck();
   const stop = firebase.auth().onAuthStateChanged(user => {
     stop();
     resolve(user);

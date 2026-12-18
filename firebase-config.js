@@ -7,3 +7,12 @@ const FIREBASE_CONFIG = {
 
 // Apple sign-in needs a paid Apple developer account. Keep this false until it is set up in Firebase.
 const AUTH_APPLE = false;
+
+const APPCHECK_SITE_KEY = "6LcuzkouAAAAAJjNzk34dgfzMl7S8uETz_SGgalu";
+
+function startAppCheck() {
+  if (typeof firebase.appCheck !== "function") return;
+  // On your own computer, App Check uses a debug token instead of reCAPTCHA
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), true);
+}
