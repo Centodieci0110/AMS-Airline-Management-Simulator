@@ -715,10 +715,10 @@ const MAP_STYLE = {
   parkedStackOffsetPx: 0,   // 0 = parked planes sit exactly on top of each other. Try 3 for a slight stack.
 
   // The planned route: thin gray dashed line
-  plannedLine: { color: "#7b7e82", weight: 3, opacity: 1.9, dashArray: "6 6" },
+  plannedLine: { color: "#868686", weight: 2, opacity: 1.9, dashArray: "6 6" },
 
   // The part of the route already flown: thin light blue line
-  flownLine: { color: "#17237d", weight: 4, opacity: 1 },
+  flownLine: { color: "#17237d", weight: 3, opacity: 1 },
 
   // The part of a ferry flight (no passengers) already flown: orange
   ferryFlownLine: { color: "#e8a33d", weight: 2, opacity: 1 },
