@@ -725,7 +725,7 @@ const MAP_STYLE = {
 };
 
 // ---------- Plane icons on the map ----------
-// assignIcon("file in icons/planes", [model ids that use it])
+// assignIcon("file in images", [model ids that use it])
 const PLANE_ICONS = {};
 function assignIcon(file, ids) { ids.forEach(id => { PLANE_ICONS[id] = file; }); }
 

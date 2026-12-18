@@ -189,7 +189,7 @@ function planeIconHtml(modelId) {
   const file = PLANE_ICONS[modelId];
   if (!file) return MAP_STYLE.planeIcon;
   // If the file is missing, the emoji is shown instead
-  return `<img src="icons/planes/${file}" alt="" draggable="false" ` +
+  return `<img src="images/${file}" alt="" draggable="false" ` +
          `onerror="this.replaceWith(document.createTextNode('${MAP_STYLE.planeIcon}'))">`;
 }
 
