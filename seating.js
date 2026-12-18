@@ -139,7 +139,7 @@ function startRefit(plane, config) {
   }
 
   const minutes = refitMinutes(plane, config);
-  state.money -= cost;
+  changeMoney(-cost);
   state.finance.checks += cost;   // counted with the maintenance costs
   plane.status = "maintenance";
   plane.maint.job = { label: "Cabin refit", totalMinutes: minutes, minutesLeft: minutes, refit: config };

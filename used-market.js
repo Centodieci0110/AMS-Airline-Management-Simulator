@@ -253,7 +253,7 @@ function buyAircraft(modelId, kind, listingId, seatConfig) {
     return;
   }
 
-  state.money -= price;
+  changeMoney(-price);
   if (kind === "used") removeUsedListing(listingId);
 
   const hours = instantDelivery ? 0 : rollDeliveryHours(model, kind);

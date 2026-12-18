@@ -272,7 +272,7 @@ function land(plane) {
   const flight = flightEconomics(plane, currentFlightActual(plane));
 
   // The flight's fuel and landing fee are paid out of its revenue
-  state.money += flight.income - flight.fuel - flight.fee;
+  changeMoney(flight.income - flight.fuel - flight.fee);
   state.finance.income += flight.income;
   state.finance.fuel += flight.fuel;
   state.finance.fees += flight.fee;
@@ -503,7 +503,7 @@ function sellPlane(plane) {
 
   const value = sellValue(plane);
 
-  state.money += value;
+  changeMoney(value);
   state.planes = state.planes.filter(p => p.id !== plane.id);
   removeMapPlane(plane.id);
   removePlaneUI(plane.id);

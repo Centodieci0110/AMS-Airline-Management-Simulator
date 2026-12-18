@@ -52,7 +52,7 @@ function chargeHubCosts() {
   const days = day - state.hubDay;
   state.hubDay = day;
   const cost = totalHubDailyCost() * days;
-  state.money -= cost;
+  changeMoney(-cost);
   state.finance.hubs += cost;
 }
 
@@ -76,7 +76,7 @@ function openHub(airportId) {
     toastError("Not enough money", `A base at ${airportLabel(airport)} costs $${cost.toLocaleString()}.`);
     return false;
   }
-  state.money -= cost;
+  changeMoney(-cost);
   state.hubs[airportId] = { level: "base", paid: cost, openedAt: state.clockMs };
   addLog(`Opened a base at ${airportLabel(airport)} for $${cost.toLocaleString()}`);
   toastSuccess("Base opened",
@@ -94,7 +94,7 @@ function upgradeHub(airportId) {
     toastError("Not enough money", `Upgrading to a hub costs $${cost.toLocaleString()}.`);
     return;
   }
-  state.money -= cost;
+  changeMoney(-cost);
   entry.paid += cost;
   entry.level = "hub";
   addLog(`${airportLabel(airport)} is now a hub ($${cost.toLocaleString()})`);
@@ -112,7 +112,7 @@ function closeHub(airportId) {
     return;
   }
   const cost = hubCloseCost(entry);   // a penalty: it can push the balance below zero
-  state.money -= cost;
+  changeMoney(-cost);
   delete state.hubs[airportId];
 
   // Deliveries go to another hub instead

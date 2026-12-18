@@ -1,6 +1,7 @@
 // ---------- State: everything the game knows ----------
 const state = {
   money: CONFIG.startMoney,
+  ledger: { base: CONFIG.startMoney, net: 0 },   // every money change is also recorded here
   clockMs: Date.now(),       // the game clock: a real date and time, in milliseconds
   lastRealMs: Date.now(),    // when the game last advanced, in real time
   deliveryAirportId: CONFIG.deliveryAirportId,   // where new planes are delivered
@@ -25,6 +26,28 @@ const state = {
 // Only dev.js changes this.
 let gameSpeed = 1;
 
+// ---------- Money ledger (stops players from editing their balance) ----------
+// false = only warn in the console (for testing). true = undo edits to the balance.
+const LEDGER_ENFORCE = false;
+
+// ALL changes to the balance must go through this function
+function changeMoney(amount) {
+  state.money += amount;
+  state.ledger.net += amount;
+}
+
+// The balance must equal the ledger. If not, someone has edited it.
+function verifyLedger() {
+  const expected = state.ledger.base + state.ledger.net;
+  if (Number.isFinite(state.money) && Math.abs(state.money - expected) <= 1) return true;
+  console.warn("Ledger mismatch: balance is", state.money, "but should be", expected);
+  if (LEDGER_ENFORCE) {
+    state.money = expected;
+    toastError("Balance corrected", "An unexpected change to your balance was undone.");
+  }
+  return false;
+}
+
 // ---------- Save / load ----------
 let SAVE_KEY = "airline-sim-save";   // main.js adds the account id, so every account has its own save
 const SAVE_VERSION = 3;   // raise this number whenever the saved data format changes
@@ -32,6 +55,7 @@ let resetting = false;    // stops auto-save from re-saving while we reset
 
 function saveGame() {
   if (resetting || saveBlocked) return;
+  verifyLedger();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), state: state }));
   } catch (error) {
@@ -53,6 +77,11 @@ function loadGame() {
     if (typeof saved.money !== "number" || !Array.isArray(saved.planes)) return false;
 
     state.money = saved.money;
+    const ledger = saved.ledger;
+    state.ledger = (ledger && Number.isFinite(ledger.base) && Number.isFinite(ledger.net))
+      ? { base: ledger.base, net: ledger.net }
+      : { base: saved.money, net: 0 };   // old saves: start counting from the current balance
+    verifyLedger();
     state.clockMs = saved.clockMs;
     state.lastRealMs = saved.lastRealMs;
     state.nextPlaneId = saved.nextPlaneId;

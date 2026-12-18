@@ -135,7 +135,7 @@ function startCheck(plane, key) {
   if (state.money < cost) return "Not enough money.";
 
   const minutes = checkMinutes(plane, key);
-  state.money -= cost;
+  changeMoney(-cost);
   state.finance.checks += cost;
   plane.status = "maintenance";
   plane.maint.job = {
@@ -164,7 +164,7 @@ function startRepair(plane, spec) {
   const cost = Math.round(spec.price * kind.costFraction * ratingFactor(spec.repairRating) * ageFactor(plane));
   const minutes = kind.downtimeHours * 60 * (0.8 + Math.random() * 0.4);
 
-  state.money -= cost;   // a repair has to be paid, even if the money runs out
+  changeMoney(-cost);   // a repair has to be paid, even if the money runs out
   state.finance.repairs += cost;
   plane.status = "maintenance";
   plane.maint.job = { label: `${kind.name} repair`, totalMinutes: minutes, minutesLeft: minutes };
