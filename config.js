@@ -729,7 +729,7 @@ const MAP_STYLE = {
 const PLANE_ICONS = {};
 function assignIcon(file, ids) { ids.forEach(id => { PLANE_ICONS[id] = file; }); }
 
-assignIcon("ATR42.png", ["AT42", "AT43", "AT44", "AT45", "AT46", "AT47", "AT72", "AT73", "AT75", "AT76", "BE99", "BE20", "B350", "B35I", "B19C", "B19D", "C408", "C208", "C2GC", "C2EX", "DH6A", "DH6B", "DH6D", "DH6D", "DH7A", "DH7B", "DH8A", "DH8E", "DH8B", "DH8C", "DH8D", "E110", "E111", "E112", "E113", "E120", "E121", "FH27", "SW46", "SW47", "SW43", "F271", "F272", "F273", "FO50", "D228", "D229", "D328", "D329", "SF34", "SF3B", "SF3P", "SF20"])
+assignIcon("ATR42", ["AT42", "AT43", "AT44", "AT45", "AT46", "AT47", "AT72", "AT73", "AT75", "AT76", "BE99", "BE20", "B350", "B35I", "B19C", "B19D", "C408", "C208", "C2GC", "C2EX", "DH6A", "DH6B", "DH6D", "DH6D", "DH7A", "DH7B", "DH8A", "DH8E", "DH8B", "DH8C", "DH8D", "E110", "E111", "E112", "E113", "E120", "E121", "FH27", "SW46", "SW47", "SW43", "F271", "F272", "F273", "FO50", "D228", "D229", "D328", "D329", "SF34", "SF3B", "SF3P", "SF20"])
 assignIcon("A320, A20N.png", ["A318", "A319", "A322", "A320", "A321", "A323", "A19N", "A20N", "A21N", "A22N", "A23N"]);
 
 // Which way your icons point: 0 = up. If they point right use -90, left 90, down 180.
