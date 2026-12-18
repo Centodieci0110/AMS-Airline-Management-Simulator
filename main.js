@@ -27,6 +27,23 @@ document.getElementById("logout").addEventListener("click", () => {
   saveGame();
   cloudSaveNow().then(logOut, logOut);   // copy to the cloud first, then log out
 });
+document.getElementById("delete-account").addEventListener("click", async () => {
+  if (!confirm("Delete your account and all your game data? This cannot be undone.")) return;
+  resetting = true;   // stops auto-save while we delete
+  try {
+    await cloudDeleteSave();
+    await firebase.auth().currentUser.delete();
+    localStorage.removeItem(SAVE_KEY);
+    location.replace("login.html");
+  } catch (error) {
+    resetting = false;
+    if (error.code === "auth/requires-recent-login") {
+      alert("For safety, log out, log in again, and then delete your account right away.");
+    } else {
+      alert("Could not delete the account: " + error.message);
+    }
+  }
+});
 if (typeof L !== "undefined") {   // skip the map if Leaflet could not load
   buildMap();
   startMapAnimation();
