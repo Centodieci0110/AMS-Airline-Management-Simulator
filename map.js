@@ -58,16 +58,25 @@ function screenAngle(from, to) {
   return Math.atan2(p2.x - p1.x, -(p2.y - p1.y)) * 180 / Math.PI;
 }
 
+// Which way a parked plane faces: the way it was flying when it landed.
+// A plane that has never flown faces along its next flight, or east if it has none.
+function parkedAngle(plane) {
+  if (typeof plane.heading === "number") return plane.heading;
+  const [from, to] = routeEnds(plane);
+  if (from[0] !== to[0] || from[1] !== to[1]) return screenAngle(from, to);
+  return 90;
+}
+
 // Every plane gets one icon that stays on the map for the whole game
 function createMapPlane(plane) {
   const [here] = routeEnds(plane);
-  const marker = L.marker(here, { icon: makePlaneIcon(currentPlaneSizePx(), plane.modelId), interactive: false, keyboard: false }).addTo(map);
+  const marker = L.marker(here, { icon: makePlaneIcon(plane.modelId), interactive: false, keyboard: false }).addTo(map);
   return {
     marker: marker,
     el: marker.getElement().querySelector(".plane-icon"),
     modelId: plane.modelId,
     rotationOffset: planeRotationOffset(plane.modelId),
-    angle: 90,          // direction the icon faces while parked (90 = east)
+    angle: parkedAngle(plane),   // direction the icon faces (0 = up, 90 = east)
     flight: null,       // the lines of the latest flight
     wasFlying: false,
   };
@@ -90,6 +99,7 @@ function startMapFlight(item, plane) {
 
   item.flight = { from, to, planned, flown, routeId: plane.routeId };
   item.angle = screenAngle(from, to);
+  plane.heading = item.angle;   // saved, so the plane still faces this way after landing and after a reload
   item.marker.setZIndexOffset(1000);   // flying planes are drawn above parked ones
 }
 
@@ -182,14 +192,77 @@ function startMapAnimation() {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  trimAllPlaneIcons();
+}
+
+// ---------- Plane icon pictures ----------
+// The pictures in images/ have empty space around the plane, and the plane is not
+// always in the middle. Here the empty space is cut off, so the plane turns around
+// its own centre and its size on the map matches the real aircraft.
+const trimmedIcons = {};   // file -> cut picture (data URL), or null if it could not be cut
+
+function trimIcon(file) {
+  if (file in trimmedIcons) return;
+  trimmedIcons[file] = null;
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+      // Find the box around every pixel that is not see-through
+      let left = canvas.width, right = -1, top = canvas.height, bottom = -1;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          if (pixels[(y * canvas.width + x) * 4 + 3] > 10) {
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+          }
+        }
+      }
+      if (right < 0) return;
+
+      // Copy the plane alone onto a smaller canvas (at most 256 pixels, plenty for the map)
+      const w = right - left + 1, h = bottom - top + 1;
+      const scale = Math.min(1, 256 / Math.max(w, h));
+      const out = document.createElement("canvas");
+      out.width = Math.max(1, Math.round(w * scale));
+      out.height = Math.max(1, Math.round(h * scale));
+      out.getContext("2d").drawImage(canvas, left, top, w, h, 0, 0, out.width, out.height);
+      trimmedIcons[file] = out.toDataURL("image/png");
+      applyPlaneSize();   // show the cut picture on the map
+    } catch (err) {
+      // Opened straight from disk (file://) the browser does not allow this: the full picture is used
+    }
+  };
+  img.src = `images/${file}`;
+}
+
+function trimAllPlaneIcons() {
+  new Set(Object.values(PLANE_ICONS)).forEach(trimIcon);
+}
+
+// How many pixels a model's icon gets: real size × the Settings size
+function planeIconPx(modelId) {
+  const real = AIRCRAFT_SIZE_M[modelId];
+  const metres = real ? Math.max(real.wingspanM, real.lengthM) : MAP_STYLE.planeSizeReferenceM;
+  const px = currentPlaneSizePx() * metres / MAP_STYLE.planeSizeReferenceM;
+  return Math.max(MAP_STYLE.planeMinSizePx, Math.round(px));
 }
 
 // Your own icon for a model, or the emoji if the model has none
 function planeIconHtml(modelId) {
   const file = PLANE_ICONS[modelId];
   if (!file) return MAP_STYLE.planeIcon;
+  const src = trimmedIcons[file] || `images/${file}`;
   // If the file is missing, the emoji is shown instead
-  return `<img src="images/${file}" alt="" draggable="false" ` +
+  return `<img src="${src}" alt="" draggable="false" ` +
          `onerror="this.replaceWith(document.createTextNode('${MAP_STYLE.planeIcon}'))">`;
 }
 
@@ -197,7 +270,8 @@ function planeRotationOffset(modelId) {
   return PLANE_ICONS[modelId] ? PLANE_ICON_ROTATION_DEG : MAP_STYLE.planeRotationOffsetDeg;
 }
 
-function makePlaneIcon(size, modelId) {
+function makePlaneIcon(modelId) {
+  const size = planeIconPx(modelId);
   return L.divIcon({
     className: "plane-marker",
     html: `<div class="plane-icon" style="font-size:${size}px">${planeIconHtml(modelId)}</div>`,
@@ -206,11 +280,11 @@ function makePlaneIcon(size, modelId) {
   });
 }
 
-// Gives every plane on the map the icon size chosen in Settings
+// Redraws every plane icon (after the Settings size changes, or a picture is ready)
 function applyPlaneSize() {
-  const size = currentPlaneSizePx();
+  if (!map) return;
   Object.values(mapPlanes).forEach(item => {
-    item.marker.setIcon(makePlaneIcon(size, item.modelId));
+    item.marker.setIcon(makePlaneIcon(item.modelId));
     item.el = item.marker.getElement().querySelector(".plane-icon");
   });
 }
