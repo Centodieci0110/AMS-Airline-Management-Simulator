@@ -561,11 +561,7 @@ function openRouteDialog(plane) {
   box.querySelector(".rd-facts").textContent =
     `${route.distanceKm} km · base demand ${formatDemand(route.demand)} passengers per day each way · ` +
     `base ticket price $${route.basePrice}`;
-  const limit = etopsLimitMinutes(plane.modelId);
-  box.querySelector(".rd-etops").textContent = limit === Infinity
-    ? `ETOPS: no limit for ${plane.modelName} (${enginesOf(plane.modelId)} engines)`
-    : `ETOPS: ${plane.modelName} is at most ${etopsMinutesNeeded(plane, route.aId, route.bId)} min from an airport ` +
-      `on this route (allowed: ${limit} min)`;
+  box.querySelector(".rd-etops").textContent = etopsRouteText(plane, route);
 
   const price = box.querySelector(".rd-price");
   price.value = route.ticketPrice;

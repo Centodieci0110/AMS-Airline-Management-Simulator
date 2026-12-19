@@ -8,9 +8,12 @@
 //      runway is long enough for the plane (an "adequate" diversion airport).
 //   3. The longest of those distances is flown at single-engine speed
 //      (ETOPS_SINGLE_ENGINE_SPEED × cruise speed). That gives the minutes the route needs.
-//   4. Twin-engine planes may fly the route only if those minutes are at most their
+//   4. Twin-engine planes may fly the direct path only if those minutes are at most their
 //      ETOPS rating (or ETOPS_BASE_MINUTES if the plane has no rating).
 //      Planes with 3 or 4 engines have no limit.
+//   5. If the direct path is too far from airports, the plane flies a longer detour that
+//      stays close enough (see "Detours" below). That costs extra distance, time and fuel.
+//      If no such detour exists, the flight is not allowed.
 
 const ETOPS_BASE_MINUTES = 60;          // every twin may fly this far from an airport without ETOPS
 const ETOPS_SINGLE_ENGINE_SPEED = 0.85; // single-engine speed as a share of cruise speed
@@ -76,25 +79,72 @@ function etopsLabel(modelId) {
   return rating ? `ETOPS ${rating}` : `No ETOPS (${ETOPS_BASE_MINUTES} min)`;
 }
 
-// ---------- Great-circle maths ----------
+// ---------- Points as 3D vectors ----------
 const DEG = Math.PI / 180;
+// The pathfinder works with points as arrows from the centre of the Earth (x, y, z).
+// That makes "is this point within R km of an airport" a quick multiplication.
+const EARTH_KM = 6371;
 
-// The point a share t (0 to 1) of the way along the great circle from a to b.
-// a and b are { lat, lon }. Returns { lat, lon } with lon between -180 and 180.
-function greatCirclePoint(a, b, t) {
-  const lat1 = a.lat * DEG, lon1 = a.lon * DEG, lat2 = b.lat * DEG, lon2 = b.lon * DEG;
-  const d = haversineKm(a, b) / 6371;   // angle between the two points
-  if (d < 1e-9) return { lat: a.lat, lon: a.lon };
-  const A = Math.sin((1 - t) * d) / Math.sin(d);
-  const B = Math.sin(t * d) / Math.sin(d);
-  const x = A * Math.cos(lat1) * Math.cos(lon1) + B * Math.cos(lat2) * Math.cos(lon2);
-  const y = A * Math.cos(lat1) * Math.sin(lon1) + B * Math.cos(lat2) * Math.sin(lon2);
-  const z = A * Math.sin(lat1) + B * Math.sin(lat2);
-  return { lat: Math.atan2(z, Math.hypot(x, y)) / DEG, lon: Math.atan2(y, x) / DEG };
+function toVec(lat, lon) {
+  const la = lat * DEG, lo = lon * DEG;
+  return [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
+}
+function toLatLon(v) {
+  return { lat: Math.atan2(v[2], Math.hypot(v[0], v[1])) / DEG, lon: Math.atan2(v[1], v[0]) / DEG };
+}
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function vecKm(a, b) { return Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) * EARTH_KM; }
+
+// The point a share t of the way along the great circle from vector a to vector b
+function slerpVec(a, b, t) {
+  const angle = Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+  if (angle < 1e-9) return a.slice();
+  const s = Math.sin(angle);
+  const fa = Math.sin((1 - t) * angle) / s, fb = Math.sin(t * angle) / s;
+  return [fa * a[0] + fb * b[0], fa * a[1] + fb * b[1], fa * a[2] + fb * b[2]];
+}
+
+// Airports a plane could divert to: runway long enough. Kept as vectors, per runway length.
+const adequateCache = {};
+function adequateAirports(minRunwayM) {
+  const key = minRunwayM || 0;
+  if (!adequateCache[key]) {
+    adequateCache[key] = AIRPORTS
+      .filter(ap => !minRunwayM || ap.runwayM >= minRunwayM)
+      .map(ap => ({ id: ap.id, v: toVec(ap.lat, ap.lon) }));
+  }
+  return adequateCache[key];
+}
+
+// Answers "is this point within R km of an adequate airport?".
+// It remembers the airport that covered the last point, because the next point
+// along a line is almost always covered by the same airport.
+function makeCoverage(list, radiusKm) {
+  const minDot = Math.cos(radiusKm / EARTH_KM);
+  let last = null;
+  function covered(v) {
+    if (last && dot(v, last.v) >= minDot) return true;
+    let best = null, bestDot = minDot;
+    for (const ap of list) {
+      const d = dot(v, ap.v);
+      if (d >= bestDot) { best = ap; bestDot = d; }   // keep the closest, it covers the most of what comes next
+    }
+    if (best) last = best;
+    return !!best;
+  }
+  // Is every point of the great circle from a to b covered?
+  function segmentOk(a, b) {
+    const steps = Math.max(1, Math.ceil(vecKm(a, b) / ETOPS_STEP_KM));
+    for (let i = 0; i <= steps; i++) {
+      if (!covered(slerpVec(a, b, i / steps))) return false;
+    }
+    return true;
+  }
+  return { covered, segmentOk };
 }
 
 // ---------- The ETOPS check ----------
-// Distance from the worst point of the path to its nearest adequate airport, per route and runway.
+// The longest distance from the direct great-circle path to its nearest adequate airport.
 // Remembered while the game is open, because the check looks at every airport in the world.
 const etopsCache = {};
 
@@ -102,43 +152,235 @@ function worstDiversionKm(fromId, toId, minRunwayM) {
   const key = [fromId, toId].sort().join("-") + "|" + (minRunwayM || 0);
   if (key in etopsCache) return etopsCache[key];
 
-  const A = AIRPORT_BY_ID[fromId];
-  const B = AIRPORT_BY_ID[toId];
-  const adequate = AIRPORTS.filter(ap => !minRunwayM || ap.runwayM >= minRunwayM);
-  const steps = Math.max(1, Math.ceil(haversineKm(A, B) / ETOPS_STEP_KM));
+  const A = AIRPORT_BY_ID[fromId], B = AIRPORT_BY_ID[toId];
+  const a = toVec(A.lat, A.lon), b = toVec(B.lat, B.lon);
+  const list = adequateAirports(minRunwayM);
+  const steps = Math.max(1, Math.ceil(vecKm(a, b) / ETOPS_STEP_KM));
 
-  let worst = { km: 0, lat: A.lat, lon: A.lon };
+  let worstDot = 1;   // a bigger dot means closer, so the worst point has the smallest best dot
   for (let i = 0; i <= steps; i++) {
-    const p = greatCirclePoint(A, B, i / steps);
-    let nearest = Infinity;
-    for (const ap of adequate) {
-      const km = haversineKm(p, ap);
-      if (km < nearest) {
-        nearest = km;
-        if (nearest <= worst.km) break;   // this point is no worse than one already found
+    const p = slerpVec(a, b, i / steps);
+    let bestDot = -1;
+    for (const ap of list) {
+      const d = dot(p, ap.v);
+      if (d > bestDot) {
+        bestDot = d;
+        if (bestDot >= worstDot) break;   // this point is no worse than one already found
       }
     }
-    if (nearest > worst.km) worst = { km: nearest, lat: p.lat, lon: p.lon };
+    if (bestDot < worstDot) worstDot = bestDot;
   }
-  etopsCache[key] = worst.km;
-  return worst.km;
+  etopsCache[key] = Math.acos(Math.max(-1, Math.min(1, worstDot))) * EARTH_KM;
+  return etopsCache[key];
 }
 
-// How many minutes from an airport the plane would be at the worst point of the flight
+// How far (km) a plane may be from an airport: its ETOPS minutes at single-engine speed
+function etopsRadiusKm(plane) {
+  return etopsLimitMinutes(plane.modelId) / 60 * plane.speedKmh * ETOPS_SINGLE_ENGINE_SPEED;
+}
+
+// How many minutes from an airport the plane would be at the worst point of the direct path
 function etopsMinutesNeeded(plane, fromId, toId) {
   const km = worstDiversionKm(fromId, toId, plane.minRunwayM);
-  const singleEngineKmh = plane.speedKmh * ETOPS_SINGLE_ENGINE_SPEED;
-  return Math.ceil(km / singleEngineKmh * 60);
+  return Math.ceil(km / (plane.speedKmh * ETOPS_SINGLE_ENGINE_SPEED) * 60);
+}
+
+// True if the plane may fly the direct (great-circle) path
+function directPathAllowed(plane, fromId, toId) {
+  return etopsMinutesNeeded(plane, fromId, toId) <= etopsLimitMinutes(plane.modelId);
+}
+
+// ---------- Detours ----------
+// When the direct path goes too far from airports, real airlines fly a longer path that
+// stays inside the ETOPS circles around the diversion airports. The game finds that path:
+//   1. It hops from airport to airport (each hop at most twice the circle radius,
+//      so the whole hop is always inside a circle) and takes the shortest chain (A* search).
+//   2. It straightens that chain: from each point it jumps as far ahead as it can
+//      while staying inside the circles.
+//   3. It pulls every corner towards the straight line between its neighbours for as
+//      long as the path stays inside the circles, so the path hugs the edge of the circles.
+// The result is close to the shortest path an airline would plan.
+const detourCache = {};
+
+// The path for a flight: { points: [{lat, lon}, ...] from start to end, km, detour: true/false }.
+// Returns null if no path keeps the plane within its ETOPS limit.
+function etopsPath(plane, fromId, toId) {
+  const A = AIRPORT_BY_ID[fromId], B = AIRPORT_BY_ID[toId];
+  const directKm = haversineKm(A, B);
+  const direct = { points: [{ lat: A.lat, lon: A.lon }, { lat: B.lat, lon: B.lon }], km: directKm, detour: false };
+  if (directPathAllowed(plane, fromId, toId)) return direct;
+
+  const radius = etopsRadiusKm(plane);
+  const flip = fromId > toId;   // remember each pair once, whichever way it is flown
+  const key = (flip ? `${toId}-${fromId}` : `${fromId}-${toId}`) + `|${plane.minRunwayM || 0}|${Math.round(radius)}`;
+  if (!(key in detourCache)) {
+    detourCache[key] = flip ? findDetour(toId, fromId, radius, plane.minRunwayM)
+                            : findDetour(fromId, toId, radius, plane.minRunwayM);
+  }
+  const found = detourCache[key];
+  if (!found) return null;
+  const points = flip ? found.points.slice().reverse() : found.points;
+  return { points: points, km: found.km, detour: true };
+}
+
+function findDetour(fromId, toId, radiusKm, minRunwayM) {
+  const list = adequateAirports(minRunwayM);
+  const coverage = makeCoverage(list, radiusKm);
+  const startIndex = list.findIndex(ap => ap.id === fromId);
+  const endIndex = list.findIndex(ap => ap.id === toId);
+  if (startIndex < 0 || endIndex < 0) return null;
+
+  // 1. Shortest chain of airport hops (A* search)
+  const hopDot = Math.cos(Math.min(2 * radiusKm, Math.PI * EARTH_KM) / EARTH_KM);
+  const goal = list[endIndex].v;
+  const cost = new Float64Array(list.length).fill(Infinity);
+  const cameFrom = new Int32Array(list.length).fill(-1);
+  const done = new Uint8Array(list.length);
+  const open = [];   // a small heap of [estimated total, index]
+  const push = item => {
+    open.push(item);
+    let i = open.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (open[parent][0] <= open[i][0]) break;
+      [open[parent], open[i]] = [open[i], open[parent]];
+      i = parent;
+    }
+  };
+  const pop = () => {
+    const top = open[0], last = open.pop();
+    if (open.length > 0) {
+      open[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < open.length && open[l][0] < open[m][0]) m = l;
+        if (r < open.length && open[r][0] < open[m][0]) m = r;
+        if (m === i) break;
+        [open[m], open[i]] = [open[i], open[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+
+  cost[startIndex] = 0;
+  push([vecKm(list[startIndex].v, goal), startIndex]);
+  while (open.length > 0) {
+    const [, i] = pop();
+    if (done[i]) continue;
+    done[i] = 1;
+    if (i === endIndex) break;
+    const here = list[i].v;
+    for (let j = 0; j < list.length; j++) {
+      if (done[j]) continue;
+      const d = dot(here, list[j].v);
+      if (d < hopDot) continue;   // too far for one hop
+      const c = cost[i] + Math.acos(Math.min(1, d)) * EARTH_KM;
+      if (c < cost[j]) {
+        cost[j] = c;
+        cameFrom[j] = i;
+        push([c + vecKm(list[j].v, goal), j]);
+      }
+    }
+  }
+  if (!done[endIndex]) return null;   // the circles don't connect: no path at all
+
+  let chain = [];
+  for (let i = endIndex; i !== -1; i = cameFrom[i]) chain.push(list[i].v);
+  chain.reverse();
+
+  // 2. Straighten: points every ETOPS_STEP_KM along the chain, then jump as far ahead as possible
+  const dense = [chain[0]];
+  for (let k = 1; k < chain.length; k++) {
+    const steps = Math.max(1, Math.ceil(vecKm(chain[k - 1], chain[k]) / ETOPS_STEP_KM));
+    for (let s = 1; s <= steps; s++) dense.push(slerpVec(chain[k - 1], chain[k], s / steps));
+  }
+  let path = [dense[0]];
+  let i = 0;
+  while (i < dense.length - 1) {
+    let j = i + 1;
+    while (j + 1 < dense.length && coverage.segmentOk(dense[i], dense[j + 1])) j++;
+    path.push(dense[j]);
+    i = j;
+  }
+
+  // 3. Pull the corners in. Splitting the long legs once lets the path bend around the circles.
+  path = pullCorners(path, coverage);
+  const split = [path[0]];
+  for (let k = 1; k < path.length; k++) {
+    split.push(slerpVec(path[k - 1], path[k], 0.5), path[k]);
+  }
+  path = pullCorners(split, coverage);
+
+  let km = 0;
+  for (let k = 1; k < path.length; k++) km += vecKm(path[k - 1], path[k]);
+  return { points: path.map(toLatLon), km: km };
+}
+
+function pullCorners(path, coverage) {
+  path = path.slice();
+  for (let pass = 0; pass < 30; pass++) {
+    let moved = false;
+    for (let k = 1; k < path.length - 1; k++) {
+      const before = path[k - 1], after = path[k + 1];
+      // A corner that isn't needed any more is removed
+      if (coverage.segmentOk(before, after)) {
+        path.splice(k, 1);
+        k--;
+        moved = true;
+        continue;
+      }
+      // Otherwise move it part of the way towards the middle of its neighbours
+      const middle = slerpVec(before, after, 0.5);
+      for (const share of [0.5, 0.25, 0.1, 0.03]) {
+        const candidate = slerpVec(path[k], middle, share);
+        if (coverage.segmentOk(before, candidate) && coverage.segmentOk(candidate, after)) {
+          path[k] = candidate;
+          moved = true;
+          break;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return path;
+}
+
+// The distance the plane really flies between two airports, detour included.
+// knownKm is the direct distance the caller already has (used when no detour is needed).
+function flownKm(plane, fromAirport, toAirport, knownKm) {
+  if (!plane.modelId || etopsLimitMinutes(plane.modelId) === Infinity) return knownKm;
+  if (directPathAllowed(plane, fromAirport.id, toAirport.id)) return knownKm;
+  const path = etopsPath(plane, fromAirport.id, toAirport.id);
+  return path ? Math.round(path.km) : knownKm;
 }
 
 // "" if the plane may fly from fromId to toId, otherwise the reason it may not
 function whyEtopsBlocks(plane, fromId, toId) {
   const limit = etopsLimitMinutes(plane.modelId);
   if (limit === Infinity) return "";
-  const needed = etopsMinutesNeeded(plane, fromId, toId);
-  if (needed <= limit) return "";
+  if (etopsPath(plane, fromId, toId)) return "";   // direct, or with a detour
   const A = AIRPORT_BY_ID[fromId], B = AIRPORT_BY_ID[toId];
   const rating = ETOPS_RATING[plane.modelId];
-  const has = rating ? `is rated ETOPS ${rating}` : `has no ETOPS rating (${ETOPS_BASE_MINUTES} min)`;
-  return `${airportCode(A)}–${airportCode(B)} needs ETOPS ${needed} min, but ${plane.modelName || plane.name} ${has}.`;
+  const has = rating ? `ETOPS ${rating}` : `no ETOPS rating (${ETOPS_BASE_MINUTES} min)`;
+  return `No path from ${airportCode(A)} to ${airportCode(B)} keeps ${plane.modelName || plane.name} ` +
+         `(${has}) close enough to an airport. The direct path needs ETOPS ${etopsMinutesNeeded(plane, fromId, toId)} min.`;
+}
+
+// One line for the route dialog
+function etopsRouteText(plane, route) {
+  const limit = etopsLimitMinutes(plane.modelId);
+  if (limit === Infinity) return `ETOPS: no limit for ${plane.modelName} (${enginesOf(plane.modelId)} engines)`;
+  const needed = etopsMinutesNeeded(plane, route.aId, route.bId);
+  if (needed <= limit) {
+    return `ETOPS: the direct path is at most ${needed} min from an airport (${plane.modelName} allowed: ${limit} min)`;
+  }
+  const path = etopsPath(plane, route.aId, route.bId);
+  if (!path) return `ETOPS: ${plane.modelName} can't fly this route (needs ${needed} min, allowed ${limit} min)`;
+  const extra = Math.round(path.km - route.distanceKm);
+  return `ETOPS detour: the direct path needs ${needed} min, ${plane.modelName} is allowed ${limit} min, ` +
+         `so it flies ${Math.round(path.km).toLocaleString()} km (+${extra.toLocaleString()} km, ` +
+         `+${Math.round(extra / route.distanceKm * 100)}%) to stay close to airports`;
 }
