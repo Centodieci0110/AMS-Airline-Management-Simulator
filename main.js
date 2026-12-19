@@ -1,5 +1,6 @@
 // ---------- Start ----------
 function startGame(user) {
+if (DEV_UIDS.includes(user.uid)) DEV_MODE = true;   // dev accounts get the dev bar on the live site too
 adoptOldSave(user);
 SAVE_KEY = "airline-sim-save-" + user.uid;   // every account has its own save
 const loaded = loadGame();   // must happen before the page elements are built
@@ -49,6 +50,7 @@ if (typeof L !== "undefined") {   // skip the map if Leaflet could not load
   startMapAnimation();
 }
 
+if (DEV_MODE) buildDevBar();   // dev.js
 render();
 setInterval(tick, CONFIG.tickMs);
 }
