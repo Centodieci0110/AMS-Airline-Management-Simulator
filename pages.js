@@ -188,6 +188,10 @@ function buildFleetCard(plane) {
       <button class="ac-schedule">Schedule</button>
       <button class="ac-maint">Maintenance ▸</button>
       <button class="ac-sell">Sell</button>
+      <button class="ac-return hidden">Return</button>
+      <button class="ac-buyout hidden">Buy</button>
+      <button class="ac-extend hidden">Extend lease</button>
+      <button class="ac-payoff hidden">Pay off loan</button>
     </div>`;
 
   const specs = root.querySelector(".ac-specs");
@@ -214,6 +218,7 @@ function buildFleetCard(plane) {
   addField("engines", "Engines");
   addField("etops", "ETOPS");
   addField("value", "Value");
+  addField("ownership", "Ownership");
 
   const select = document.createElement("select");
   fields.route.appendChild(select);
@@ -229,6 +234,10 @@ function buildFleetCard(plane) {
     ferry: root.querySelector(".ac-ferry"),
     schedule: root.querySelector(".ac-schedule"),
     sell: root.querySelector(".ac-sell"),
+    returnBtn: root.querySelector(".ac-return"),
+    buyout: root.querySelector(".ac-buyout"),
+    extend: root.querySelector(".ac-extend"),
+    payoff: root.querySelector(".ac-payoff"),
   };
 
   card.ferry.addEventListener("click", () => {
@@ -237,6 +246,10 @@ function buildFleetCard(plane) {
   card.schedule.addEventListener("click", () => openScheduleDialog(plane));
   root.querySelector(".ac-maint").addEventListener("click", () => showPanel("maintenance"));
   card.sell.addEventListener("click", () => sellPlane(plane));
+  card.returnBtn.addEventListener("click", () => returnLeasedPlane(plane));
+  card.buyout.addEventListener("click", () => buyLeasedPlane(plane));
+  card.extend.addEventListener("click", () => openExtendLeaseDialog(plane));
+  card.payoff.addEventListener("click", () => payOffLoan(plane));
 
   document.getElementById("fleet-aircraft-list").appendChild(root);
   return card;
@@ -414,8 +427,30 @@ function renderFleetCard(plane, card) {
   card.ferry.disabled = !idle || scheduled;
   const scheduleLabel = !plane.schedule ? "Schedule" : (plane.schedule.enabled ? "Schedule: on" : "Schedule: paused");
   if (card.schedule.textContent !== scheduleLabel) card.schedule.textContent = scheduleLabel;
+  // Leases and loans
+  const contract = contractOf(plane);
+  const leased = Boolean(contract && contract.type === "lease");
+  const financed = Boolean(contract && contract.type === "loan");
+  setTextIfChanged(f.ownership, contractText(plane));
+  if (leased) setTextIfChanged(f.value, `$${sellValue(plane).toLocaleString()} (the leasing company's)`);
+
+  card.sell.classList.toggle("hidden", leased);
   card.sell.disabled = plane.status === "flying";
-  card.sell.textContent = `Sell ($${sellValue(plane).toLocaleString()})`;
+  setTextIfChanged(card.sell, financed
+    ? `Sell (${formatMoney(sellProceeds(plane))} after loan)`
+    : `Sell ($${sellValue(plane).toLocaleString()})`);
+
+  card.returnBtn.classList.toggle("hidden", !leased);
+  card.buyout.classList.toggle("hidden", !leased);
+  card.extend.classList.toggle("hidden", !leased);
+  card.payoff.classList.toggle("hidden", !financed);
+  if (leased) {
+    const net = leaseReturnNet(plane, contract, true);
+    setTextIfChanged(card.returnBtn, net > 0 ? `Return early (pay ${money(net)})` : `Return early (get ${money(-net)} back)`);
+    card.returnBtn.disabled = plane.status === "flying";
+    setTextIfChanged(card.buyout, `Buy it (${money(leaseBuyoutPrice(plane, contract) - contract.deposit)})`);
+  }
+  if (financed) setTextIfChanged(card.payoff, `Pay off loan (${money(loanPayoffAmount(contract))})`);
 }
 
 // ---------- The Routes page ----------

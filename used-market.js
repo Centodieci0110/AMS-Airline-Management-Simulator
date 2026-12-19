@@ -184,12 +184,17 @@ function sortPrice(model) {
   const info = marketInfo(model);
   return info.priceNew ?? info.priceUsed;
 }
-function cheapestPrice(model) {
+// withLeasing = true: the least money needed now, counting leases and loans
+function cheapestPrice(model, withLeasing) {
   const info = marketInfo(model);
   const prices = [];
-  if (info.priceNew !== null) prices.push(info.priceNew);
+  if (info.priceNew !== null) {
+    prices.push(withLeasing ? cheapestUpfront({ kind: "new", value: info.priceNew, ageYears: 0 }) : info.priceNew);
+  }
   const used = usedListingsFor(model.id);
-  if (used.length > 0) prices.push(used[0].price);
+  used.forEach(l => {
+    prices.push(withLeasing ? cheapestUpfront({ kind: "used", value: l.price, ageYears: l.ageYears }) : l.price);
+  });
   return prices.length > 0 ? Math.min(...prices) : Infinity;
 }
 
@@ -232,7 +237,9 @@ function applyUsedCondition(plane, model, cycles) {
 }
 
 // kind is "new" or "used". For used, listingId is the listing that was clicked.
-function buyAircraft(modelId, kind, listingId, seatConfig) {
+// payment (optional): { method: "cash" | "loan" | "lease", months, schedule } (see leasing.js)
+// Returns false if nothing was bought.
+function buyAircraft(modelId, kind, listingId, seatConfig, payment) {
   const model = PLANE_MODELS.find(m => m.id === modelId);
   const info = marketInfo(model);
   let price, cycles = 0, ageYears = 0;
@@ -240,20 +247,28 @@ function buyAircraft(modelId, kind, listingId, seatConfig) {
   if (kind === "used") {
     ensureUsedMarket();
     const listing = state.usedMarket.listings.find(l => l.id === listingId);
-    if (!listing) { toastError("Can't buy", "That aircraft is no longer for sale."); return; }
+    if (!listing) { toastError("Can't buy", "That aircraft is no longer for sale."); return false; }
     price = listing.price;
     cycles = listing.cycles;
     ageYears = listing.ageYears;
   } else {
-    if (info.priceNew === null) return;
+    if (info.priceNew === null) return false;
     price = info.priceNew;
   }
-  if (state.money < price) {
-    toastError("Not enough money", `That costs $${price.toLocaleString()}.`);
-    return;
+  price = Math.round(price);
+  const deal = { kind: kind, value: price, ageYears: ageYears };
+  const quote = quoteDeal(deal, payment || { method: "cash" });
+  if (quote.problem) {
+    toastError("Can't do that", quote.problem);
+    return false;
+  }
+  if (state.money < quote.upfront) {
+    toastError("Not enough money", `You need $${quote.upfront.toLocaleString()} to pay now.`);
+    return false;
   }
 
-  changeMoney(-price);
+  const contractId = signContract(deal, quote, modelId);   // pays the deposit or down payment
+  if (contractId === null) changeMoney(-price);
   if (kind === "used") removeUsedListing(listingId);
 
   const hours = instantDelivery ? 0 : rollDeliveryHours(model, kind);
@@ -266,12 +281,17 @@ function buyAircraft(modelId, kind, listingId, seatConfig) {
     airportId: state.deliveryAirportId,
     orderedAtMs: state.clockMs,
     seatConfig: seatConfig || null,
+    contractId: contractId,
     deliverAtMs: state.clockMs + hours * HOUR_MS,
   });
-  addLog(`Ordered a ${kind} ${model.name} for $${price.toLocaleString()}`);
+  const how = quote.method === "lease"
+    ? `Leased a ${kind} ${model.name} for ${formatTerm(quote.months)} at ${money(quote.monthly)} a month`
+    : quote.method === "loan"
+      ? `Ordered a ${kind} ${model.name} for ${money(price)} with a loan (${money(quote.down)} down)`
+      : `Ordered a ${kind} ${model.name} for ${money(price)}`;
+  addLog(how);
   if (hours > 0) {
-    toastSuccess("Aircraft ordered",
-      `${model.name} (${kind}) for $${price.toLocaleString()}. Delivery in about ${formatDuration(hours * 60)}.`);
+    toastSuccess("Aircraft ordered", `${how}. Delivery in about ${formatDuration(hours * 60)}.`);
   }
   processDeliveries();
   render();
@@ -297,6 +317,7 @@ function processDeliveries() {
         : state.clockMs,
     });
     state.planes.push(plane);
+    if (order.contractId) startContract(order.contractId, plane);
     buildPlaneElement(plane);
     addLog(`${plane.name} (${model.name}) was delivered to ${airportLabel(AIRPORT_BY_ID[order.airportId])}`);
     toastSuccess("Aircraft delivered",

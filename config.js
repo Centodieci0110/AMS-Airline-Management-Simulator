@@ -54,6 +54,41 @@ const CONFIG = {
     uncertified: [168, 336],      // in hours
   },
 
+  // ---------- Leasing (rent a plane, it stays the leasing company's) ----------
+  // Rent per month = lease rate factor x the plane's value. Real lessors charged
+  // about 0.75-0.85% a month for new planes in 2026, and more for older ones.
+  lease: {
+    rateNew: 0.008,             // lease rate factor (share of value per month) for a new plane
+    rateOld: 0.013,             // ... rising to this for a plane oldAgeYears or older
+    oldAgeYears: 25,
+    shortTermExtra: 0.25,       // a 2-month lease costs 25% more per month; no extra from 3 years up
+    depositMonthsNew: 2,        // security deposit, in months of rent (paid back when the plane is returned)
+    depositMonthsUsed: 3,
+    minMonths: 2,               // shortest lease
+    maxMonths: 144,             // longest lease (12 years)
+    maxPlaneAgeAtEnd: 30,       // a used plane's lease should end before the plane is this old...
+    oldPlaneMonths: 12,         // ...but a lease up to this many months is always possible
+    earlyReturnMonths: 3,       // returning early costs this many months of rent (never more than the rent left)
+    returnWearLimit: 40,        // at return, wear above this is charged...
+    returnFixPerWearPoint: 0.002,   // ...at this share of the plane's value per wear point
+  },
+
+  // ---------- Loans (the bank pays for the plane, you own it and pay it back) ----------
+  loan: {
+    downNew: 0.15,              // down payment for a new plane
+    downUsed: 0.20,             // down payment for a used plane...
+    downPerYearOver10: 0.01,    // ...plus 1% for every year it is older than 10
+    rateNew: 0.065,             // interest per year, new plane
+    rateUsed: 0.075,            // interest per year, used plane
+    minMonths: 12,              // shortest loan
+    maxMonths: 144,             // longest loan (12 years)
+    maxPlaneAgeAtEnd: 30,       // a used plane's loan must end before the plane is this old
+    earlyPayoffFee: 0.01,       // paying off early costs 1% of what is left
+    borrowFactor: 3,            // total loans can be at most this many times your airline's net worth
+  },
+  paymentGraceDays: 14,         // a plane is repossessed if its payment has been unpaid (balance below zero) this long
+  repossessionLoss: 0.10,       // a repossessed financed plane is sold for this much less than its value
+
   // ---------- Maintenance ----------
   wearPerFlightHour: 0.01,   // wear points (0 to 100) per flight hour
   wearPerCycle: 0.02,        // wear points per flight (one pressurization cycle)

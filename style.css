@@ -412,3 +412,8 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 
 /* Must stay last: hidden things stay hidden whatever else is set on them */
 .hidden { display: none !important; }
+/* ---------- Payment chooser (buy, loan or lease) ---------- */
+.pay-methods { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.6rem 0; }
+.pay-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
+.pay-options select, #extend-dialog select { margin-left: 0.3rem; }
+.pay-summary { margin-bottom: 0.6rem; }

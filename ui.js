@@ -76,7 +76,7 @@ function modelMatches(model) {
   if (text && !haystack.includes(text)) return false;
   if (category !== "all" && model.category !== category) return false;
   if (model.rangeKm < minRange) return false;
-  if (affordableOnly && state.money < cheapestPrice(model)) return false;
+  if (affordableOnly && state.money < cheapestPrice(model, true)) return false;
   return true;
 }
 
@@ -325,7 +325,7 @@ function updateShopButtons() {
 
     if (buttons.used) {
       const listings = usedListingsFor(model.id);
-      setShopButton(buttons.used, "Buy Used",
+      setShopButton(buttons.used, "Buy or lease used",
         listings.length > 0
           ? `${listings.length} for sale · from $${listings[0].price.toLocaleString()}`
           : "None for sale right now",
@@ -333,9 +333,10 @@ function updateShopButtons() {
     }
     if (buttons.new) {
       const range = CONFIG.deliveryHours[info.status === "uncertified" ? "uncertified" : "new"];
-      setShopButton(buttons.new, "Buy New",
+      const newDeal = { kind: "new", value: info.priceNew, ageYears: 0 };
+      setShopButton(buttons.new, "Buy or lease new",
         `$${info.priceNew.toLocaleString()} · delivery ${formatDeliveryRange(range)}`,
-        state.money < info.priceNew);
+        state.money < cheapestUpfront(newDeal));
     }
   });
 }
@@ -380,6 +381,18 @@ function openUsedListings(modelId) {
   renderUsedListings();
 }
 
+// "Buy or lease" on a used listing: choose how to pay
+function openUsedDeal(model, listing) {
+  const deal = { kind: "used", value: listing.price, ageYears: listing.ageYears };
+  openDealDialog(`Used ${model.name}`,
+    `${listing.ageYears} years old · ${listing.cycles.toLocaleString()} cycles · ` +
+    `delivery ${formatDeliveryRange(CONFIG.deliveryHours.used)}. It keeps its current seating.`,
+    deal,
+    choice => {
+      if (buyAircraft(model.id, "used", listing.id, null, choice) === false) return false;
+    });
+}
+
 function closeUsedListings() {
   usedListingsModelId = null;
   const box = document.getElementById("used-listings");
@@ -400,7 +413,8 @@ function renderUsedListings() {
     `Delivery ${formatDeliveryRange(CONFIG.deliveryHours.used)} after purchase`;
 
   // Rebuild the rows only when something changed, so clicks are not lost
-  const signature = listings.map(l => `${l.id}:${state.money >= l.price}`).join(",");
+  const canGet = l => state.money >= cheapestUpfront({ kind: "used", value: l.price, ageYears: l.ageYears });
+  const signature = listings.map(l => `${l.id}:${canGet(l)}`).join(",");
   if (list.dataset.signature === signature) return;
   list.dataset.signature = signature;
 
@@ -419,10 +433,10 @@ function renderUsedListings() {
         <strong>$${listing.price.toLocaleString()}</strong>
         <div class="shop-sub">${listing.ageYears} years · ${listing.cycles.toLocaleString()} cycles (${worn}% of life)</div>
       </div>
-      <button>Buy</button>`;
+      <button>Buy or lease</button>`;
     const button = row.querySelector("button");
-    button.disabled = state.money < listing.price;
-    button.addEventListener("click", () => buyAircraft(model.id, "used", listing.id));
+    button.disabled = !canGet(listing);
+    button.addEventListener("click", () => openUsedDeal(model, listing));
     list.appendChild(row);
   });
 }

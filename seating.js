@@ -326,6 +326,7 @@ function openCabinDialog(options) {
         <p id="cabin-note" class="shop-sub"></p>
         <div id="cabin-editor"></div>
         <p id="cabin-summary"></p>
+        <div id="cabin-extra"></div>
         <div class="rd-buttons">
           <button id="cabin-confirm" class="big-btn"></button>
           <button id="cabin-cancel">Cancel</button>
@@ -348,6 +349,12 @@ function openCabinDialog(options) {
   document.getElementById("cabin-note").textContent = options.note || "";
   cabinEditor = buildCabinEditor(document.getElementById("cabin-editor"),
                                  options.capacity, options.config, refreshCabinDialog);
+  // Optional extra part under the seating (the payment chooser when ordering)
+  const extra = document.getElementById("cabin-extra");
+  extra.innerHTML = "";
+  if (options.buildExtra) {
+    options.buildExtra(extra, () => { if (cabinEditor) refreshCabinDialog(cabinEditor.getConfig()); });
+  }
   box.classList.remove("hidden");
   refreshCabinDialog(cabinEditor.getConfig());
 }
@@ -372,20 +379,19 @@ function openOrderCabin(modelId) {
   const model = PLANE_MODELS.find(m => m.id === modelId);
   const info = marketInfo(model);
   const range = CONFIG.deliveryHours[info.status === "uncertified" ? "uncertified" : "new"];
+  const deal = { kind: "new", value: info.priceNew, ageYears: 0 };
+  let chooser = null;
   openCabinDialog({
     title: `Order a new ${model.name}`,
-    note: "Choose the seating. Premium seats take more space than economy seats, so the plane gets fewer seats in total.",
+    note: "Choose the seating and how to pay. Premium seats take more space than economy seats, so the plane gets fewer seats in total.",
     capacity: model.seats,
     config: defaultSeatConfig(model.seats),
     summary: config => `${totalSeats(config)} seats · delivery ${formatDeliveryRange(range)}`,
-    confirmLabel: () => `Order for $${info.priceNew.toLocaleString()}`,
-    canConfirm: () => state.money >= info.priceNew,
+    buildExtra: (container, refresh) => { chooser = buildPaymentChooser(container, deal, refresh); },
+    confirmLabel: () => chooser ? quoteButtonLabel(chooser.quote()) : `Order for $${info.priceNew.toLocaleString()}`,
+    canConfirm: () => chooser ? !quoteProblem(chooser.quote()) : state.money >= info.priceNew,
     onConfirm: config => {
-      if (state.money < info.priceNew) {
-        toastError("Not enough money", `A new ${model.name} costs $${info.priceNew.toLocaleString()}.`);
-        return false;
-      }
-      buyAircraft(model.id, "new", null, config);
+      if (buyAircraft(model.id, "new", null, config, chooser ? chooser.choice() : null) === false) return false;
     },
   });
 }
