@@ -1,9 +1,10 @@
-// ---------- DEV TOOLS: game speed controls ----------
+// ---------- DEV TOOLS: game speed, time travel and deliveries ----------
 // Temporary, for development only.
-// To remove them for the release: delete this file and its <script> line in index.html.
-(function () {
-  // Dev tools only run on your own computer, never on the live site
-  if (!DEV_MODE) return;   // DEV_MODE is set in config.js
+// Shown only when DEV_MODE is true: on your own computer (Live Server), or on the
+// live site for the accounts listed in DEV_UIDS in config.js. main.js calls buildDevBar().
+// To remove them for the release: delete this file, its <script> line in index.html
+// and the buildDevBar() line in main.js.
+function buildDevBar() {
   const SPEEDS = [
     { label: "⏸",    value: 0,    title: "Pause" },
     { label: "1×",    value: 1,    title: "Real time" },
@@ -51,9 +52,29 @@
   sync.title = "Set the game clock back to the real date and time";
   sync.addEventListener("click", () => {
     state.clockMs = Date.now();
+    gameSpeed = 1;
+    refresh();
     render();
   });
   bar.appendChild(sync);
+
+  // Time travel: jumps the game forward, playing out everything in between
+  const JUMPS = [
+    { label: "+1h", ms: 3600000,     title: "Jump 1 hour ahead" },
+    { label: "+1d", ms: 86400000,    title: "Jump 1 day ahead" },
+    { label: "+7d", ms: 7 * 86400000, title: "Jump 7 days ahead" },
+  ];
+  JUMPS.forEach(jump => {
+    const button = document.createElement("button");
+    button.textContent = jump.label;
+    button.title = jump.title;
+    button.addEventListener("click", () => {
+      advanceGame(jump.ms);
+      render();
+      saveGame();
+    });
+    bar.appendChild(button);
+  });
 
   // Delivers everything that is on order right now
   const deliver = document.createElement("button");
@@ -74,4 +95,4 @@
 
   document.body.appendChild(bar);
   refresh();
-})();
+}

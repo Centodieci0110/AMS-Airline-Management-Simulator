@@ -1,7 +1,14 @@
 // ---------- Developer mode ----------
-// true only when the game runs on your own computer (Live Server), false on the live site.
+// Accounts that get the dev bar on the live site too (for testing on any device).
+// Put your own Firebase user id (UID) here. Find it in the Firebase console:
+// Authentication -> Users -> the "User UID" column next to your Google account.
+// Example: const DEV_UIDS = ["AbC123xYz..."];
+const DEV_UIDS = [];
+
+// true when the game runs on your own computer (Live Server). After login it also
+// turns true for the accounts in DEV_UIDS (see startGame in main.js).
 // Dev tools (dev.js) and the game speed buttons only work when this is true.
-const DEV_MODE = ["localhost", "127.0.0.1"].includes(location.hostname);
+let DEV_MODE = ["localhost", "127.0.0.1"].includes(location.hostname);
 
 // ---------- Settings: change these to tune the game ----------
 const CONFIG = {
