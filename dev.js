@@ -3,7 +3,7 @@
 // To remove them for the release: delete this file and its <script> line in index.html.
 (function () {
   // Dev tools only run on your own computer, never on the live site
-  if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
+  if (!DEV_MODE) return;   // DEV_MODE is set in config.js
   const SPEEDS = [
     { label: "⏸",    value: 0,    title: "Pause" },
     { label: "1×",    value: 1,    title: "Real time" },

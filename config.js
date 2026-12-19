@@ -1,3 +1,8 @@
+// ---------- Developer mode ----------
+// true only when the game runs on your own computer (Live Server), false on the live site.
+// Dev tools (dev.js) and the game speed buttons only work when this is true.
+const DEV_MODE = ["localhost", "127.0.0.1"].includes(location.hostname);
+
 // ---------- Settings: change these to tune the game ----------
 const CONFIG = {
   tickMs: 1000,              // one game tick every 1000 ms (1 second)
@@ -709,7 +714,9 @@ const STARTER_ROUTES = [];
 // ---------- Map look ----------
 const MAP_STYLE = {
   planeIcon: "✈️",               // any emoji or text character
-  planeSizesPx: [16, 22, 28, 36, 46],   // very small, small, medium, large, very large (the Settings slider). 28 = the old size
+  planeSizesPx: [16, 22, 28, 36, 46],   // very small, small, medium, large, very large (the Settings slider): how many pixels an A320-sized plane gets
+  planeSizeReferenceM: 38,       // the real size (metres) that gets the pixels above. Bigger planes get more, smaller ones fewer (sizes are in aircraft-sizes.js)
+  planeMinSizePx: 8,             // the smallest a plane icon can get, so tiny planes stay visible
   planeRotationOffsetDeg: -45,   // ✈️ usually points north-east. Change this if your plane points the wrong way.
   keepRouteAfterLanding: true,   // true = the blue line stays until the next departure, false = it disappears when the plane lands
   parkedStackOffsetPx: 0,   // 0 = parked planes sit exactly on top of each other. Try 3 for a slight stack.
@@ -730,13 +737,13 @@ const PLANE_ICONS = {};
 function assignIcon(file, ids) { ids.forEach(id => { PLANE_ICONS[id] = file; }); }
 
 assignIcon("C208.png", ["C208", "C2GC", "C2EX"]);
-assignIcon("AT46.png", ["AT42", "AT43", "AT44", "AT45", "AT46", "AT47", "AT72", "AT73", "AT75", "AT76", "BE99", "BE20", "B350", "B35I", "B19C", "C408", "B19D", "DH6A", "DH6B", "DH6D", "DH6D", "DH7A", "DH7B", "DH8A", "DH8B", "DH8C", "DH8D", "DH8E", "E110", "E111", "E112", "E113", "E120", "E121", "FH27", "SW46", "SW47", "SW43", "F271", "F272", "F273", "FO50", "D228", "D229", "D328", "D329", "SF34", "SF3B", "SF3P", "SF20"]);
+assignIcon("AT46.png", ["AT42", "AT43", "AT44", "AT45", "AT46", "AT47", "AT72", "AT73", "AT75", "AT76", "BE99", "BE20", "B350", "B35I", "B19C", "C408", "B19D", "DH6A", "DH6B", "DH6C", "DH6D", "DH7A", "DH7B", "DH8A", "DH8B", "DH8C", "DH8D", "DH8E", "E110", "E111", "E112", "E113", "E120", "E121", "FH27", "SW46", "SW47", "SW43", "F271", "F272", "F275", "FO50", "D228", "D229", "D328", "D329", "SF34", "SF3B", "SF3P", "SF20"]);
 assignIcon("A320.png", ["A318", "A319", "A322", "A320", "A321", "A323", "A19N", "A20N", "A21N", "A22N", "A23N"]);
 assignIcon("A333.png", ["A30B", "A30E", "A30C", "A30D", "A30G", "A306", "A308", "A312", "A313", "A332", "A333", "A338", "A339", "A359", "A351", "A352", "A35K", "A353", "B762", "B76A", "B763", "B76B", "B764", "B788", "B789", "B78X"]);
 assignIcon("A345.png", ["A342", "A343", "A345", "A346", "B701", "B703", "B704", "B705", "B706", "D810", "D820", "D830", "D840", "D850", "D861", "D862", "D863", "D871", "D872", "D873"]);
 assignIcon("E190.png", ["E170", "E171", "E172", "E173", "E175", "E176", "E177", "E178", "E190", "E191", "E192", "E195", "E196", "E197", "E275", "E290", "E295", "B731", "B732", "B733", "B735", "BCS1", "BCS3"]);
 assignIcon("L101.png", ["L101", "L105", "L110", "L115", "L120", "L125", "L150", "D110", "D115", "D130", "D13E", "D140", "D14D", "MD11", "MD1E", "B720", "B721", "B722", "B723"]);
-assignIcon("MD92.png", ["CRJ1", "CR1L", "CRJ2", "CR2L", "CRJ5", "CRJ7", "CR7E", "CR71", "CR7R", "CR72", "CR73", "CRJ9", "CR9E", "CR9L", "CRJX","CRXR", "CRXL", "E135", "E136", "E140", "E141", "E145", "E146", "E147", "E148", "E149", "E150", "E151", "F271", "F272", "F273", "F281", "F282", "F283", "F284", "FO70", "F100", "D911", "D912", "D914", "D915", "D921", "D931", "D932", "D933", "D934", "D941", "D951", "MD81", "MD82", "MD83", "MD87", "MD88", "MD90", "MD9E", "B712"]);
+assignIcon("MD92.png", ["CRJ1", "CR1L", "CRJ2", "CR2L", "CRJ5", "CRJ7", "CR7E", "CR71", "CR7R", "CR72", "CR73", "CRJ9", "CR9E", "CR9L", "CRJX","CRXR", "CRXL", "E135", "E136", "E140", "E141", "E145", "E146", "E147", "E148", "E149", "E150", "E151", "F281", "F282", "F283", "F284", "FO70", "F100", "D911", "D912", "D914", "D915", "D921", "D931", "D932", "D933", "D934", "D941", "D951", "MD81", "MD82", "MD83", "MD87", "MD88", "MD90", "MD9E", "B712"]);
 assignIcon("B742.png", ["B741", "B74A", "B74B", "B74C", "B742", "B74D", "B743", "B744", "B74E", "B748"]);
 
 
