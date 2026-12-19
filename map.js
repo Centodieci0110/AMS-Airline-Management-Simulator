@@ -51,6 +51,17 @@ function routeEnds(plane) {
   return [[here.lat, here.lon], [here.lat, here.lon]];
 }
 
+// The point a share of the way along the straight line drawn on the map.
+// The map stretches the north more than the south, so going the same share of the
+// way in latitude and longitude would curve away from the drawn line. Working in
+// map pixels instead keeps the plane exactly on the line.
+function pointAlongLine(from, to, progress) {
+  const p1 = map.project(L.latLng(from), 0);
+  const p2 = map.project(L.latLng(to), 0);
+  const p = map.unproject(L.point(p1.x + (p2.x - p1.x) * progress, p1.y + (p2.y - p1.y) * progress), 0);
+  return [p.lat, p.lng];
+}
+
 // Direction of travel on the screen (0 = up, 90 = right), used to turn the icon
 function screenAngle(from, to) {
   const p1 = map.project(L.latLng(from), 0);
@@ -155,10 +166,7 @@ function updateMapFlights() {
       const minutes = plane.minutesFlown + (plane.minutesFlown === 0 ? 0 : extraMinutes);
       const progress = flightProgress(plane, minutes);
 
-      position = [
-        from[0] + (to[0] - from[0]) * progress,
-        from[1] + (to[1] - from[1]) * progress,
-      ];
+      position = pointAlongLine(from, to, progress);
       item.flight.flown.setLatLngs([from, position]);
     } else {
       if (item.wasFlying) {
