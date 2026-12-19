@@ -8,7 +8,7 @@ const state = {
   registrations: {},                              // how many registrations each format has handed out
   planes: [],
   routes: [],
-  finance: { income: 0, fuel: 0, fees: 0, fuelBought: 0, upgrades: 0, checks: 0, repairs: 0, hubs: 0, byRoute: {} },
+  finance: { income: 0, fuel: 0, fees: 0, fuelBought: 0, upgrades: 0, checks: 0, repairs: 0, hubs: 0, leaseRent: 0, interest: 0, leaseFees: 0, byRoute: {} },
     fuel: {
     price: CONFIG.fuelBasePricePerKg,      // current market price, $ per kg
     history: [CONFIG.fuelBasePricePerKg],
@@ -19,6 +19,8 @@ const state = {
   hubDay: null,              // the last game day the hub running costs were charged
   usedMarket: null,
   orders: [],                // aircraft that are bought but not delivered yet
+  contracts: [],             // leases and loans (leasing.js)
+  nextContractId: 1,
   settings: { planeSize: 2, theme: "dark" },
 };
 
@@ -94,6 +96,8 @@ function loadGame() {
     state.registrations = saved.registrations || {};
     state.usedMarket = saved.usedMarket || null;
     state.orders = saved.orders || [];
+    state.contracts = Array.isArray(saved.contracts) ? saved.contracts : [];
+    state.nextContractId = saved.nextContractId || 1;
     state.hubs = saved.hubs || { [state.deliveryAirportId]: { level: "base", paid: 0 } };
     state.hubDay = saved.hubDay ?? null;
     if (!state.hubs[state.deliveryAirportId]) state.deliveryAirportId = Object.keys(state.hubs)[0];
@@ -132,6 +136,14 @@ function loadGame() {
         plane.turnaroundLeft = 0;
       }
       return plane;
+    });
+
+    // Leases and loans must belong to a plane we have, or to one on order
+    state.contracts = state.contracts.filter(c =>
+      c.planeId ? state.planes.some(p => p.id === c.planeId)
+                : state.orders.some(o => o.contractId === c.id));
+    state.planes.forEach(plane => {
+      if (plane.contractId && !state.contracts.some(c => c.id === plane.contractId)) delete plane.contractId;
     });
 
     return true;

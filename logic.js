@@ -338,6 +338,7 @@ function advanceGame(ms) {
     runSchedules();
     updateFuelPrice();
     processDeliveries();
+    processContracts();
     chargeHubCosts();
     ms -= step;
   }
@@ -517,8 +518,30 @@ function sellValue(plane) {
 
 function sellPlane(plane) {
   if (plane.status === "flying") return;
+  const contract = contractOf(plane);
+  if (contract && contract.type === "lease") {
+    toastError("Can't sell", "This plane is leased, so it belongs to the leasing company. You can return it or buy it.");
+    return;
+  }
 
   const value = sellValue(plane);
+  if (contract) {
+    // The bank is paid back first from the sale
+    const left = value - contract.balance;
+    if (state.money + left < 0) {
+      toastError("Can't sell", `The sale doesn't cover the loan: you need ${money(-left)} more to pay the bank.`);
+      return;
+    }
+    changeMoney(left);
+    removeContract(contract);
+    state.planes = state.planes.filter(p => p.id !== plane.id);
+    removeMapPlane(plane.id);
+    removePlaneUI(plane.id);
+    addLog(`Sold ${plane.name} for ${money(value)}; ${money(value - left)} went to pay off the loan`);
+    toastSuccess("Aircraft sold", `${plane.name} was sold for ${money(value)}. After the loan, you got ${formatMoney(left)}.`);
+    render();
+    return;
+  }
 
   changeMoney(value);
   state.planes = state.planes.filter(p => p.id !== plane.id);
