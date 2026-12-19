@@ -51,15 +51,61 @@ function routeEnds(plane) {
   return [[here.lat, here.lon], [here.lat, here.lon]];
 }
 
-// The point a share of the way along the straight line drawn on the map.
-// The map stretches the north more than the south, so going the same share of the
-// way in latitude and longitude would curve away from the drawn line. Working in
-// map pixels instead keeps the plane exactly on the line.
-function pointAlongLine(from, to, progress) {
-  const p1 = map.project(L.latLng(from), 0);
-  const p2 = map.project(L.latLng(to), 0);
-  const p = map.unproject(L.point(p1.x + (p2.x - p1.x) * progress, p1.y + (p2.y - p1.y) * progress), 0);
-  return [p.lat, p.lng];
+// ---------- The line a flight follows ----------
+// Flights follow the great circle (the shortest way over the globe), which shows as a curve
+// on the flat map, like real flight paths do. A twin-engine plane that needs an ETOPS detour
+// follows its detour instead (etops.js): several great-circle pieces joined together.
+
+// The flight's line as points about every 100 km: { points: [[lat, lon], ...], km: [distance so far, ...] }
+function flightLine(plane) {
+  const leg = currentLeg(plane);
+  if (!leg) return null;
+  const path = etopsPath(plane, leg.from.id, leg.to.id);
+  const corners = path ? path.points : [leg.from, leg.to];
+
+  const points = [[leg.from.lat, leg.from.lon]];
+  const km = [0];
+  let lastVec = toVec(leg.from.lat, leg.from.lon);
+  for (let c = 1; c < corners.length; c++) {
+    const a = toVec(corners[c - 1].lat, corners[c - 1].lon);
+    const b = toVec(corners[c].lat, corners[c].lon);
+    const steps = Math.min(256, Math.max(1, Math.ceil(vecKm(a, b) / 100)));
+    for (let i = 1; i <= steps; i++) {
+      const v = slerpVec(a, b, i / steps);
+      const p = toLatLon(v);
+      // Keep the longitude next to the point before, so lines across the Pacific don't jump
+      const prevLon = points[points.length - 1][1];
+      let lon = p.lon;
+      while (lon - prevLon > 180) lon -= 360;
+      while (lon - prevLon < -180) lon += 360;
+      points.push([p.lat, lon]);
+      km.push(km[km.length - 1] + vecKm(lastVec, v));
+      lastVec = v;
+    }
+  }
+  return { points, km };
+}
+
+// Where on the line the plane is (progress 0 to 1): { position, index } (index = the piece it is on)
+function pointOnLine(line, progress) {
+  const total = line.km[line.km.length - 1];
+  const target = progress * total;
+  let i = 1;
+  while (i < line.km.length - 1 && line.km[i] < target) i++;
+  const span = line.km[i] - line.km[i - 1];
+  const t = span > 0 ? Math.min(1, Math.max(0, (target - line.km[i - 1]) / span)) : 1;
+  const a = line.points[i - 1], b = line.points[i];
+  return { position: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], index: i };
+}
+
+// The part of the line already flown, ending at the plane
+function flownPart(line, spot) {
+  return line.points.slice(0, spot.index).concat([spot.position]);
+}
+
+// Direction of travel on the screen at this point of the flight
+function headingOnLine(line, spot) {
+  return screenAngle(line.points[spot.index - 1], line.points[spot.index]);
 }
 
 // Direction of travel on the screen (0 = up, 90 = right), used to turn the icon
@@ -104,12 +150,13 @@ function startMapFlight(item, plane) {
 
   const [from, to] = routeEnds(plane);
   const style = flightStyle(plane);
+  const line = flightLine(plane) || { points: [from, to], km: [0, 1] };
   // Draw the planned line first so the flown line lies on top of it
-  const planned = L.polyline([from, to], style.planned).addTo(map);
+  const planned = L.polyline(line.points, style.planned).addTo(map);
   const flown = L.polyline([from, from], style.flown).addTo(map);
 
-  item.flight = { from, to, planned, flown, routeId: plane.routeId };
-  item.angle = screenAngle(from, to);
+  item.flight = { from, to, line, planned, flown, routeId: plane.routeId };
+  item.angle = headingOnLine(line, pointOnLine(line, 0));
   plane.heading = item.angle;   // saved, so the plane still faces this way after landing and after a reload
   item.marker.setZIndexOffset(1000);   // flying planes are drawn above parked ones
 }
@@ -120,7 +167,7 @@ function endMapFlight(item) {
   if (!flight) return;
 
   if (MAP_STYLE.keepRouteAfterLanding) {
-    flight.flown.setLatLngs([flight.from, flight.to]);   // the whole route in blue
+    flight.flown.setLatLngs(flight.line.points);   // the whole route in blue
     map.removeLayer(flight.planned);
   } else {
     removeFlightLines(flight);
@@ -166,8 +213,13 @@ function updateMapFlights() {
       const minutes = plane.minutesFlown + (plane.minutesFlown === 0 ? 0 : extraMinutes);
       const progress = flightProgress(plane, minutes);
 
-      position = pointAlongLine(from, to, progress);
-      item.flight.flown.setLatLngs([from, position]);
+      const line = item.flight.line;
+      const spot = pointOnLine(line, progress);
+      position = spot.position;
+      item.flight.flown.setLatLngs(flownPart(line, spot));
+      // The icon turns as it follows the curve
+      item.angle = headingOnLine(line, spot);
+      plane.heading = item.angle;   // saved, so the plane faces this way after landing
     } else {
       if (item.wasFlying) {
         endMapFlight(item);

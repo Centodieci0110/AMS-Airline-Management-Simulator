@@ -416,15 +416,23 @@ function makeRoute(idA, idB) {
 
 // Returns "" if the plane can fly this route, otherwise the reason it can't
 function whyCannotFly(plane, route) {
-  if (plane.rangeKm && route.distanceKm > plane.rangeKm) {
-    return `${plane.name} has a range of ${plane.rangeKm} km, but this route is ${route.distanceKm} km.`;
-  }
   if (plane.minRunwayM) {
     for (const id of [route.aId, route.bId]) {
       const airport = AIRPORT_BY_ID[id];
       if (airport.runwayM < plane.minRunwayM) {
         return `${airport.city} has a ${airport.runwayM} m runway, but ${plane.name} needs ${plane.minRunwayM} m.`;
       }
+    }
+  }
+  // Twin-engine planes must stay close enough to an airport, if needed with a detour (see etops.js)
+  const etops = whyEtopsBlocks(plane, route.aId, route.bId);
+  if (etops) return etops;
+  if (plane.rangeKm) {
+    const A = AIRPORT_BY_ID[route.aId], B = AIRPORT_BY_ID[route.bId];
+    const km = flownKm(plane, A, B, route.distanceKm);
+    if (km > plane.rangeKm) {
+      const detour = km > route.distanceKm ? ` (${km} km with the ETOPS detour)` : "";
+      return `${plane.name} has a range of ${plane.rangeKm} km, but this route is ${route.distanceKm} km${detour}.`;
     }
   }
   return "";
