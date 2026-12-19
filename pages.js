@@ -212,6 +212,7 @@ function buildFleetCard(plane) {
   addField("ratings", "Maintenance / repair rating");
   addField("seats", "Seats");
   addField("engines", "Engines");
+  addField("etops", "ETOPS");
   addField("value", "Value");
 
   const select = document.createElement("select");
@@ -407,6 +408,7 @@ function renderFleetCard(plane, card) {
   f.ratings.textContent = `${spec.maintRating}/10 · ${spec.repairRating}/10`;
   f.seats.textContent = seatText(plane);
   f.engines.textContent = "Not chosen";
+  f.etops.textContent = etopsLabel(plane.modelId);
   f.value.textContent = `$${sellValue(plane).toLocaleString()}`;
 
   card.ferry.disabled = !idle || scheduled;
@@ -545,6 +547,7 @@ function openRouteDialog(plane) {
     <div class="picker-head"><strong class="rd-title"></strong><button class="rd-x">✕</button></div>
     <p class="rd-places"></p>
     <p class="rd-facts"></p>
+    <p class="rd-etops"></p>
     <p>Ticket price: $<input class="rd-price" type="number" min="1"></p>
     <p class="rd-live"></p>
     <p class="rd-planes"></p>
@@ -558,6 +561,11 @@ function openRouteDialog(plane) {
   box.querySelector(".rd-facts").textContent =
     `${route.distanceKm} km · base demand ${formatDemand(route.demand)} passengers per day each way · ` +
     `base ticket price $${route.basePrice}`;
+  const limit = etopsLimitMinutes(plane.modelId);
+  box.querySelector(".rd-etops").textContent = limit === Infinity
+    ? `ETOPS: no limit for ${plane.modelName} (${enginesOf(plane.modelId)} engines)`
+    : `ETOPS: ${plane.modelName} is at most ${etopsMinutesNeeded(plane, route.aId, route.bId)} min from an airport ` +
+      `on this route (allowed: ${limit} min)`;
 
   const price = box.querySelector(".rd-price");
   price.value = route.ticketPrice;

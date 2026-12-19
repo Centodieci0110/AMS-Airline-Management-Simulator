@@ -23,6 +23,7 @@ function buildShop() {
         <span>Cruise speed</span><span>${model.speedKmh} km/h</span>
         <span>Range</span><span>${model.rangeKm.toLocaleString()} km</span>
         <span>Min. runway</span><span>${model.minRunwayM.toLocaleString()} m</span>
+        <span>ETOPS</span><span>${etopsLabel(model.id)}</span>
         <span>Fuel burn</span><span>${model.fuelBurnKgPerHour.toLocaleString()} kg/h</span>
       </div>
       <div class="shop-buttons"></div>`;

@@ -427,7 +427,8 @@ function whyCannotFly(plane, route) {
       }
     }
   }
-  return "";
+  // Twin-engine planes must stay close enough to an airport (see etops.js)
+  return whyEtopsBlocks(plane, route.aId, route.bId);
 }
 
 // ---------- Costs ----------

@@ -51,15 +51,38 @@ function routeEnds(plane) {
   return [[here.lat, here.lon], [here.lat, here.lon]];
 }
 
-// The point a share of the way along the straight line drawn on the map.
-// The map stretches the north more than the south, so going the same share of the
-// way in latitude and longitude would curve away from the drawn line. Working in
-// map pixels instead keeps the plane exactly on the line.
-function pointAlongLine(from, to, progress) {
-  const p1 = map.project(L.latLng(from), 0);
-  const p2 = map.project(L.latLng(to), 0);
-  const p = map.unproject(L.point(p1.x + (p2.x - p1.x) * progress, p1.y + (p2.y - p1.y) * progress), 0);
-  return [p.lat, p.lng];
+// The point a share of the way along the great circle (the shortest way over the globe).
+// On the flat map this shows as a curve, like real flight paths do.
+// from and to are [lat, lon], with to already moved to the short way round the world.
+function pointAlongPath(from, to, progress) {
+  const p = greatCirclePoint({ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] }, progress);
+  // Keep the longitude next to the rest of the line, so lines across the Pacific don't jump
+  const straightLon = from[1] + (to[1] - from[1]) * progress;
+  let lon = p.lon;
+  while (lon - straightLon > 180) lon -= 360;
+  while (lon - straightLon < -180) lon += 360;
+  return [p.lat, lon];
+}
+
+// The whole curved line as a list of points, one about every 100 km
+function curvedPath(from, to) {
+  const km = haversineKm({ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] });
+  const steps = Math.min(256, Math.max(1, Math.ceil(km / 100)));
+  const points = [];
+  for (let i = 0; i <= steps; i++) points.push(pointAlongPath(from, to, i / steps));
+  return points;
+}
+
+// The part of the curved line already flown, ending at the plane
+function flownPart(path, progress, position) {
+  const done = Math.floor(progress * (path.length - 1));
+  return path.slice(0, done + 1).concat([position]);
+}
+
+// Direction of travel on the screen at this point of the flight
+function headingAlongPath(from, to, progress) {
+  const a = Math.min(progress, 0.998);
+  return screenAngle(pointAlongPath(from, to, a), pointAlongPath(from, to, a + 0.002));
 }
 
 // Direction of travel on the screen (0 = up, 90 = right), used to turn the icon
@@ -104,12 +127,13 @@ function startMapFlight(item, plane) {
 
   const [from, to] = routeEnds(plane);
   const style = flightStyle(plane);
+  const path = curvedPath(from, to);
   // Draw the planned line first so the flown line lies on top of it
-  const planned = L.polyline([from, to], style.planned).addTo(map);
+  const planned = L.polyline(path, style.planned).addTo(map);
   const flown = L.polyline([from, from], style.flown).addTo(map);
 
-  item.flight = { from, to, planned, flown, routeId: plane.routeId };
-  item.angle = screenAngle(from, to);
+  item.flight = { from, to, path, planned, flown, routeId: plane.routeId };
+  item.angle = headingAlongPath(from, to, 0);
   plane.heading = item.angle;   // saved, so the plane still faces this way after landing and after a reload
   item.marker.setZIndexOffset(1000);   // flying planes are drawn above parked ones
 }
@@ -120,7 +144,7 @@ function endMapFlight(item) {
   if (!flight) return;
 
   if (MAP_STYLE.keepRouteAfterLanding) {
-    flight.flown.setLatLngs([flight.from, flight.to]);   // the whole route in blue
+    flight.flown.setLatLngs(flight.path);   // the whole route in blue
     map.removeLayer(flight.planned);
   } else {
     removeFlightLines(flight);
@@ -166,8 +190,11 @@ function updateMapFlights() {
       const minutes = plane.minutesFlown + (plane.minutesFlown === 0 ? 0 : extraMinutes);
       const progress = flightProgress(plane, minutes);
 
-      position = pointAlongLine(from, to, progress);
-      item.flight.flown.setLatLngs([from, position]);
+      position = pointAlongPath(from, to, progress);
+      item.flight.flown.setLatLngs(flownPart(item.flight.path, progress, position));
+      // The icon turns as it follows the curve
+      item.angle = headingAlongPath(from, to, progress);
+      plane.heading = item.angle;   // saved, so the plane faces this way after landing
     } else {
       if (item.wasFlying) {
         endMapFlight(item);
