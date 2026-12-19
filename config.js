@@ -363,11 +363,11 @@ const PLANE_MODELS = [
   { id: "F100", name: "Fokker F100",        manufacturer: "Fokker", category: "Regional jet",  seats: 107, speedKmh:  845, price: 40000, rangeKm: 3170, minRunwayM: 1520, fuelBurnKgPerHour: 2200, built: 283    },
 
 
-  { id: "D228", name: "Dornier 228",          manufacturer: "Dornier", category: "Turboprop",    seats: 19, speedKmh: 413, price: 40000, rangeKm: 1037, minRunwayM: 790,  fuelBurnKgPerHour: 390, built: 245   },
-  { id: "D229", name: "Dornier 228NG",        manufacturer: "Dornier", category: "Turboprop",    seats: 19, speedKmh: 413, price: 40000, rangeKm: 1740, minRunwayM: 613,  fuelBurnKgPerHour: 360, built: 25    },
-  { id: "D328", name: "Dornier 228NG",        manufacturer: "Dornier", category: "Turboprop",    seats: 30, speedKmh: 620, price: 40000, rangeKm: 1650, minRunwayM: 1090, fuelBurnKgPerHour: 650, built: 35    },
-  { id: "D329", name: "Dornier 228NG",        manufacturer: "Dornier", category: "Turboprop",    seats: 32, speedKmh: 620, price: 40000, rangeKm: 1852, minRunwayM: 1090, fuelBurnKgPerHour: 680, built: 72    },
-  { id: "J328", name: "Dornier 328JET",       manufacturer: "Dornier", category: "Regional jet", seats: 32, speedKmh: 750, price: 40000, rangeKm: 2740, minRunwayM: 1370, fuelBurnKgPerHour: 780, built: 110   },
+  { id: "D228", name: "Dornier 228",            manufacturer: "Dornier", category: "Turboprop",    seats: 19, speedKmh: 413, price: 40000, rangeKm: 1037, minRunwayM: 790,  fuelBurnKgPerHour: 390, built: 245   },
+  { id: "D229", name: "Dornier 228NG",          manufacturer: "Dornier", category: "Turboprop",    seats: 19, speedKmh: 413, price: 40000, rangeKm: 1740, minRunwayM: 613,  fuelBurnKgPerHour: 360, built: 25    },
+  { id: "D328", name: "Dornier 328-100",        manufacturer: "Dornier", category: "Turboprop",    seats: 30, speedKmh: 620, price: 40000, rangeKm: 1650, minRunwayM: 1090, fuelBurnKgPerHour: 650, built: 35    },
+  { id: "D329", name: "Dornier 328-110",        manufacturer: "Dornier", category: "Turboprop",    seats: 32, speedKmh: 620, price: 40000, rangeKm: 1852, minRunwayM: 1090, fuelBurnKgPerHour: 680, built: 72    },
+  { id: "J328", name: "Dornier 328JET",         manufacturer: "Dornier", category: "Regional jet", seats: 32, speedKmh: 750, price: 40000, rangeKm: 2740, minRunwayM: 1370, fuelBurnKgPerHour: 780, built: 110   },
 
 
   { id: "L101", name: "Lockheed Martin L1011-1",          manufacturer: "Lockheed Martin", category: "Widebody", seats: 256, speedKmh: 890, price: 40000, rangeKm: 5315, minRunwayM: 2450, fuelBurnKgPerHour: 6500, built: 161   },
