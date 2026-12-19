@@ -353,10 +353,13 @@ function tick() {
   if (DEV_MODE) {
     advanceGame(realElapsedMs * gameSpeed);
   } else {
-    // In the released game the game clock follows real time and can never run ahead of it.
-    // This stops fast-forwarding by editing gameSpeed, lastRealMs or clockMs.
+    // In the released game the game clock always equals the real date and time.
+    // If it fell behind (the game was closed, the tab slept, or the clock was stuck),
+    // it catches up to now, playing out everything that happened in between.
+    // It can never run ahead of real time, which stops fast-forwarding by editing
+    // gameSpeed, lastRealMs or clockMs.
     if (state.clockMs > now) state.clockMs = now;
-    advanceGame(Math.min(realElapsedMs, now - state.clockMs));
+    advanceGame(now - state.clockMs);
   }
   render();
   saveGame();
