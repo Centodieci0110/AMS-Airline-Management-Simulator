@@ -28,7 +28,7 @@ let gameSpeed = 1;
 
 // ---------- Money ledger (stops players from editing their balance) ----------
 // false = only warn in the console (for testing). true = undo edits to the balance.
-const LEDGER_ENFORCE = false;
+const LEDGER_ENFORCE = true;
 
 // ALL changes to the balance must go through this function
 function changeMoney(amount) {
