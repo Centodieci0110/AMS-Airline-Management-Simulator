@@ -440,10 +440,10 @@ const MARKET = {
   AT72: { status: "outOfProduction", priceUsed: 3200000 }, 
   AT73: { status: "outOfProduction", priceUsed: 4200000 }, 
   AT75: { status: "outOfProduction", priceUsed: 11500000 }, 
-  AT76: { status: "production",      priceNew: 26000000, priceUsed: 19000000 },
+  AT76: { status: "production",      priceNew: 26000000, priceUsed: 22000000 },
 
-  BCS1: { status: "production",      priceNew: 81000000, priceUsed: 38000000 },
-  BCS3: { status: "production",      priceNew: 91500000, priceUsed: 48000000 },
+  BCS1: { status: "production",      priceNew: 81000000, priceUsed: 74000000 },
+  BCS3: { status: "production",      priceNew: 91500000, priceUsed: 86000000 },
 
   A30B: { status: "outOfProduction", priceUsed: 2500000 }, 
   A30C: { status: "outOfProduction", priceUsed: 3000000 }, 
@@ -463,27 +463,27 @@ const MARKET = {
   A321: { status: "outOfProduction", priceUsed: 8500000 }, 
   A323: { status: "outOfProduction", priceUsed: 38500000 }, 
 
-  A19N: { status: "production",      priceNew: 101500000, priceUsed: 66000000 },
-  A20N: { status: "production",      priceNew: 110600000, priceUsed: 77000000 },
-  A21N: { status: "production",      priceNew: 129500000, priceUsed: 103000000 },
+  A19N: { status: "production",      priceNew: 101500000, priceUsed: 86000000 },
+  A20N: { status: "production",      priceNew: 110600000, priceUsed: 107000000 },
+  A21N: { status: "production",      priceNew: 129500000, priceUsed: 123000000 },
   A22N: { status: "production",      priceNew: 134000000, priceUsed: 126000000 },
   A23N: { status: "production",      priceNew: 142000000, priceUsed: 135000000 },
 
   A332: { status: "outOfProduction",                      priceUsed: 66000000 }, 
   A333: { status: "outOfProduction",                      priceUsed: 75000000 }, 
-  A338: { status: "production",      priceNew: 259900000, priceUsed: 170000000 },
-  A339: { status: "production",      priceNew: 296400000, priceUsed: 220000000 },
+  A338: { status: "production",      priceNew: 259900000, priceUsed: 240000000 },
+  A339: { status: "production",      priceNew: 296400000, priceUsed: 280000000 },
 
   A342: { status: "outOfProduction",                      priceUsed: 18000000 }, 
   A343: { status: "outOfProduction",                      priceUsed: 22000000 }, 
   A345: { status: "outOfProduction",                      priceUsed: 42000000 }, 
   A346: { status: "outOfProduction",                      priceUsed: 58000000 }, 
 
-  A359: { status: "production",      priceNew: 317400000, priceUsed: 270000000 },
-  A351: { status: "production",      priceNew: 317400000, priceUsed: 270000000 },
-  A352: { status: "production",      priceNew: 330000000, priceUsed: 300000000 },
-  A35K: { status: "production",      priceNew: 366500000, priceUsed: 330000000 },
-  A353: { status: "production",      priceNew: 380000000, priceUsed: 360000000 },
+  A359: { status: "production",      priceNew: 317400000, priceUsed: 310000000 },
+  A351: { status: "production",      priceNew: 317400000, priceUsed: 310000000 },
+  A352: { status: "production",      priceNew: 330000000, priceUsed: 310000000 },
+  A35K: { status: "production",      priceNew: 366500000, priceUsed: 340000000 },
+  A353: { status: "production",      priceNew: 380000000, priceUsed: 370000000 },
 
   A388: { status: "outOfProduction", priceUsed: 250000000 },
 
@@ -729,12 +729,12 @@ const MAP_STYLE = {
 const PLANE_ICONS = {};
 function assignIcon(file, ids) { ids.forEach(id => { PLANE_ICONS[id] = file; }); }
 
-assignIcon("AT46.png", ["AT42", "AT43", "AT44", "AT45", "AT46", "AT47", "AT72", "AT73", "AT75", "AT76", "BE99", "BE20", "B350", "B35I", "B19C", "B19D", "C408", "C208", "C2GC", "C2EX", "DH6A", "DH6B", "DH6D", "DH6D", "DH7A", "DH7B", "DH8A", "DH8E", "DH8B", "DH8D", "E110", "E111", "E112", "E113", "E120", "E121", "FH27", "SW46", "SW47", "SW43", "F271", "F272", "F273", "FO50", "D228", "D229", "D328", "D329", "SF34", "SF3B", "SF3P", "SF20"]);
+assignIcon("AT46.png", ["AT42", "AT43", "AT44", "AT45", "AT46", "AT47", "AT72", "AT73", "AT75", "AT76", "BE99", "BE20", "B350", "B35I", "B19C", "B19D", "C408", "C208", "C2GC", "C2EX", "DH6A", "DH6B", "DH6D", "DH6D", "DH7A", "DH7B", "DH8A", "DH8B", "DH8C", "DH8D", "DH8E", "E110", "E111", "E112", "E113", "E120", "E121", "FH27", "SW46", "SW47", "SW43", "F271", "F272", "F273", "FO50", "D228", "D229", "D328", "D329", "SF34", "SF3B", "SF3P", "SF20"]);
 assignIcon("A320.png", ["A318", "A319", "A322", "A320", "A321", "A323", "A19N", "A20N", "A21N", "A22N", "A23N"]);
-assignIcon("A333.png", ["E275"]);
-assignIcon("A345.png", ["E290"]);
-assignIcon("E190.png", ["E295"]);
-assignIcon("L101.png", ["DH8C"]);
+assignIcon("A333.png", ["A30B", "A30E", "A30C", "A30D", "A30G", "A306", "A308", "A312", "A313", "A332", "A333", "A338", "A339", "A359", "A351", "A352", "A35K", "A353", "B762", "B76A", "B763", "B76B", "B764", "B788", "B789", "B78X"]);
+assignIcon("A345.png", ["A342", "A343", "A345", "A346", "B701", "B703", "B704", "B705", "B706", "D810", "D820", "D830", "D840", "D850", "D861", "D862", "D863", "D871", "D872", "D873"]);
+assignIcon("E190.png", ["E170", "E171", "E172", "E173", "E175", "E176", "E177", "E178", "E190", "E191", "E192", "E195", "E196", "E197", "E275", "E290", "E295", "B731", "B732", "B733", "B735", "BCS1", "BCS3"]);
+assignIcon("L101.png", ["L101", "L105", "L110", "L115", "L120", "L125", "L150", "D110", "D115", "D130", "D13E", "D140", "D14D", "MD11", "MD1E", "B720", "B721", "B722", "B723"]);
 
 
 
@@ -834,11 +834,11 @@ built(1973, 1985, ["B74A"]);
 built(1979, 1982, ["B74B"]);
 built(1976, 1989, ["B74C"]);
 built(1971, 1991, ["B742"]);
-built(1967, 1969, ["B741"]);
-built(1967, 1969, ["B741"]);
-built(1967, 1969, ["B741"]);
-built(1967, 1969, ["B741"]);
-built(1967, 1969, ["B741"]);
+built(1967, 1969, ["B74D"]);
+built(1967, 1969, ["B743"]);
+built(1967, 1969, ["B744"]);
+built(1967, 1969, ["B74E"]);
+built(1967, 1969, ["B748"]);
 
 built(1982, 2005, ["B752"]);
 built(1999, 2004, ["B753"]);
@@ -1048,6 +1048,7 @@ built(1975, 1978, ["D14D"]);
 
 built(1988, 1998, ["MD11"]);
 built(1995, 1997, ["MD1E"]);
+
 built(1979, 1994, ["MD81"]);
 built(1981, 1997, ["MD82"]);
 built(1984, 1999, ["MD83"]);
