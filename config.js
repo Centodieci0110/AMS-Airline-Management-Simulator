@@ -1,3 +1,8 @@
+// ---------- Developer mode ----------
+// true only when the game runs on your own computer (Live Server), false on the live site.
+// Dev tools (dev.js) and the game speed buttons only work when this is true.
+const DEV_MODE = ["localhost", "127.0.0.1"].includes(location.hostname);
+
 // ---------- Settings: change these to tune the game ----------
 const CONFIG = {
   tickMs: 1000,              // one game tick every 1000 ms (1 second)
