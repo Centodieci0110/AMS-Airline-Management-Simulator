@@ -350,8 +350,14 @@ function tick() {
   const now = Date.now();
   const realElapsedMs = now - state.lastRealMs;
   state.lastRealMs = now;
-  advanceGame(realElapsedMs * gameSpeed);
-
+  if (DEV_MODE) {
+    advanceGame(realElapsedMs * gameSpeed);
+  } else {
+    // In the released game the game clock follows real time and can never run ahead of it.
+    // This stops fast-forwarding by editing gameSpeed, lastRealMs or clockMs.
+    if (state.clockMs > now) state.clockMs = now;
+    advanceGame(Math.min(realElapsedMs, now - state.clockMs));
+  }
   render();
   saveGame();
 }
