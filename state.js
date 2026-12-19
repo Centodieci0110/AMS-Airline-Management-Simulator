@@ -26,6 +26,9 @@ const state = {
 // Only dev.js changes this.
 let gameSpeed = 1;
 
+// true only when the game runs on your own computer (the speed buttons work there)
+const DEV_MODE = ["localhost", "127.0.0.1"].includes(location.hostname);
+
 // ---------- Money ledger (stops players from editing their balance) ----------
 // false = only warn in the console (for testing). true = undo edits to the balance.
 const LEDGER_ENFORCE = false;
