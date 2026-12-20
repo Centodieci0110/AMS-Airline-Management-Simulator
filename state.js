@@ -21,7 +21,7 @@ const state = {
   orders: [],                // aircraft that are bought but not delivered yet
   contracts: [],             // leases and loans (leasing.js)
   nextContractId: 1,
-  settings: { planeSize: 2, theme: "dark" },
+  settings: { planeSize: 2, theme: "dark", showRoutes: true },
 };
 
 // How fast the game runs compared to real time. 1 = real time. 0 = paused.
