@@ -1,0 +1,45 @@
+rules_version = '2';
+// Copy this whole file into Firebase console > Firestore Database > Rules, then press Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The developer's account (the same UID as DEV_UIDS in config.js)
+    function isDev() {
+      return request.auth != null && request.auth.uid in ["jI8mIyINnnQrlJpxlamje6O2h7p2"];
+    }
+
+    // Game saves: each player can only read and write their own save
+    match /saves/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Support messages and error reports: private between the player and the developer
+    match /tickets/{ticketId} {
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isDev());
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(
+             ["uid", "name", "kind", "category", "subject", "message", "info", "status", "reply", "createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ["support", "bug"]
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.category is string && request.resource.data.category.size() <= 40
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 100
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 2000
+        && request.resource.data.info is string && request.resource.data.info.size() <= 500
+        && request.resource.data.status == "open"
+        && request.resource.data.reply == ""
+        && request.resource.data.createdAt == request.time;
+
+      // Only the developer can reply, close or reopen
+      allow update: if isDev();
+
+      // Players can delete their own (when they delete their account), the developer any
+      allow delete: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isDev());
+    }
+  }
+}

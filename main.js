@@ -21,6 +21,7 @@ buildAirlinePage();
 buildRouteLinesSetting();
 buildPages();
 buildRouteInfoPage();
+buildSupportPages();
 buildSidebar();
 showPanel("fleet");   // start with the fleet panel open
 state.planes.forEach(buildPlaneElement);
@@ -36,6 +37,7 @@ document.getElementById("delete-account").addEventListener("click", async () => 
   resetting = true;   // stops auto-save while we delete
   try {
     await cloudDeleteSave();
+    await deleteMyTickets();   // support messages and bug reports go too
     await firebase.auth().currentUser.delete();
     localStorage.removeItem(SAVE_KEY);
     location.replace("login.html");
