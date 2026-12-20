@@ -20,6 +20,7 @@
 
   <!-- Icon bar -->
   <nav id="sidebar">
+    <button class="icon-btn" data-panel="airline" title="Airline"><span class="icon">🏠</span><span class="label">Airline</span></button>
     <button class="icon-btn" data-panel="fleet" title="Fleet"><span class="icon">✈️</span><span class="label">Fleet</span></button>
     <button class="icon-btn" data-panel="routes" title="Routes"><span class="icon"><img src="images/icons/routes.png" alt=""></span><span class="label">Routes</span></button>
     <button class="icon-btn" data-panel="route-info" title="Route info"><span class="icon">📊</span><span class="label">Route info</span></button>
@@ -33,6 +34,16 @@
   </nav>
 
   <aside id="panel" class="hidden">
+    <section id="panel-airline" class="panel-section">
+      <h2 id="airline-title">My airline</h2>
+      <div class="airline-name-row">
+        <label for="airline-name">Airline name</label>
+        <input id="airline-name" maxlength="40" placeholder="Give your airline a name">
+      </div>
+      <p class="hint">This is your airline's profile. Later, other players will be able to look at it too.</p>
+      <div id="airline-overview"></div>
+    </section>
+
     <section id="panel-fleet" class="panel-section">
       <div id="fleet-models">
         <h2>Fleet</h2>
@@ -200,6 +211,7 @@
   <script src="pages.js"></script>
   <script src="route-info.js"></script>
   <script src="route-lines.js"></script>
+  <script src="airline.js"></script>
   <script src="panels.js"></script>
   <script src="dev.js"></script>   <!-- DEV ONLY: remove together with dev.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

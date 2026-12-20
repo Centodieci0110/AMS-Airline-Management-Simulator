@@ -485,3 +485,29 @@ body.dark .demand-none { color: #fbbf24; }
 }
 .shop-group-body { padding-top: 0.5rem; }
 body.dark .shop-group-header { border-color: #3a4048; }
+
+/* ---------- Airline page ---------- */
+.airline-name-row { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.3rem; }
+.airline-name-row label { flex: none; color: #666; }
+.airline-name-row input { flex: 1; min-width: 0; padding: 0.4rem 0.6rem; font-size: 1rem; border: 2px solid #bbb; border-radius: 10px; }
+.al-founded { margin: 0.2rem 0 0.8rem; color: #666; }
+.al-card { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.7rem; margin-bottom: 0.8rem;
+           border: 3px solid #bbb; border-radius: 14px; background: #e6e6e6; text-align: center; }
+.al-card strong { font-size: 1.3rem; }
+.al-kicker { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #666; }
+.al-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.5rem; }
+.al-tile { display: flex; flex-direction: column; align-items: center; padding: 0.6rem 0.3rem;
+           border: 2px solid #bbb; border-radius: 12px; text-align: center; }
+.al-tile strong { font-size: 1.6rem; line-height: 1.1; }
+.al-tile span { font-size: 0.8rem; color: #666; }
+.al-row { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0.1rem; border-bottom: 1px solid #ddd; font-size: 0.9rem; }
+.al-row .hint { text-align: right; }
+.al-badge { display: inline-block; padding: 0.05rem 0.45rem; margin-left: 0.3rem; border-radius: 8px; font-size: 0.75rem; color: white; background: #6b7682; }
+.al-badge.al-hub { background: #2b7de9; }
+@media (max-width: 480px) { .al-tiles { grid-template-columns: repeat(2, 1fr); } }
+
+body.dark .airline-name-row label, body.dark .al-founded, body.dark .al-kicker, body.dark .al-tile span { color: #9aa3ad; }
+body.dark .airline-name-row input { background: #2a2f36; border-color: #5a626c; color: #eee; }
+body.dark .al-card { background: #2a2f36; border-color: #4a515a; }
+body.dark .al-tile { border-color: #4a515a; background: #22272e; }
+body.dark .al-row { border-bottom-color: #3a4048; }

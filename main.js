@@ -17,6 +17,7 @@ buildRouteForm();
 buildDelivery();
 buildHubs();
 buildSettings();
+buildAirlinePage();
 buildRouteLinesSetting();
 buildPages();
 buildRouteInfoPage();

@@ -22,6 +22,8 @@ const state = {
   contracts: [],             // leases and loans (leasing.js)
   nextContractId: 1,
   settings: { planeSize: 2, theme: "dark", showRoutes: true },
+  airline: { name: "", foundedMs: Date.now() },   // the airline's name and when it started (airline.js)
+  stats: { flights: 0, ferryFlights: 0, passengers: 0 },   // counted when each flight lands
 };
 
 // How fast the game runs compared to real time. 1 = real time. 0 = paused.
@@ -102,6 +104,7 @@ function loadGame() {
     state.hubDay = saved.hubDay ?? null;
     if (!state.hubs[state.deliveryAirportId]) state.deliveryAirportId = Object.keys(state.hubs)[0];
     state.settings = Object.assign(state.settings, saved.settings);
+    loadAirlineProfile(saved);
     
     // Routes: rebuild them from the airport codes, keep the saved ticket prices
     state.routes = saved.routes

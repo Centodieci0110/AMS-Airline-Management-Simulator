@@ -339,6 +339,7 @@ function render() {
     renderDelivery();
     renderOrders();
     renderHubs();
+    if (openPanel === "airline") renderAirlinePage();
 
   document.getElementById("log").innerHTML =
     state.log.map(line => `<li>${line}</li>`).join("");
@@ -357,6 +358,7 @@ function showPanel(name) {
   document.querySelectorAll(".icon-btn").forEach(button => {
     button.classList.toggle("active", button.dataset.panel === openPanel);
   });
+  if (openPanel === "airline") renderAirlinePage();
 }
 
 function buildSidebar() {
