@@ -532,3 +532,38 @@ body.dark .ticket-card { border-color: #3a4048; }
 body.dark .ticket-meta { color: #9aa3ad; }
 body.dark .ticket-input, body.dark .ticket-form input, body.dark .ticket-form select { background: #2a2f36; border: 1px solid #5a626c; color: #eee; }
 body.dark .ticket-admin { border-top-color: #5a626c; }
+
+/* ---------- News ---------- */
+.news-card { border: 1px solid #ccc; border-radius: 10px; padding: 0.7rem 0.9rem; margin-bottom: 1rem; }
+.news-title { margin: 0; }
+.news-body { margin: 0.6rem 0; line-height: 1.45; overflow-wrap: anywhere; }
+.news-body img { display: block; max-width: 100%; height: auto; border-radius: 6px; margin: 0.5rem 0; }
+.news-body h2, .news-body h3 { margin: 0.6rem 0 0.3rem; }
+.news-body p { margin: 0.4rem 0; }
+.news-body a { color: #2b7de9; }
+.news-comments { border-top: 1px solid #ddd; margin-top: 0.6rem; padding-top: 0.4rem; }
+.news-comments-head { font-weight: bold; font-size: 0.9rem; margin-bottom: 0.3rem; }
+.news-comment { padding: 0.3rem 0; border-bottom: 1px solid #eee; }
+.news-comment .ticket-text { margin: 0.2rem 0; }
+.news-comment-delete { margin-left: 0.5rem; font-size: 0.75rem; padding: 0.05rem 0.4rem; }
+.news-comment-input { margin-top: 0.5rem; }
+.news-editor { border: 2px dashed #bbb; border-radius: 10px; padding: 0.6rem 0.8rem; margin-bottom: 1rem; }
+.news-editor .dialog-row input, .news-link { display: block; width: 100%; box-sizing: border-box; padding: 0.4rem; font-size: 1rem; margin-top: 0.2rem; }
+.news-toolbar { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.5rem 0 0.3rem; }
+.news-tool { min-width: 2rem; height: 2rem; padding: 0 0.4rem; font-size: 0.95rem; }
+.news-tool.tool-bold { font-weight: bold; }
+.news-tool.tool-italic { font-style: italic; }
+.news-tool.tool-underline { text-decoration: underline; }
+.news-tool.tool-strike { text-decoration: line-through; }
+.news-swatch { min-width: 1.4rem; width: 1.4rem; height: 1.4rem; padding: 0; margin-top: 0.3rem; border: 1px solid #888; border-radius: 50%; }
+.news-color { width: 2.4rem; padding: 0.1rem; }
+.news-editor-body { min-height: 10rem; max-height: 60vh; overflow-y: auto; border: 1px solid #aaa; border-radius: 6px; padding: 0.5rem; background: #fff; cursor: text; }
+.news-editor-body:focus { outline: 2px solid #2b7de9; }
+.icon-btn.has-news .icon { position: relative; }
+.icon-btn.has-news .icon::after { content: ""; position: absolute; top: -2px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #e53935; }
+body.dark .news-card { border-color: #3a4048; }
+body.dark .news-comments { border-top-color: #3a4048; }
+body.dark .news-comment { border-bottom-color: #2c3138; }
+body.dark .news-editor { border-color: #5a626c; }
+body.dark .news-editor-body, body.dark .news-editor input, body.dark .news-link { background: #2a2f36; border: 1px solid #5a626c; color: #eee; }
+body.dark .news-body a { color: #6aa8ff; }

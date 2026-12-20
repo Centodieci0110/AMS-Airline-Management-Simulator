@@ -22,6 +22,7 @@ buildRouteLinesSetting();
 buildPages();
 buildRouteInfoPage();
 buildSupportPages();
+buildNewsPage();
 buildSidebar();
 showPanel("fleet");   // start with the fleet panel open
 state.planes.forEach(buildPlaneElement);
@@ -38,6 +39,7 @@ document.getElementById("delete-account").addEventListener("click", async () => 
   try {
     await cloudDeleteSave();
     await deleteMyTickets();   // support messages and bug reports go too
+    await deleteMyNewsComments();   // and comments on news posts
     await firebase.auth().currentUser.delete();
     localStorage.removeItem(SAVE_KEY);
     location.replace("login.html");
