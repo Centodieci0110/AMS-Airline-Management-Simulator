@@ -71,7 +71,7 @@ input[type="number"] { width: 5rem; }
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  height: 48px;
+  height: 40px;
   padding: 0 0.5rem;
   color: #000000;
   border: 1px solid transparent;
@@ -90,18 +90,21 @@ body.dark .icon-btn { color: #ffffff; }
 body.dark .icon-btn:hover { background: #121212; }
 body.dark .icon-btn.active { background: #1c1c1c; border-color: #2c2c2c; }
 /* The icon: an emoji now, or your own picture (<img>) later */
+/* Label text size, and the icon 1.5 times as tall as the text */
+#sidebar { --label-size: 0.85rem; --icon-size: calc(var(--label-size) * 1.5); }
 .icon-btn .icon {
-  flex: 0 0 32px;
-  height: 32px;
+  flex: 0 0 var(--icon-size);
+  height: var(--icon-size);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: calc(var(--icon-size) * 0.85);
+  line-height: 1;
 }
-.icon-btn .icon img { width: 32px; height: 32px; object-fit: contain; }
+.icon-btn .icon img { width: var(--icon-size); height: var(--icon-size); object-fit: contain; }
 /* Own icons are drawn white. In light mode they are flipped to black so they stand out on the white bar. */
 body:not(.dark) .icon-btn .icon img { filter: invert(1); }
-.icon-btn .label { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn .label { font-size: var(--label-size); overflow: hidden; text-overflow: ellipsis; }
 /* Phones: icons only, so the map keeps its space */
 @media (max-width: 600px) {
   .icon-btn { justify-content: center; padding: 0; }
