@@ -30,6 +30,8 @@
     <button class="icon-btn" data-panel="finance" title="Finance"><span class="icon">💰</span><span class="label">Finance</span></button>
     <button class="icon-btn" data-panel="maintenance" title="Maintenance"><span class="icon">🔧</span><span class="label">Maintenance</span></button>
     <button class="icon-btn" data-panel="log" title="Flight log"><span class="icon">📋</span><span class="label">Flight log</span></button>
+    <button class="icon-btn" data-panel="support" title="Support"><span class="icon">💬</span><span class="label">Support</span></button>
+    <button class="icon-btn" data-panel="bugs" title="Error reporting"><span class="icon">🐞</span><span class="label">Error reporting</span></button>
     <button class="icon-btn" data-panel="settings" title="Settings"><span class="icon">⚙️</span><span class="label">Settings</span></button>
   </nav>
 
@@ -128,6 +130,57 @@
       <ul id="log"></ul>
     </section>
 
+    <section id="panel-support" class="panel-section">
+      <h2>Support</h2>
+      <p class="hint">Need help, or something on your account that needs fixing? Send a message to the developer. Only you and the developer can read it.</p>
+      <form class="ticket-form">
+        <label class="dialog-row">Subject<input class="ticket-subject" maxlength="100" placeholder="What is it about?"></label>
+        <label class="dialog-row">Message<textarea class="ticket-message ticket-input" maxlength="2000" rows="6" placeholder="Tell us what you need help with"></textarea></label>
+        <p class="center"><button type="submit" class="big-btn ticket-send">Send</button></p>
+      </form>
+      <h3>Your messages</h3>
+      <div id="support-mine"></div>
+      <div id="support-admin" class="ticket-admin hidden">
+        <h3>Inbox from all players (only you see this)</h3>
+        <div class="theme-row">
+          <span>Show closed messages</span>
+          <label class="switch"><input class="ticket-show-closed" type="checkbox"><span class="switch-track"></span></label>
+        </div>
+        <p class="center"><button class="back-btn ticket-refresh">Refresh</button></p>
+        <div class="ticket-admin-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-bugs" class="panel-section">
+      <h2>Error reporting</h2>
+      <p class="hint">Found a bug, a glitch or something that doesn't work? Tell the developer here. Only you and the developer can read your reports. Your browser and screen size are added to help find the problem.</p>
+      <form class="ticket-form">
+        <label class="dialog-row">Type
+          <select class="ticket-category">
+            <option>Bug</option>
+            <option>Glitch</option>
+            <option>Display problem</option>
+            <option>Performance</option>
+            <option>Other issue</option>
+          </select>
+        </label>
+        <label class="dialog-row">Subject<input class="ticket-subject" maxlength="100" placeholder="A short title for the problem"></label>
+        <label class="dialog-row">What happened?<textarea class="ticket-message ticket-input" maxlength="2000" rows="6" placeholder="What did you do, what did you expect, and what happened instead?"></textarea></label>
+        <p class="center"><button type="submit" class="big-btn ticket-send">Send report</button></p>
+      </form>
+      <h3>Your reports</h3>
+      <div id="bugs-mine"></div>
+      <div id="bugs-admin" class="ticket-admin hidden">
+        <h3>All reports from players (only you see this)</h3>
+        <div class="theme-row">
+          <span>Show closed reports</span>
+          <label class="switch"><input class="ticket-show-closed" type="checkbox"><span class="switch-track"></span></label>
+        </div>
+        <p class="center"><button class="back-btn ticket-refresh">Refresh</button></p>
+        <div class="ticket-admin-list"></div>
+      </div>
+    </section>
+
     <section id="panel-settings" class="panel-section">
       <h2>Settings</h2>
       <h3>Appearance</h3>
@@ -222,6 +275,7 @@
   <script src="firebase-config.js"></script>
   <script src="auth.js"></script>
   <script src="cloud.js"></script>
+  <script src="support.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

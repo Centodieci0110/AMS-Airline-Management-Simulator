@@ -359,6 +359,7 @@ function showPanel(name) {
     button.classList.toggle("active", button.dataset.panel === openPanel);
   });
   if (openPanel === "airline") renderAirlinePage();
+  if (typeof onSupportPanelOpened === "function") onSupportPanelOpened(openPanel);
 }
 
 function buildSidebar() {

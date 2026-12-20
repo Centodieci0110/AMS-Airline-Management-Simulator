@@ -511,3 +511,24 @@ body.dark .airline-name-row input { background: #2a2f36; border-color: #5a626c; 
 body.dark .al-card { background: #2a2f36; border-color: #4a515a; }
 body.dark .al-tile { border-color: #4a515a; background: #22272e; }
 body.dark .al-row { border-bottom-color: #3a4048; }
+
+/* ---------- Support and Error reporting ---------- */
+.ticket-input, .ticket-form .dialog-row textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.2rem; padding: 0.4rem; font-size: 1rem; font-family: inherit; resize: vertical; }
+.ticket-form .dialog-row input, .ticket-form .dialog-row select { cursor: text; }
+.ticket-form .dialog-row select { cursor: pointer; }
+.ticket-card { border: 1px solid #ccc; border-radius: 10px; padding: 0.6rem 0.8rem; margin-bottom: 0.7rem; }
+.ticket-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.ticket-status { font-size: 0.8rem; padding: 0.1rem 0.5rem; border-radius: 8px; white-space: nowrap; background: #ddd; }
+.status-open { background: #f3d27a; color: #333; }
+.status-answered { background: #7bc77f; color: #111; }
+.status-closed { background: #aaa; color: #111; }
+.ticket-meta { font-size: 0.8rem; color: #666; margin-top: 0.15rem; }
+.ticket-info { word-break: break-all; }
+.ticket-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.4rem 0; }
+.ticket-reply { border-left: 3px solid #2b7de9; padding-left: 0.6rem; margin-top: 0.4rem; }
+.ticket-card .ticket-input { margin-top: 0.5rem; }
+.ticket-admin { border-top: 2px dashed #bbb; margin-top: 1.5rem; padding-top: 0.5rem; }
+body.dark .ticket-card { border-color: #3a4048; }
+body.dark .ticket-meta { color: #9aa3ad; }
+body.dark .ticket-input, body.dark .ticket-form input, body.dark .ticket-form select { background: #2a2f36; border: 1px solid #5a626c; color: #eee; }
+body.dark .ticket-admin { border-top-color: #5a626c; }
