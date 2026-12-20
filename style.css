@@ -417,3 +417,18 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 .pay-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
 .pay-options select, #extend-dialog select { margin-left: 0.3rem; }
 .pay-summary { margin-bottom: 0.6rem; }
+
+/* ---------- Demand checker and the New Route preview ---------- */
+.demand-box { margin: 0.6rem 0; }
+.demand-box p { margin: 0.3rem 0; }
+.demand-total { font-weight: bold; font-size: 1.1rem; }
+.demand-none { color: #b45309; }
+.demand-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0; }
+.demand-table th, .demand-table td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid #ddd; }
+.demand-table td:nth-child(n+2), .demand-table th:nth-child(n+2) { text-align: right; }
+.demand-warning { color: #c0392b; }
+.demand-ok { color: #2e7d32; }
+body.dark .demand-table th, body.dark .demand-table td { border-bottom-color: #3a424b; }
+body.dark .demand-warning { color: #ff8a80; }
+body.dark .demand-ok { color: #81c784; }
+body.dark .demand-none { color: #fbbf24; }

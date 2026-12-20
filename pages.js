@@ -311,10 +311,11 @@ function buildPages() {
   document.getElementById("nr-plane").addEventListener("change", () => {
     const plane = planeById(document.getElementById("nr-plane").value);
     setNewRouteAirport("nr-from", plane ? AIRPORT_BY_ID[plane.locationId] : null);
+    renderNewRouteDemand();
   });
   [["nr-from", "From"], ["nr-to", "To"]].forEach(([id, label]) => {
     document.getElementById(id).addEventListener("click", () => {
-      openPicker(airport => setNewRouteAirport(id, airport), label);
+      openPicker(airport => { setNewRouteAirport(id, airport); renderNewRouteDemand(); }, label);
     });
   });
 
@@ -532,6 +533,7 @@ function openNewRouteDialog() {
   setNewRouteAirport("nr-to", null);
   document.getElementById("nr-message").textContent =
     first ? "" : "You need an aircraft first. Buy one in the Shop.";
+  renderNewRouteDemand();
   document.getElementById("new-route-dialog").classList.remove("hidden");
 }
 
@@ -553,7 +555,7 @@ function createRoute() {
   }
 
   // The route may exist already (in either direction)
-  const existing = state.routes.find(r => r.id === `${fromId}-${toId}` || r.id === `${toId}-${fromId}`);
+  const existing = findRoute(fromId, toId);
   const route = existing || makeRoute(fromId, toId);
   const reason = whyCannotFly(plane, route);
   if (reason) { toastError("Can't fly this route", reason); return; }
