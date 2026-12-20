@@ -18,7 +18,7 @@ buildDelivery();
 buildHubs();
 buildSettings();
 buildPages();
-buildDemandChecker();
+buildRouteInfoPage();
 buildSidebar();
 showPanel("fleet");   // start with the fleet panel open
 state.planes.forEach(buildPlaneElement);

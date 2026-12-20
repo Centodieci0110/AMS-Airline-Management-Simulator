@@ -22,7 +22,7 @@
   <nav id="sidebar">
     <button class="icon-btn" data-panel="fleet" title="Fleet">✈️</button>
     <button class="icon-btn" data-panel="routes" title="Routes">🗺️</button>
-    <button class="icon-btn" data-panel="demand" title="Demand checker">📊</button>
+    <button class="icon-btn" data-panel="route-info" title="Route info">📊</button>
     <button class="icon-btn" data-panel="hubs" title="Hubs">🏢</button>
     <button class="icon-btn" data-panel="shop" title="Shop">🛒</button>
     <button class="icon-btn" data-panel="fuel" title="Fuel">⛽</button>
@@ -54,9 +54,9 @@
       <div id="route-rows"></div>
     </section>
 
-    <section id="panel-demand" class="panel-section">
-      <h2>Demand checker</h2>
-      <p class="hint">Check how many passengers want to fly between two airports, before you open a route. Demand is the same in both directions.</p>
+    <section id="panel-route-info" class="panel-section">
+      <h2>Route info</h2>
+      <p class="hint">Look up any route before you open it: how many passengers want to fly, the airports, and which aircraft can fly it. Demand is the same in both directions.</p>
       <label class="dialog-row">From<input id="dc-from" readonly placeholder="Click to choose"></label>
       <label class="dialog-row">To<input id="dc-to" readonly placeholder="Click to choose"></label>
       <div id="dc-result" class="demand-box"></div>
@@ -194,7 +194,7 @@
   <script src="leasing.js"></script>
   <script src="registrations.js"></script>
   <script src="pages.js"></script>
-  <script src="demand.js"></script>
+  <script src="route-info.js"></script>
   <script src="panels.js"></script>
   <script src="dev.js"></script>   <!-- DEV ONLY: remove together with dev.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
