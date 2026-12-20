@@ -21,6 +21,7 @@
   <!-- Icon bar -->
   <nav id="sidebar">
     <button class="icon-btn" data-panel="airline" title="Airline"><span class="icon">🏠</span><span class="label">Airline</span></button>
+    <button class="icon-btn" data-panel="news" title="News"><span class="icon">📰</span><span class="label">News</span></button>
     <button class="icon-btn" data-panel="fleet" title="Fleet"><span class="icon">✈️</span><span class="label">Fleet</span></button>
     <button class="icon-btn" data-panel="routes" title="Routes"><span class="icon"><img src="images/icons/routes.png" alt=""></span><span class="label">Routes</span></button>
     <button class="icon-btn" data-panel="route-info" title="Route info"><span class="icon">📊</span><span class="label">Route info</span></button>
@@ -44,6 +45,28 @@
       </div>
       <p class="hint">This is your airline's profile. Later, other players will be able to look at it too.</p>
       <div id="airline-overview"></div>
+    </section>
+
+    <section id="panel-news" class="panel-section">
+      <h2>News</h2>
+      <p class="hint">News, updates and fixes from the developer. You can comment on every post.</p>
+      <div id="news-admin" class="hidden">
+        <p class="center"><button id="news-new" class="big-btn">✏️ New post</button></p>
+        <div id="news-editor" class="news-editor hidden">
+          <h3 id="news-editor-heading">New post</h3>
+          <label class="dialog-row">Title<input id="news-editor-title" maxlength="120" placeholder="What is the post about?"></label>
+          <div id="news-toolbar" class="news-toolbar"></div>
+          <input id="news-link" class="news-link" placeholder="https:// address for 🔗 a link or 🌐 a picture from the web">
+          <div id="news-editor-body" class="news-body news-editor-body" contenteditable="true"></div>
+          <p class="hint">Select text, then press a button to format it. Add pictures and GIFs with 🖼️, or paste a screenshot with Ctrl+V. Screenshots are shrunk automatically; GIFs can be up to 700 KB.</p>
+          <div class="card-buttons">
+            <button id="news-publish">Publish</button>
+            <button id="news-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <p class="center"><button id="news-refresh" class="back-btn">Refresh</button></p>
+      <div id="news-list"></div>
     </section>
 
     <section id="panel-fleet" class="panel-section">
@@ -276,6 +299,7 @@
   <script src="auth.js"></script>
   <script src="cloud.js"></script>
   <script src="support.js"></script>
+  <script src="news.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
