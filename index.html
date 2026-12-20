@@ -22,6 +22,7 @@
   <nav id="sidebar">
     <button class="icon-btn" data-panel="fleet" title="Fleet">✈️</button>
     <button class="icon-btn" data-panel="routes" title="Routes">🗺️</button>
+    <button class="icon-btn" data-panel="route-info" title="Route info">📊</button>
     <button class="icon-btn" data-panel="hubs" title="Hubs">🏢</button>
     <button class="icon-btn" data-panel="shop" title="Shop">🛒</button>
     <button class="icon-btn" data-panel="fuel" title="Fuel">⛽</button>
@@ -51,6 +52,14 @@
       <p class="center"><button id="new-route" class="big-btn">New Route</button></p>
       <p id="routes-empty" class="hint">No aircraft are flying routes yet. Press New Route to set one up.</p>
       <div id="route-rows"></div>
+    </section>
+
+    <section id="panel-route-info" class="panel-section">
+      <h2>Route info</h2>
+      <p class="hint">Look up any route before you open it: how many passengers want to fly, the airports, and which aircraft can fly it. Demand is the same in both directions.</p>
+      <label class="dialog-row">From<input id="dc-from" readonly placeholder="Click to choose"></label>
+      <label class="dialog-row">To<input id="dc-to" readonly placeholder="Click to choose"></label>
+      <div id="dc-result" class="demand-box"></div>
     </section>
 
     <section id="panel-hubs" class="panel-section">
@@ -136,6 +145,7 @@
       <label class="dialog-row">Aircraft<select id="nr-plane"></select></label>
       <label class="dialog-row">From<input id="nr-from" readonly placeholder="Click to choose"></label>
       <label class="dialog-row">To<input id="nr-to" readonly placeholder="Click to choose"></label>
+      <div id="nr-demand" class="demand-box"></div>
       <p id="nr-message"></p>
       <button id="nr-create" class="big-btn">Create route</button>
     </div>
@@ -184,6 +194,7 @@
   <script src="leasing.js"></script>
   <script src="registrations.js"></script>
   <script src="pages.js"></script>
+  <script src="route-info.js"></script>
   <script src="panels.js"></script>
   <script src="dev.js"></script>   <!-- DEV ONLY: remove together with dev.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
