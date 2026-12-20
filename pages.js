@@ -60,8 +60,8 @@ function nextCheckText(plane) {
 
 // The daily demand of a route (each way), split over the cabin classes
 function demandByClass(route) {
-  const total = demandPerDay(route);
-  return DEMAND_CLASSES.map(c => Math.round(total * c.share)).join(" - ");
+  const split = demandSplit(route, demandPerDay(route));
+  return DEMAND_CLASSES.map(c => split[c.id]).join(" - ");
 }
 
 // A short line about what the plane is doing, or "" if it is simply ready

@@ -17,6 +17,7 @@ function demandSummary(fromId, toId) {
   const route = existing || makeRoute(fromId, toId);
   const hubFactor = hubDemandFactor(route);
   const now = demandPerDay(route);                // with hubs, at the ticket price
+  const split = demandSplit(route, now);          // whole passengers per class
   return {
     route: route,
     existing: Boolean(existing),
@@ -25,7 +26,7 @@ function demandSummary(fromId, toId) {
     base: route.demand,                           // at the base price, without hubs
     hubFactor: hubFactor,
     now: now,
-    perClass: DEMAND_CLASSES.map(c => ({ name: c.name, pax: now * c.share,
+    perClass: DEMAND_CLASSES.map(c => ({ name: c.name, pax: split[c.id],
                                          price: classTicketPrice(route.ticketPrice, c.id) })),
   };
 }

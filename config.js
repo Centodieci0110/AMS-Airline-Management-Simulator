@@ -42,6 +42,8 @@ const CONFIG = {
   maxDemandPerDay: 3000,    // passengers per day each way between two size-10 airports
   demandSteepness: 2.6,     // higher = smaller airports get much less demand
   demandPoolDays: 2,        // waiting passengers are kept for up to this many days
+  demandVariation: 0.25,    // each route gets up to this much more or less demand than its airport sizes give (0.25 = ±25%)
+  classShareVariation: 0.3, // each route's split over the cabin classes differs by up to this much (0.3 = ±30% of each share)
   resaleFraction: 0.85,      // a plane sells for this share of its purchase price
 
   // ---------- Aircraft market ----------
