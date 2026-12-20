@@ -325,6 +325,8 @@ function land(plane) {
   state.finance.fees += flight.fee;
 
   if (leg.route) {
+    state.stats.flights += 1;
+    state.stats.passengers += flight.passengers || 0;
     const stats = state.finance.byRoute[leg.route.id] ||
                   (state.finance.byRoute[leg.route.id] = { flights: 0, income: 0, costs: 0 });
     stats.flights += 1;
@@ -335,6 +337,7 @@ function land(plane) {
            `${formatMoney(flight.profit)} (income $${flight.income.toLocaleString()}, ` +
            `fuel used $${flight.fuel.toLocaleString()}, fee $${flight.fee.toLocaleString()})`);
   } else {
+    state.stats.ferryFlights += 1;
     addLog(`${plane.name} landed in ${airportLabel(leg.to)} (ferry flight): ${formatMoney(flight.profit)} ` +
            `(fuel used $${flight.fuel.toLocaleString()}, fee $${flight.fee.toLocaleString()})`);
   }
