@@ -196,6 +196,8 @@ function createPlane(model, options) {
   const airportId = AIRPORT_BY_ID[options.airportId] ? options.airportId : state.deliveryAirportId;
   const id = state.nextPlaneId++;
   const registration = issueRegistration(AIRPORT_BY_ID[airportId].country);
+  // The engine changes fuel burn, range and the runway it needs (see engines.js)
+  const specs = engineSpecs(model, options.engineId);
   const plane = {
     id: id,
     name: registration,
@@ -205,9 +207,10 @@ function createPlane(model, options) {
     grounded: false,
     speedKmh: model.speedKmh,
     seats: model.seats,
-    rangeKm: model.rangeKm,          // optional specs (undefined = no limit)
-    minRunwayM: model.minRunwayM,
-    fuelBurnKgPerHour: model.fuelBurnKgPerHour,
+    rangeKm: specs.rangeKm,          // optional specs (undefined = no limit)
+    minRunwayM: specs.minRunwayM,
+    fuelBurnKgPerHour: specs.fuelBurnKgPerHour,
+    engineId: specs.engine.id,
     modelId: model.id,
     price: options.price || model.price,   // what it cost
     maint: newMaintenance(),

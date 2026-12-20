@@ -51,6 +51,7 @@ function buildShop() {
         <span>Range</span><span>${model.rangeKm.toLocaleString()} km</span>
         <span>Min. runway</span><span>${model.minRunwayM.toLocaleString()} m</span>
         <span>ETOPS</span><span>${etopsLabel(model.id)}</span>
+        <span>Engines</span><span>${engineChoiceText(model.id)}</span>
         <span>Fuel burn</span><span>${model.fuelBurnKgPerHour.toLocaleString()} kg/h</span>
       </div>
       <div class="shop-buttons"></div>`;
@@ -448,6 +449,7 @@ function openUsedDeal(model, listing) {
   const deal = { kind: "used", value: listing.price, ageYears: listing.ageYears };
   openDealDialog(`Used ${model.name}`,
     `${listing.ageYears} years old · ${listing.cycles.toLocaleString()} cycles · ` +
+    `${findEngine(model.id, listing.engineId).name} engines · ` +
     `delivery ${formatDeliveryRange(CONFIG.deliveryHours.used)}. It keeps its current seating.`,
     deal,
     choice => {
@@ -494,6 +496,7 @@ function renderUsedListings() {
       <div>
         <strong>$${listing.price.toLocaleString()}</strong>
         <div class="shop-sub">${listing.ageYears} years · ${listing.cycles.toLocaleString()} cycles (${worn}% of life)</div>
+        <div class="shop-sub">Engines: ${findEngine(model.id, listing.engineId).name}</div>
       </div>
       <button>Buy or lease</button>`;
     const button = row.querySelector("button");

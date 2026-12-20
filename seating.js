@@ -379,19 +379,32 @@ function openOrderCabin(modelId) {
   const model = PLANE_MODELS.find(m => m.id === modelId);
   const info = marketInfo(model);
   const range = CONFIG.deliveryHours[info.status === "uncertified" ? "uncertified" : "new"];
-  const deal = { kind: "new", value: info.priceNew, ageYears: 0 };
+  let engineId = engineOptions(model.id)[0].id;
+  const deal = { kind: "new", value: enginePrice(info.priceNew, model.id, engineId), ageYears: 0 };
   let chooser = null;
   openCabinDialog({
     title: `Order a new ${model.name}`,
-    note: "Choose the seating and how to pay. Premium seats take more space than economy seats, so the plane gets fewer seats in total.",
+    note: "Choose the seating, the engines and how to pay. Premium seats take more space than economy seats, so the plane gets fewer seats in total.",
     capacity: model.seats,
     config: defaultSeatConfig(model.seats),
     summary: config => `${totalSeats(config)} seats · delivery ${formatDeliveryRange(range)}`,
-    buildExtra: (container, refresh) => { chooser = buildPaymentChooser(container, deal, refresh); },
-    confirmLabel: () => chooser ? quoteButtonLabel(chooser.quote()) : `Order for $${info.priceNew.toLocaleString()}`,
-    canConfirm: () => chooser ? !quoteProblem(chooser.quote()) : state.money >= info.priceNew,
+    buildExtra: (container, refresh) => {
+      const engineBox = document.createElement("div");
+      const payBox = document.createElement("div");
+      container.appendChild(engineBox);
+      container.appendChild(payBox);
+      const engines = buildEngineChooser(engineBox, model, id => {
+        engineId = id;
+        deal.value = enginePrice(info.priceNew, model.id, engineId);   // the engine changes the price
+        engines.showSpecs(id);
+        chooser.refresh();
+      });
+      chooser = buildPaymentChooser(payBox, deal, refresh);
+    },
+    confirmLabel: () => chooser ? quoteButtonLabel(chooser.quote()) : `Order for $${deal.value.toLocaleString()}`,
+    canConfirm: () => chooser ? !quoteProblem(chooser.quote()) : state.money >= deal.value,
     onConfirm: config => {
-      if (buyAircraft(model.id, "new", null, config, chooser ? chooser.choice() : null) === false) return false;
+      if (buyAircraft(model.id, "new", null, config, chooser ? chooser.choice() : null, engineId) === false) return false;
     },
   });
 }
