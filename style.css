@@ -23,6 +23,9 @@ input[type="number"] { width: 5rem; }
 .route-form input { width: 42%; font-size: 1rem; padding: 0.3rem; }
 #route-message { margin: 0.4rem 0; }
 /* ---------- Layout: full-screen map with an icon bar ---------- */
+/* Width of the left icon bar. Change this one number to make it wider or narrower. */
+:root { --sidebar-w: 180px; }
+@media (max-width: 600px) { :root { --sidebar-w: 64px; } }
 #map {
   position: fixed;
   inset: 0;
@@ -33,7 +36,7 @@ input[type="number"] { width: 5rem; }
 #topbar {
   position: fixed;
   top: 0;
-  left: 64px;
+  left: var(--sidebar-w);
   right: 0;
   height: 48px;
   display: flex;
@@ -51,20 +54,27 @@ input[type="number"] { width: 5rem; }
   top: 0;
   left: 0;
   bottom: 0;
-  width: 64px;
+  width: var(--sidebar-w);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
+  padding-left: 8px;
+  padding-right: 8px;
   gap: 0.5rem;
   padding-top: 0.75rem;
   background: rgba(0, 0, 0, 0.75);
   z-index: 10;
 }
 .icon-btn {
-  width: 48px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   height: 48px;
-  padding: 0;
-  font-size: 1.5rem;
+  padding: 0 0.5rem;
+  color: white;
+  text-align: left;
+  white-space: nowrap;
   border: none;
   border-radius: 10px;
   background: transparent;
@@ -72,14 +82,30 @@ input[type="number"] { width: 5rem; }
 }
 .icon-btn:hover { background: rgba(255, 255, 255, 0.15); }
 .icon-btn.active { background: rgba(255, 255, 255, 0.3); }
+/* The icon: an emoji now, or your own picture (<img>) later */
+.icon-btn .icon {
+  flex: 0 0 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+.icon-btn .icon img { width: 32px; height: 32px; object-fit: contain; }
+.icon-btn .label { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; }
+/* Phones: icons only, so the map keeps its space */
+@media (max-width: 600px) {
+  .icon-btn { justify-content: center; padding: 0; }
+  .icon-btn .label { display: none; }
+}
 
 #panel {
   position: fixed;
   top: 48px;
-  left: 64px;
+  left: var(--sidebar-w);
   bottom: 0;
   width: 380px;
-  max-width: calc(100vw - 64px);
+  max-width: calc(100vw - var(--sidebar-w));
   box-sizing: border-box;
   overflow-y: auto;
   padding: 1rem;
@@ -194,7 +220,7 @@ input[type="number"] { width: 5rem; }
 /* ---------- Pages: a centered, scrollable page ---------- */
 #panel {
   right: 0;
-  width: min(640px, calc(100vw - 64px));
+  width: min(640px, calc(100vw - var(--sidebar-w)));
   max-width: none;
   margin: 0 auto;
   border-left: 3px solid #111;
@@ -252,6 +278,8 @@ input[type="number"] { width: 5rem; }
 .dialog-row { display: block; margin-bottom: 0.6rem; }
 .dialog-row select, .dialog-row input { display: block; width: 100%; box-sizing: border-box; margin-top: 0.2rem; padding: 0.4rem; font-size: 1rem; cursor: pointer; }
 #route-dialog-box { overflow-y: auto; }
+#mr-body .demand-table td { white-space: pre-line; }
+#map-route-dialog .picker-box { overflow-y: auto; }
 .rd-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
 
 /* ---------- Aircraft market ---------- */
@@ -412,3 +440,36 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 
 /* Must stay last: hidden things stay hidden whatever else is set on them */
 .hidden { display: none !important; }
+/* ---------- Payment chooser (buy, loan or lease) ---------- */
+.pay-methods { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.6rem 0; }
+.pay-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
+.pay-options select, #extend-dialog select { margin-left: 0.3rem; }
+.pay-summary { margin-bottom: 0.6rem; }
+
+/* ---------- Demand checker and the New Route preview ---------- */
+.demand-box { margin: 0.6rem 0; }
+.demand-box p { margin: 0.3rem 0; }
+.demand-total { font-weight: bold; font-size: 1.1rem; }
+.demand-none { color: #b45309; }
+.demand-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0; }
+.demand-table th, .demand-table td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid #ddd; }
+.demand-table td:nth-child(n+2), .demand-table th:nth-child(n+2) { text-align: right; }
+.demand-warning { color: #c0392b; }
+.demand-ok { color: #2e7d32; }
+body.dark .demand-table th, body.dark .demand-table td { border-bottom-color: #3a424b; }
+body.dark .demand-warning { color: #ff8a80; }
+body.dark .demand-ok { color: #81c784; }
+body.dark .demand-none { color: #fbbf24; }
+.info-heading { margin: 1rem 0 0.3rem; font-size: 1rem; }
+/* In the New Route dialog the info scrolls, so the Create button stays in view */
+#nr-demand { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+/* Shop: one collapsible section per manufacturer */
+.shop-group { margin-bottom: 0.5rem; }
+.shop-group-header {
+  width: 100%; text-align: left; font-weight: bold;
+  background: rgba(128, 128, 128, 0.15); border: 1px solid #ccc; border-radius: 8px;
+  cursor: pointer; color: inherit;
+}
+.shop-group-body { padding-top: 0.5rem; }
+body.dark .shop-group-header { border-color: #3a4048; }

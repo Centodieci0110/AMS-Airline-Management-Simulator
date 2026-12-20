@@ -20,6 +20,7 @@
 
   <!-- Icon bar -->
   <nav id="sidebar">
+<<<<<<< HEAD
     <button class="icon-btn" data-panel="fleet" title="Fleet">✈️</button>
     <button class="icon-btn" data-panel="Routes" title="Routes">images/icons/AMS Routes icon dark mode.png</button>
     <button class="icon-btn" data-panel="hubs" title="Hubs">🏢</button>
@@ -29,6 +30,18 @@
     <button class="icon-btn" data-panel="maintenance" title="Maintenance">🔧</button>
     <button class="icon-btn" data-panel="log" title="Flight log">📋</button>
     <button class="icon-btn" data-panel="settings" title="Settings">⚙️</button>
+=======
+    <button class="icon-btn" data-panel="fleet" title="Fleet"><span class="icon">✈️</span><span class="label">Fleet</span></button>
+    <button class="icon-btn" data-panel="routes" title="Routes"><span class="icon">🗺️</span><span class="label">Routes</span></button>
+    <button class="icon-btn" data-panel="route-info" title="Route info"><span class="icon">📊</span><span class="label">Route info</span></button>
+    <button class="icon-btn" data-panel="hubs" title="Hubs"><span class="icon">🏢</span><span class="label">Hubs</span></button>
+    <button class="icon-btn" data-panel="shop" title="Shop"><span class="icon">🛒</span><span class="label">Shop</span></button>
+    <button class="icon-btn" data-panel="fuel" title="Fuel"><span class="icon">⛽</span><span class="label">Fuel</span></button>
+    <button class="icon-btn" data-panel="finance" title="Finance"><span class="icon">💰</span><span class="label">Finance</span></button>
+    <button class="icon-btn" data-panel="maintenance" title="Maintenance"><span class="icon">🔧</span><span class="label">Maintenance</span></button>
+    <button class="icon-btn" data-panel="log" title="Flight log"><span class="icon">📋</span><span class="label">Flight log</span></button>
+    <button class="icon-btn" data-panel="settings" title="Settings"><span class="icon">⚙️</span><span class="label">Settings</span></button>
+>>>>>>> 2c08ae56e893aaa904351981bee6f70d88400952
   </nav>
 
   <aside id="panel" class="hidden">
@@ -51,6 +64,14 @@
       <p class="center"><button id="new-route" class="big-btn">New Route</button></p>
       <p id="routes-empty" class="hint">No aircraft are flying routes yet. Press New Route to set one up.</p>
       <div id="route-rows"></div>
+    </section>
+
+    <section id="panel-route-info" class="panel-section">
+      <h2>Route info</h2>
+      <p class="hint">Look up any route before you open it: how many passengers want to fly, the airports, and which aircraft can fly it. Demand is the same in both directions.</p>
+      <label class="dialog-row">From<input id="dc-from" readonly placeholder="Click to choose"></label>
+      <label class="dialog-row">To<input id="dc-to" readonly placeholder="Click to choose"></label>
+      <div id="dc-result" class="demand-box"></div>
     </section>
 
     <section id="panel-hubs" class="panel-section">
@@ -91,6 +112,8 @@
     <section id="panel-finance" class="panel-section">
       <h2>Finance</h2>
       <div class="specs" id="finance-summary"></div>
+      <h3>Leases and loans</h3>
+      <div id="finance-contracts"></div>
       <h3>Profit by route</h3>
       <div id="finance-routes"></div>
     </section>
@@ -116,6 +139,10 @@
       <h3>Map</h3>
       <p>Plane icon size: <strong id="plane-size-label"></strong></p>
       <input id="plane-size" type="range" min="0" max="4" step="1" value="2">
+      <div class="theme-row">
+        <span>Show all routes (click a line for info)</span>
+        <label class="switch"><input id="show-routes" type="checkbox"><span class="switch-track"></span></label>
+      </div>
       <h3>Account</h3>
       <p>Logged in as <strong id="account-name"></strong></p>
       <button id="logout">Log out</button>
@@ -134,6 +161,7 @@
       <label class="dialog-row">Aircraft<select id="nr-plane"></select></label>
       <label class="dialog-row">From<input id="nr-from" readonly placeholder="Click to choose"></label>
       <label class="dialog-row">To<input id="nr-to" readonly placeholder="Click to choose"></label>
+      <div id="nr-demand" class="demand-box"></div>
       <p id="nr-message"></p>
       <button id="nr-create" class="big-btn">Create route</button>
     </div>
@@ -166,6 +194,7 @@
   <script src="airports_oceania.js"></script>
   <script src="config.js"></script>
   <script src="aircraft-sizes.js"></script>
+  <script src="etops.js"></script>
   <script src="toast.js"></script>
   <script src="used-market.js"></script>
   <script src="seating.js"></script>
@@ -178,8 +207,11 @@
   <script src="ui.js"></script>
   <script src="fuel.js"></script>
   <script src="maintenance.js"></script>
+  <script src="leasing.js"></script>
   <script src="registrations.js"></script>
   <script src="pages.js"></script>
+  <script src="route-info.js"></script>
+  <script src="route-lines.js"></script>
   <script src="panels.js"></script>
   <script src="dev.js"></script>   <!-- DEV ONLY: remove together with dev.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

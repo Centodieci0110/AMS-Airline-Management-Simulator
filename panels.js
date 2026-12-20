@@ -30,7 +30,7 @@ function renderFuelPanel() {
 
 function renderFinancePanel() {
   const f = state.finance;
-  const operating = f.income - f.fuel - f.fees - f.checks - f.repairs - f.hubs;
+  const operating = f.income - f.fuel - f.fees - f.checks - f.repairs - f.hubs - f.leaseRent - f.interest - f.leaseFees;
 
   document.getElementById("finance-summary").innerHTML = `
     <span>Money</span><span>${formatBalance(state.money)}</span>
@@ -40,7 +40,12 @@ function renderFinancePanel() {
     <span>Maintenance checks</span><span>-$${f.checks.toLocaleString()}</span>
     <span>Repairs</span><span>-$${f.repairs.toLocaleString()}</span>
     <span>Hub costs</span><span>-$${f.hubs.toLocaleString()}</span>
+    <span>Lease rent</span><span>-$${f.leaseRent.toLocaleString()}</span>
+    <span>Loan interest</span><span>-$${f.interest.toLocaleString()}</span>
+    <span>Lease and loan fees</span><span>-$${f.leaseFees.toLocaleString()}</span>
     <span>Operating profit</span><span class="${operating < 0 ? "row-bad" : "row-good"}">${formatMoney(operating)}</span>`;
+
+  renderContractsPanel();
 
   const rows = Object.entries(f.byRoute)
     .map(([id, stats]) => ({ route: state.routes.find(r => r.id === id), stats }))

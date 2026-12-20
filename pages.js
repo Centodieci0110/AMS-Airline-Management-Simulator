@@ -188,6 +188,10 @@ function buildFleetCard(plane) {
       <button class="ac-schedule">Schedule</button>
       <button class="ac-maint">Maintenance ▸</button>
       <button class="ac-sell">Sell</button>
+      <button class="ac-return hidden">Return</button>
+      <button class="ac-buyout hidden">Buy</button>
+      <button class="ac-extend hidden">Extend lease</button>
+      <button class="ac-payoff hidden">Pay off loan</button>
     </div>`;
 
   const specs = root.querySelector(".ac-specs");
@@ -212,7 +216,9 @@ function buildFleetCard(plane) {
   addField("ratings", "Maintenance / repair rating");
   addField("seats", "Seats");
   addField("engines", "Engines");
+  addField("etops", "ETOPS");
   addField("value", "Value");
+  addField("ownership", "Ownership");
 
   const select = document.createElement("select");
   fields.route.appendChild(select);
@@ -228,6 +234,10 @@ function buildFleetCard(plane) {
     ferry: root.querySelector(".ac-ferry"),
     schedule: root.querySelector(".ac-schedule"),
     sell: root.querySelector(".ac-sell"),
+    returnBtn: root.querySelector(".ac-return"),
+    buyout: root.querySelector(".ac-buyout"),
+    extend: root.querySelector(".ac-extend"),
+    payoff: root.querySelector(".ac-payoff"),
   };
 
   card.ferry.addEventListener("click", () => {
@@ -236,6 +246,10 @@ function buildFleetCard(plane) {
   card.schedule.addEventListener("click", () => openScheduleDialog(plane));
   root.querySelector(".ac-maint").addEventListener("click", () => showPanel("maintenance"));
   card.sell.addEventListener("click", () => sellPlane(plane));
+  card.returnBtn.addEventListener("click", () => returnLeasedPlane(plane));
+  card.buyout.addEventListener("click", () => buyLeasedPlane(plane));
+  card.extend.addEventListener("click", () => openExtendLeaseDialog(plane));
+  card.payoff.addEventListener("click", () => payOffLoan(plane));
 
   document.getElementById("fleet-aircraft-list").appendChild(root);
   return card;
@@ -297,10 +311,11 @@ function buildPages() {
   document.getElementById("nr-plane").addEventListener("change", () => {
     const plane = planeById(document.getElementById("nr-plane").value);
     setNewRouteAirport("nr-from", plane ? AIRPORT_BY_ID[plane.locationId] : null);
+    renderNewRouteDemand();
   });
   [["nr-from", "From"], ["nr-to", "To"]].forEach(([id, label]) => {
     document.getElementById(id).addEventListener("click", () => {
-      openPicker(airport => setNewRouteAirport(id, airport), label);
+      openPicker(airport => { setNewRouteAirport(id, airport); renderNewRouteDemand(); }, label);
     });
   });
 
@@ -407,13 +422,36 @@ function renderFleetCard(plane, card) {
   f.ratings.textContent = `${spec.maintRating}/10 · ${spec.repairRating}/10`;
   f.seats.textContent = seatText(plane);
   f.engines.textContent = "Not chosen";
+  f.etops.textContent = etopsLabel(plane.modelId);
   f.value.textContent = `$${sellValue(plane).toLocaleString()}`;
 
   card.ferry.disabled = !idle || scheduled;
   const scheduleLabel = !plane.schedule ? "Schedule" : (plane.schedule.enabled ? "Schedule: on" : "Schedule: paused");
   if (card.schedule.textContent !== scheduleLabel) card.schedule.textContent = scheduleLabel;
+  // Leases and loans
+  const contract = contractOf(plane);
+  const leased = Boolean(contract && contract.type === "lease");
+  const financed = Boolean(contract && contract.type === "loan");
+  setTextIfChanged(f.ownership, contractText(plane));
+  if (leased) setTextIfChanged(f.value, `$${sellValue(plane).toLocaleString()} (the leasing company's)`);
+
+  card.sell.classList.toggle("hidden", leased);
   card.sell.disabled = plane.status === "flying";
-  card.sell.textContent = `Sell ($${sellValue(plane).toLocaleString()})`;
+  setTextIfChanged(card.sell, financed
+    ? `Sell (${formatMoney(sellProceeds(plane))} after loan)`
+    : `Sell ($${sellValue(plane).toLocaleString()})`);
+
+  card.returnBtn.classList.toggle("hidden", !leased);
+  card.buyout.classList.toggle("hidden", !leased);
+  card.extend.classList.toggle("hidden", !leased);
+  card.payoff.classList.toggle("hidden", !financed);
+  if (leased) {
+    const net = leaseReturnNet(plane, contract, true);
+    setTextIfChanged(card.returnBtn, net > 0 ? `Return early (pay ${money(net)})` : `Return early (get ${money(-net)} back)`);
+    card.returnBtn.disabled = plane.status === "flying";
+    setTextIfChanged(card.buyout, `Buy it (${money(leaseBuyoutPrice(plane, contract) - contract.deposit)})`);
+  }
+  if (financed) setTextIfChanged(card.payoff, `Pay off loan (${money(loanPayoffAmount(contract))})`);
 }
 
 // ---------- The Routes page ----------
@@ -495,6 +533,7 @@ function openNewRouteDialog() {
   setNewRouteAirport("nr-to", null);
   document.getElementById("nr-message").textContent =
     first ? "" : "You need an aircraft first. Buy one in the Shop.";
+  renderNewRouteDemand();
   document.getElementById("new-route-dialog").classList.remove("hidden");
 }
 
@@ -516,7 +555,7 @@ function createRoute() {
   }
 
   // The route may exist already (in either direction)
-  const existing = state.routes.find(r => r.id === `${fromId}-${toId}` || r.id === `${toId}-${fromId}`);
+  const existing = findRoute(fromId, toId);
   const route = existing || makeRoute(fromId, toId);
   const reason = whyCannotFly(plane, route);
   if (reason) { toastError("Can't fly this route", reason); return; }
@@ -545,6 +584,7 @@ function openRouteDialog(plane) {
     <div class="picker-head"><strong class="rd-title"></strong><button class="rd-x">✕</button></div>
     <p class="rd-places"></p>
     <p class="rd-facts"></p>
+    <p class="rd-etops"></p>
     <p>Ticket price: $<input class="rd-price" type="number" min="1"></p>
     <p class="rd-live"></p>
     <p class="rd-planes"></p>
@@ -558,6 +598,7 @@ function openRouteDialog(plane) {
   box.querySelector(".rd-facts").textContent =
     `${route.distanceKm} km · base demand ${formatDemand(route.demand)} passengers per day each way · ` +
     `base ticket price $${route.basePrice}`;
+  box.querySelector(".rd-etops").textContent = etopsRouteText(plane, route);
 
   const price = box.querySelector(".rd-price");
   price.value = route.ticketPrice;

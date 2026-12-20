@@ -21,6 +21,7 @@ const flightProfileCache = {};
 
 // The profile of a flight of "km" kilometres between two airports
 function flightProfile(plane, fromAirport, toAirport, km) {
+  km = flownKm(plane, fromAirport, toAirport, km);   // a longer ETOPS detour, if the plane needs one (etops.js)
   const key = `${plane.id}|${plane.speedKmh}|${fromAirport.id}|${toAirport.id}|${km}`;
   if (flightProfileCache[key]) return flightProfileCache[key];
   if (Object.keys(flightProfileCache).length > 3000) {

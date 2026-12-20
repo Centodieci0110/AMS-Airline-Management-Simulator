@@ -5,8 +5,35 @@ const shopButtons = {}; // model id -> its Buy button
 
 const shopItems = {};   // model id -> its card
 
+// The shop is split into one collapsible section per manufacturer.
+// They start closed. While searching, sections with a match open by themselves.
+const shopGroups = {};          // manufacturer -> { box, header, body }
+let shopOpen = {};              // manufacturer -> true while the player has it open
+let shopSearchClosed = {};      // while searching: sections the player closed again
+
 function buildShop() {
   const shop = document.getElementById("shop");
+
+  // One section per manufacturer, A to Z
+  [...new Set(PLANE_MODELS.map(m => m.manufacturer))]
+    .sort((a, b) => a.localeCompare(b))
+    .forEach(manufacturer => {
+      const box = document.createElement("div");
+      box.className = "shop-group";
+      const header = document.createElement("button");
+      header.className = "shop-group-header";
+      header.addEventListener("click", () => {
+        if (shopSearchText()) shopSearchClosed[manufacturer] = isShopGroupOpen(manufacturer);
+        else shopOpen[manufacturer] = !shopOpen[manufacturer];
+        updateShop(false);
+      });
+      const body = document.createElement("div");
+      body.className = "shop-group-body";
+      box.appendChild(header);
+      box.appendChild(body);
+      shop.appendChild(box);
+      shopGroups[manufacturer] = { box: box, header: header, body: body };
+    });
 
   PLANE_MODELS.forEach(model => {
     const item = document.createElement("div");
@@ -23,6 +50,7 @@ function buildShop() {
         <span>Cruise speed</span><span>${model.speedKmh} km/h</span>
         <span>Range</span><span>${model.rangeKm.toLocaleString()} km</span>
         <span>Min. runway</span><span>${model.minRunwayM.toLocaleString()} m</span>
+        <span>ETOPS</span><span>${etopsLabel(model.id)}</span>
         <span>Fuel burn</span><span>${model.fuelBurnKgPerHour.toLocaleString()} kg/h</span>
       </div>
       <div class="shop-buttons"></div>`;
@@ -44,7 +72,7 @@ function buildShop() {
       shopButtons[model.id].new = newButton;
     }
     shopItems[model.id] = item;
-    shop.appendChild(item);
+    shopGroups[model.manufacturer].body.appendChild(item);
   });
 
   // Fill the category dropdown from the data
@@ -60,13 +88,26 @@ function buildShop() {
   ["shop-search", "shop-min-range", "shop-affordable", "shop-category"].forEach(id => {
     document.getElementById(id).addEventListener("input", () => updateShop(false));
   });
+  // A new search shows every section with a match open again
+  document.getElementById("shop-search").addEventListener("input", () => {
+    shopSearchClosed = {};
+    updateShop(false);
+  });
   document.getElementById("shop-sort").addEventListener("change", () => updateShop(true));
 
   updateShop(true);
 }
 
+function shopSearchText() {
+  return document.getElementById("shop-search").value.trim().toLowerCase();
+}
+
+function isShopGroupOpen(manufacturer) {
+  return shopSearchText() ? !shopSearchClosed[manufacturer] : Boolean(shopOpen[manufacturer]);
+}
+
 function modelMatches(model) {
-  const text = document.getElementById("shop-search").value.trim().toLowerCase();
+  const text = shopSearchText();
   const category = document.getElementById("shop-category").value;
   const minRange = Number(document.getElementById("shop-min-range").value) || 0;
   const affordableOnly = document.getElementById("shop-affordable").checked;
@@ -75,7 +116,7 @@ function modelMatches(model) {
   if (text && !haystack.includes(text)) return false;
   if (category !== "all" && model.category !== category) return false;
   if (model.rangeKm < minRange) return false;
-  if (affordableOnly && state.money < cheapestPrice(model)) return false;
+  if (affordableOnly && state.money < cheapestPrice(model, true)) return false;
   return true;
 }
 
@@ -89,18 +130,35 @@ function updateShop(reorder) {
   };
 
   if (reorder) {
-    const shop = document.getElementById("shop");
     const sortBy = document.getElementById("shop-sort").value;
     [...PLANE_MODELS].sort(sorters[sortBy]).forEach(model => {
-      shop.appendChild(shopItems[model.id]);
+      shopGroups[model.manufacturer].body.appendChild(shopItems[model.id]);
     });
   }
 
   let shown = 0;
+  const shownPer = {};   // manufacturer -> how many of its models pass the filters
+  const totalPer = {};
   PLANE_MODELS.forEach(model => {
     const visible = modelMatches(model);
     shopItems[model.id].classList.toggle("hidden", !visible);
-    if (visible) shown++;
+    totalPer[model.manufacturer] = (totalPer[model.manufacturer] || 0) + 1;
+    if (visible) {
+      shown++;
+      shownPer[model.manufacturer] = (shownPer[model.manufacturer] || 0) + 1;
+    }
+  });
+
+  // Section headers: hide empty ones, show the count and an open/closed arrow
+  const filtered = shown < PLANE_MODELS.length;
+  Object.keys(shopGroups).forEach(manufacturer => {
+    const group = shopGroups[manufacturer];
+    const count = shownPer[manufacturer] || 0;
+    const open = isShopGroupOpen(manufacturer);
+    group.box.classList.toggle("hidden", count === 0);
+    group.body.classList.toggle("hidden", !open);
+    group.header.textContent = `${open ? "▾" : "▸"} ${manufacturer} (${
+      filtered ? `${count} of ${totalPer[manufacturer]}` : count})`;
   });
   document.getElementById("shop-count").textContent =
     `${shown} of ${PLANE_MODELS.length} aircraft`;
@@ -270,6 +328,7 @@ function render() {
   state.planes.forEach(renderPlane);
 
   renderPages();
+  updateRouteLines();
 
   updateShopButtons();
   renderUsedListings();
@@ -324,7 +383,7 @@ function updateShopButtons() {
 
     if (buttons.used) {
       const listings = usedListingsFor(model.id);
-      setShopButton(buttons.used, "Buy Used",
+      setShopButton(buttons.used, "Buy or lease used",
         listings.length > 0
           ? `${listings.length} for sale · from $${listings[0].price.toLocaleString()}`
           : "None for sale right now",
@@ -332,9 +391,10 @@ function updateShopButtons() {
     }
     if (buttons.new) {
       const range = CONFIG.deliveryHours[info.status === "uncertified" ? "uncertified" : "new"];
-      setShopButton(buttons.new, "Buy New",
+      const newDeal = { kind: "new", value: info.priceNew, ageYears: 0 };
+      setShopButton(buttons.new, "Buy or lease new",
         `$${info.priceNew.toLocaleString()} · delivery ${formatDeliveryRange(range)}`,
-        state.money < info.priceNew);
+        state.money < cheapestUpfront(newDeal));
     }
   });
 }
@@ -379,6 +439,18 @@ function openUsedListings(modelId) {
   renderUsedListings();
 }
 
+// "Buy or lease" on a used listing: choose how to pay
+function openUsedDeal(model, listing) {
+  const deal = { kind: "used", value: listing.price, ageYears: listing.ageYears };
+  openDealDialog(`Used ${model.name}`,
+    `${listing.ageYears} years old · ${listing.cycles.toLocaleString()} cycles · ` +
+    `delivery ${formatDeliveryRange(CONFIG.deliveryHours.used)}. It keeps its current seating.`,
+    deal,
+    choice => {
+      if (buyAircraft(model.id, "used", listing.id, null, choice) === false) return false;
+    });
+}
+
 function closeUsedListings() {
   usedListingsModelId = null;
   const box = document.getElementById("used-listings");
@@ -399,7 +471,8 @@ function renderUsedListings() {
     `Delivery ${formatDeliveryRange(CONFIG.deliveryHours.used)} after purchase`;
 
   // Rebuild the rows only when something changed, so clicks are not lost
-  const signature = listings.map(l => `${l.id}:${state.money >= l.price}`).join(",");
+  const canGet = l => state.money >= cheapestUpfront({ kind: "used", value: l.price, ageYears: l.ageYears });
+  const signature = listings.map(l => `${l.id}:${canGet(l)}`).join(",");
   if (list.dataset.signature === signature) return;
   list.dataset.signature = signature;
 
@@ -418,10 +491,10 @@ function renderUsedListings() {
         <strong>$${listing.price.toLocaleString()}</strong>
         <div class="shop-sub">${listing.ageYears} years · ${listing.cycles.toLocaleString()} cycles (${worn}% of life)</div>
       </div>
-      <button>Buy</button>`;
+      <button>Buy or lease</button>`;
     const button = row.querySelector("button");
-    button.disabled = state.money < listing.price;
-    button.addEventListener("click", () => buyAircraft(model.id, "used", listing.id));
+    button.disabled = !canGet(listing);
+    button.addEventListener("click", () => openUsedDeal(model, listing));
     list.appendChild(row);
   });
 }
