@@ -107,15 +107,64 @@ function baseDemandPerDay(sizeA, sizeB) {
   return CONFIG.maxDemandPerDay * Math.pow((a * b) / 100, CONFIG.demandSteepness);
 }
 
+// A list of numbers between 0 and 1 that is always the same for the same two airports,
+// whichever way round they are. Used to make every route a little different.
+function routeRandoms(idA, idB, count) {
+  const key = [idA, idB].sort().join("-");
+  let h = 2166136261;                                  // FNV-1a hash of the airport pair
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const out = [];
+  for (let i = 0; i < count; i++) {                    // mulberry32 random numbers from that hash
+    h = (h + 0x6D2B79F5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    out.push(((t ^ (t >>> 14)) >>> 0) / 4294967296);
+  }
+  return out;
+}
+
+// How this route's demand and class split differ from a plain route between airports of the same sizes
+function routeCharacter(idA, idB) {
+  const r = routeRandoms(idA, idB, 1 + DEMAND_CLASSES.length);
+  const factor = 1 + (r[0] * 2 - 1) * CONFIG.demandVariation;
+  const raw = DEMAND_CLASSES.map((c, i) => c.share * (1 + (r[i + 1] * 2 - 1) * CONFIG.classShareVariation));
+  const sum = raw.reduce((x, y) => x + y, 0);
+  const shares = {};
+  DEMAND_CLASSES.forEach((c, i) => { shares[c.id] = raw[i] / sum; });
+  return { factor, shares };
+}
+
+// The share of a route's passengers in one cabin class
+function classShare(route, id) {
+  return (route.classShares && route.classShares[id]) ?? classDef(id).share;
+}
+
 // Passengers per day each way at the current ticket price
 function demandPerDay(route) {
   return route.demand * hubDemandFactor(route) * Math.pow(route.basePrice / route.ticketPrice, 1.5);
 }
 
+// Splits a daily demand into whole passengers per class that add up to the rounded total
+function demandSplit(route, total) {
+  const exact = DEMAND_CLASSES.map(c => total * classShare(route, c.id));
+  const whole = exact.map(Math.floor);
+  let left = Math.round(total) - whole.reduce((x, y) => x + y, 0);
+  exact.map((x, i) => [x - whole[i], i])
+    .sort((p, q) => q[0] - p[0])
+    .forEach(([, i]) => { if (left > 0) { whole[i]++; left--; } });
+  const split = {};
+  DEMAND_CLASSES.forEach((c, i) => { split[c.id] = whole[i]; });
+  return split;
+}
+
 // The passengers waiting at the start of a route, per class
-function startWaiting(totalPerDay) {
+function startWaiting(route) {
   const waiting = {};
-  DEMAND_CLASSES.forEach(c => { waiting[c.id] = totalPerDay * c.share; });
+  const total = demandPerDay(route);
+  DEMAND_CLASSES.forEach(c => { waiting[c.id] = total * classShare(route, c.id); });
   return waiting;
 }
 
@@ -123,7 +172,7 @@ function startWaiting(totalPerDay) {
 function accrueDemand(route, minutes) {
   const perDay = demandPerDay(route);
   DEMAND_CLASSES.forEach(c => {
-    const rate = perDay * c.share;
+    const rate = perDay * classShare(route, c.id);
     const cap = rate * CONFIG.demandPoolDays;
     ["a", "b"].forEach(side => {
       route.waiting[side][c.id] = Math.min(cap, route.waiting[side][c.id] + (rate / 1440) * minutes);
@@ -131,10 +180,8 @@ function accrueDemand(route, minutes) {
   });
 }
 
-// "<1", "7.5" or "1,735"
+// Whole passengers: "0", "8" or "1,735"
 function formatDemand(perDay) {
-  if (perDay < 1) return "<1";
-  if (perDay < 10) return perDay.toFixed(1);
   return Math.round(perDay).toLocaleString();
 }
 
@@ -400,19 +447,21 @@ function makeRoute(idA, idB) {
   const B = AIRPORT_BY_ID[idB];
   const distanceKm = Math.round(haversineKm(A, B));
   const basePrice = Math.round(40 + 0.1 * distanceKm);
-  const demand = baseDemandPerDay(A.size, B.size);
-  return {
+  const character = routeCharacter(A.id, B.id);
+  const route = {
     id: `${A.id}-${B.id}`,
     aId: A.id,
     bId: B.id,
     a: airportLabel(A),
     b: airportLabel(B),
     distanceKm: distanceKm,
-    demand: demand,                      // passengers per day each way at the base price
+    demand: baseDemandPerDay(A.size, B.size) * character.factor,   // passengers per day each way at the base price
+    classShares: character.shares,       // this route's split over the cabin classes
     basePrice: basePrice,
     ticketPrice: basePrice,
-    waiting: { a: startWaiting(demand), b: startWaiting(demand) },
   };
+  route.waiting = { a: startWaiting(route), b: startWaiting(route) };
+  return route;
 }
 
 // Returns "" if the plane can fly this route, otherwise the reason it can't
