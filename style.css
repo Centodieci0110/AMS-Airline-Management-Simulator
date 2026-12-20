@@ -435,3 +435,13 @@ body.dark .demand-none { color: #fbbf24; }
 .info-heading { margin: 1rem 0 0.3rem; font-size: 1rem; }
 /* In the New Route dialog the info scrolls, so the Create button stays in view */
 #nr-demand { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+/* Shop: one collapsible section per manufacturer */
+.shop-group { margin-bottom: 0.5rem; }
+.shop-group-header {
+  width: 100%; text-align: left; font-weight: bold;
+  background: rgba(128, 128, 128, 0.15); border: 1px solid #ccc; border-radius: 8px;
+  cursor: pointer; color: inherit;
+}
+.shop-group-body { padding-top: 0.5rem; }
+body.dark .shop-group-header { border-color: #3a4048; }

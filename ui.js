@@ -5,8 +5,35 @@ const shopButtons = {}; // model id -> its Buy button
 
 const shopItems = {};   // model id -> its card
 
+// The shop is split into one collapsible section per manufacturer.
+// They start closed. While searching, sections with a match open by themselves.
+const shopGroups = {};          // manufacturer -> { box, header, body }
+let shopOpen = {};              // manufacturer -> true while the player has it open
+let shopSearchClosed = {};      // while searching: sections the player closed again
+
 function buildShop() {
   const shop = document.getElementById("shop");
+
+  // One section per manufacturer, A to Z
+  [...new Set(PLANE_MODELS.map(m => m.manufacturer))]
+    .sort((a, b) => a.localeCompare(b))
+    .forEach(manufacturer => {
+      const box = document.createElement("div");
+      box.className = "shop-group";
+      const header = document.createElement("button");
+      header.className = "shop-group-header";
+      header.addEventListener("click", () => {
+        if (shopSearchText()) shopSearchClosed[manufacturer] = isShopGroupOpen(manufacturer);
+        else shopOpen[manufacturer] = !shopOpen[manufacturer];
+        updateShop(false);
+      });
+      const body = document.createElement("div");
+      body.className = "shop-group-body";
+      box.appendChild(header);
+      box.appendChild(body);
+      shop.appendChild(box);
+      shopGroups[manufacturer] = { box: box, header: header, body: body };
+    });
 
   PLANE_MODELS.forEach(model => {
     const item = document.createElement("div");
@@ -45,7 +72,7 @@ function buildShop() {
       shopButtons[model.id].new = newButton;
     }
     shopItems[model.id] = item;
-    shop.appendChild(item);
+    shopGroups[model.manufacturer].body.appendChild(item);
   });
 
   // Fill the category dropdown from the data
@@ -61,13 +88,26 @@ function buildShop() {
   ["shop-search", "shop-min-range", "shop-affordable", "shop-category"].forEach(id => {
     document.getElementById(id).addEventListener("input", () => updateShop(false));
   });
+  // A new search shows every section with a match open again
+  document.getElementById("shop-search").addEventListener("input", () => {
+    shopSearchClosed = {};
+    updateShop(false);
+  });
   document.getElementById("shop-sort").addEventListener("change", () => updateShop(true));
 
   updateShop(true);
 }
 
+function shopSearchText() {
+  return document.getElementById("shop-search").value.trim().toLowerCase();
+}
+
+function isShopGroupOpen(manufacturer) {
+  return shopSearchText() ? !shopSearchClosed[manufacturer] : Boolean(shopOpen[manufacturer]);
+}
+
 function modelMatches(model) {
-  const text = document.getElementById("shop-search").value.trim().toLowerCase();
+  const text = shopSearchText();
   const category = document.getElementById("shop-category").value;
   const minRange = Number(document.getElementById("shop-min-range").value) || 0;
   const affordableOnly = document.getElementById("shop-affordable").checked;
@@ -90,18 +130,35 @@ function updateShop(reorder) {
   };
 
   if (reorder) {
-    const shop = document.getElementById("shop");
     const sortBy = document.getElementById("shop-sort").value;
     [...PLANE_MODELS].sort(sorters[sortBy]).forEach(model => {
-      shop.appendChild(shopItems[model.id]);
+      shopGroups[model.manufacturer].body.appendChild(shopItems[model.id]);
     });
   }
 
   let shown = 0;
+  const shownPer = {};   // manufacturer -> how many of its models pass the filters
+  const totalPer = {};
   PLANE_MODELS.forEach(model => {
     const visible = modelMatches(model);
     shopItems[model.id].classList.toggle("hidden", !visible);
-    if (visible) shown++;
+    totalPer[model.manufacturer] = (totalPer[model.manufacturer] || 0) + 1;
+    if (visible) {
+      shown++;
+      shownPer[model.manufacturer] = (shownPer[model.manufacturer] || 0) + 1;
+    }
+  });
+
+  // Section headers: hide empty ones, show the count and an open/closed arrow
+  const filtered = shown < PLANE_MODELS.length;
+  Object.keys(shopGroups).forEach(manufacturer => {
+    const group = shopGroups[manufacturer];
+    const count = shownPer[manufacturer] || 0;
+    const open = isShopGroupOpen(manufacturer);
+    group.box.classList.toggle("hidden", count === 0);
+    group.body.classList.toggle("hidden", !open);
+    group.header.textContent = `${open ? "▾" : "▸"} ${manufacturer} (${
+      filtered ? `${count} of ${totalPer[manufacturer]}` : count})`;
   });
   document.getElementById("shop-count").textContent =
     `${shown} of ${PLANE_MODELS.length} aircraft`;
