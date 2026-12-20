@@ -17,6 +17,7 @@ buildRouteForm();
 buildDelivery();
 buildHubs();
 buildSettings();
+buildRouteLinesSetting();
 buildPages();
 buildRouteInfoPage();
 buildSidebar();

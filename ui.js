@@ -328,6 +328,7 @@ function render() {
   state.planes.forEach(renderPlane);
 
   renderPages();
+  updateRouteLines();
 
   updateShopButtons();
   renderUsedListings();

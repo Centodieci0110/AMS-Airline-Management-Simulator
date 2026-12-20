@@ -769,6 +769,12 @@ const MAP_STYLE = {
   // The part of the route already flown: thin light blue line
   flownLine: { color: "#17237d", weight: 3, opacity: 1 },
 
+  // All your routes (Settings > Map > Show all routes): thinner, fainter gray dashed lines.
+  // Clicking one shows info about the route.
+  routeLine: { color: "#868686", weight: 1.5, opacity: 0.7, dashArray: "4 6" },
+  routeLineHover: { color: "#b0b0b0", weight: 3, opacity: 1, dashArray: "4 6" },   // under the mouse
+  routeLineClickPx: 14,          // how wide (pixels) the clickable area around a route line is
+
   // The part of a ferry flight (no passengers) already flown: orange
   ferryFlownLine: { color: "#e8a33d", weight: 2, opacity: 1 },
 };

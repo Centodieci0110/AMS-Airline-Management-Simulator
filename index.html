@@ -127,6 +127,10 @@
       <h3>Map</h3>
       <p>Plane icon size: <strong id="plane-size-label"></strong></p>
       <input id="plane-size" type="range" min="0" max="4" step="1" value="2">
+      <div class="theme-row">
+        <span>Show all routes (click a line for info)</span>
+        <label class="switch"><input id="show-routes" type="checkbox"><span class="switch-track"></span></label>
+      </div>
       <h3>Account</h3>
       <p>Logged in as <strong id="account-name"></strong></p>
       <button id="logout">Log out</button>
@@ -195,6 +199,7 @@
   <script src="registrations.js"></script>
   <script src="pages.js"></script>
   <script src="route-info.js"></script>
+  <script src="route-lines.js"></script>
   <script src="panels.js"></script>
   <script src="dev.js"></script>   <!-- DEV ONLY: remove together with dev.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

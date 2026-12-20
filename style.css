@@ -252,6 +252,8 @@ input[type="number"] { width: 5rem; }
 .dialog-row { display: block; margin-bottom: 0.6rem; }
 .dialog-row select, .dialog-row input { display: block; width: 100%; box-sizing: border-box; margin-top: 0.2rem; padding: 0.4rem; font-size: 1rem; cursor: pointer; }
 #route-dialog-box { overflow-y: auto; }
+#mr-body .demand-table td { white-space: pre-line; }
+#map-route-dialog .picker-box { overflow-y: auto; }
 .rd-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
 
 /* ---------- Aircraft market ---------- */
