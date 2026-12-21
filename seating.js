@@ -65,12 +65,43 @@ function classTicketPrice(economyPrice, id) {
   return Math.round(economyPrice * classDef(id).priceFactor);
 }
 
-function paxIncome(pax, economyPrice) {
-  return CLASS_IDS.reduce((sum, id) => sum + (pax[id] || 0) * classTicketPrice(economyPrice, id), 0);
+// The normal price in a class: the route's normal (economy) price times the class's price factor
+function normalClassPrice(route, id) {
+  return classTicketPrice(route.basePrice, id);
+}
+
+// The price you charge in a class. Each class has its own price (route.prices).
+// Routes without one (old saves) use the economy price times the class's price factor.
+function routePrice(route, id) {
+  const own = route.prices && route.prices[id];
+  return own >= 1 ? own : classTicketPrice(route.ticketPrice || route.basePrice, id);
+}
+
+// { economy: 120, premium: 192, business: 360, first: 600 }
+function routePrices(route) {
+  const prices = {};
+  CLASS_IDS.forEach(id => { prices[id] = routePrice(route, id); });
+  return prices;
+}
+
+// Sets the price of one class. route.ticketPrice always equals the economy price.
+function setRoutePrice(route, id, price) {
+  if (!route.prices) route.prices = routePrices(route);
+  route.prices[id] = Math.max(1, Math.round(price));
+  route.ticketPrice = route.prices.economy;
+}
+
+// What passengers pay. pax = seats taken per class. prices = { economy: 120, ... },
+// or one number (an economy price, as flights from older saves have)
+function paxIncome(pax, prices) {
+  return CLASS_IDS.reduce((sum, id) => {
+    const price = typeof prices === "number" ? classTicketPrice(prices, id) : (prices[id] || 0);
+    return sum + (pax[id] || 0) * price;
+  }, 0);
 }
 
 function classPriceText(route) {
-  return DEMAND_CLASSES.map(c => `$${classTicketPrice(route.ticketPrice, c.id)}`).join(" - ");
+  return DEMAND_CLASSES.map(c => `$${routePrice(route, c.id).toLocaleString()}`).join(" - ");
 }
 
 function waitingByClass(waiting) {

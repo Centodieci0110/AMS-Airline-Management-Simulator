@@ -486,6 +486,12 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 
 .sch-cell.depart { background: #3a7d44; }
 .sch-cell.bad { outline: 2px solid #ff6b6b; }
+.sch-cell.demand { background: rgba(128, 128, 128, 0.25); color: inherit; gap: 0.1rem; }
+.sch-cell.demand rect { fill: #64748b; }
+.sch-cell.demand line { stroke: #f8fafc; stroke-width: 1.5; }
+body:not(.dark) .sch-cell.demand line { stroke: #111827; }
+.sch-cell.demand.busy small { color: #38bdf8; font-weight: bold; }
+.sch-cell.demand.quiet small { color: #f59e0b; }
 .sch-cell input[type="time"] { width: 6.5rem; padding: 0.15rem; font-size: 0.95rem; }
 
 /* Fleet cards: the route dropdown must not make the card wider than the page */
@@ -511,6 +517,7 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 .demand-table th, .demand-table td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid #ddd; }
 .demand-table td:nth-child(n+2), .demand-table th:nth-child(n+2) { text-align: right; }
 .demand-warning { color: #c0392b; }
+.rd-prices .rd-price { width: 5.5rem; }
 .hourly-chart svg { width: 100%; height: auto; max-height: 90px; display: block; }
 .hc-bar { fill: #64748b; }
 .hc-peak { fill: #38bdf8; }

@@ -234,6 +234,35 @@ function clockText(minutes) {
   return minutesToTime(((total % 1440) + 1440) % 1440) + (day > 0 ? ` +${day}d` : "");
 }
 
+// A small chart of how busy the day is for passengers leaving on this flight, in your computer's time,
+// with a line at the departure time, and a word for how busy that time is
+function departureDemandCell(fromId, toId, departMinute) {
+  const route = findRoute(fromId, toId) || tripRoute(fromId, toId);
+  const from = AIRPORT_BY_ID[fromId];
+  const shift = clockDifferenceMinutes(from) / 60;   // airport time = your time + shift
+  const values = [];
+  for (let h = 0; h < 24; h++) values.push(hourBusy(route, h + 0.5 + shift));
+  const max = Math.max(...values);
+  const here = hourBusy(route, departMinute / 60 + shift);
+  const level = here >= 1.2 ? ["busy", "Busy time"] : here >= 0.75 ? ["normal", "Normal time"] : ["quiet", "Quiet time"];
+
+  const cell = schEl("span", `sch-cell demand ${level[0]}`);
+  const bars = values.map((v, h) => {
+    const height = Math.max(1, v / max * 22);
+    return `<rect x="${h * 4}" y="${24 - height}" width="3" height="${height}"></rect>`;
+  }).join("");
+  const x = (departMinute % 1440) / 1440 * 96;
+  cell.innerHTML = `<svg viewBox="0 0 96 24" width="96" height="24" aria-hidden="true">${bars}` +
+                   `<line x1="${x}" y1="0" x2="${x}" y2="24"></line></svg>`;
+  cell.appendChild(schEl("small", "", `${level[1]} (${Math.round(here * 100)}%) · ${formatDemand(demandPerDay(route))}/day`));
+  const localTime = minutesToTime(((departMinute + shift * 60) % 1440 + 1440) % 1440);
+  cell.title = `Passengers for ${airportCode(from)} → ${airportCode(AIRPORT_BY_ID[toId])} turn up at the airport like this over the day ` +
+               `(shown in your computer's time). Departing at ${minutesToTime(departMinute)} ` +
+               `(${localTime} local time in ${from.city}) is ${Math.round(here * 100)}% of an average hour. ` +
+               `Passengers who wait too long give up, so busy times fill the plane best.`;
+  return cell;
+}
+
 function buildScheduleDialog() {
   if (document.getElementById("schedule-dialog")) return;
   const box = document.createElement("div");
@@ -242,7 +271,7 @@ function buildScheduleDialog() {
   box.innerHTML = `
     <div class="picker-box schedule-box">
       <div class="picker-head"><strong id="sch-title"></strong><button id="sch-x">✕</button></div>
-      <p class="shop-sub">Choose when each flight departs. Times use steps of 5 minutes, like an airline timetable, and the ground time between flights is worked out from them (at least 40 minutes). A departure earlier than the landing means the next day. The plane flies this by itself on the chosen days. Times are in your computer's time, like the clock at the top.</p>
+      <p class="shop-sub">Choose when each flight departs. Times use steps of 5 minutes, like an airline timetable, and the ground time between flights is worked out from them (at least 40 minutes). A departure earlier than the landing means the next day. The plane flies this by itself on the chosen days. Times are in your computer's time, like the clock at the top. The small chart on each flight shows when its passengers turn up at the airport: departing at a busy time fills the plane best.</p>
       <div class="sch-top">
         <label>Base airport <button id="sch-base"></button></label>
       </div>
@@ -410,6 +439,8 @@ function renderScheduleDialog() {
     flightBox.appendChild(schEl("span", "", `Flight ${formatHM(t.flightMinutes)}`));
     flightBox.appendChild(schEl("small", "", `lands ${clockText(t.arrive)}`));
     row.appendChild(flightBox);
+
+    row.appendChild(departureDemandCell(t.from, t.to, draft.legs[i].time));
 
     const tooShort = t.turnaround < CONFIG.minTurnaroundMinutes;
     const turnBox = schEl("span", "sch-cell turn" + (tooShort ? " bad" : ""));

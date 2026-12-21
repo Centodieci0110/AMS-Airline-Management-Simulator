@@ -192,6 +192,7 @@ function startFlight(plane, ferryToId) {
     plane.flightPassengers = 0;      // ferry flights carry nobody
     plane.flightPax = null;
     plane.flightTicketPrice = 0;
+    plane.flightPrices = null;
     plane.flightDiscount = 0;
     plane.flightOnward = null;
   } else {
@@ -200,7 +201,8 @@ function startFlight(plane, ferryToId) {
     const plan = boardingPlan(plane, leg.route, side, true);
     plane.flightPax = plan.pax;
     plane.flightPassengers = CLASS_IDS.reduce((sum, id) => sum + plan.pax[id], 0);
-    plane.flightTicketPrice = leg.route.ticketPrice;   // the price on the day of departure
+    plane.flightPrices = routePrices(leg.route);       // the prices on the day of departure
+    plane.flightTicketPrice = 0;
     plane.flightDiscount = plan.discount;              // connecting passengers pay a bit less
     plane.flightOnward = plan.onward;                  // passengers who change planes at the other end
     // People at both ends see your plane: your airline becomes better known
@@ -276,6 +278,7 @@ function land(plane) {
   plane.flightFuelCost = 0;
   plane.flightPassengers = 0;
   plane.flightPax = null;
+  plane.flightPrices = null;
   plane.flightDiscount = 0;
   plane.flightOnward = null;
   plane.flightSched = null;
@@ -392,8 +395,9 @@ function makeRoute(idA, idB) {
     demand: baseDemandPerDay(A.size, B.size) * character.factor,   // passengers per day each way at the base price
     classShares: character.shares,       // this route's split over the cabin classes
     basePrice: basePrice,
-    ticketPrice: basePrice,
+    ticketPrice: basePrice,              // the economy price (the same as prices.economy)
   };
+  route.prices = routePrices(route);     // the price in each cabin class, starting at the normal prices
   route.waiting = { a: startWaiting(route), b: startWaiting(route) };
   return route;
 }
@@ -474,7 +478,7 @@ function currentFlightActual(plane) {
     fuelCost: plane.flightFuelCost || 0,
     passengers: plane.flightPassengers || 0,
     pax: plane.flightPax || { economy: plane.flightPassengers || 0 },   // flights from older saves were all economy
-    ticketPrice: plane.flightTicketPrice || 0,
+    prices: plane.flightPrices || plane.flightTicketPrice || 0,   // flights from older saves have one economy price
     discount: plane.flightDiscount || 0,
   };
 }
@@ -487,9 +491,9 @@ function flightEconomics(plane, actual) {
   const fuelKg = fuelNeededKg(plane);
   const pax = actual ? actual.pax : boardableByClass(plane);
   const passengers = CLASS_IDS.reduce((sum, id) => sum + (pax[id] || 0), 0);
-  const ticketPrice = actual ? actual.ticketPrice : (leg && leg.route ? leg.route.ticketPrice : 0);
+  const prices = actual ? actual.prices : (leg && leg.route ? routePrices(leg.route) : 0);
   const discount = actual ? (actual.discount || 0) : (leg && leg.route ? boardableDiscount(plane) : 0);
-  const income = paxIncome(pax, ticketPrice) - discount;
+  const income = paxIncome(pax, prices) - discount;
   const fuel = actual ? actual.fuelCost : Math.round(fuelKg * state.fuel.price);
   const fee = leg ? landingFee(plane, leg.to) : 0;
   return { passengers, income, fuelKg, fuel, fee, profit: income - fuel - fee };

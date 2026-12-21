@@ -28,7 +28,7 @@ function demandSummary(fromId, toId) {
     connecting: existing ? connectingPerDay(route) : { total: 0, places: 0 },
     now: now,
     perClass: DEMAND_CLASSES.map(c => ({ name: c.name, pax: split[c.id],
-                                         price: classTicketPrice(route.ticketPrice, c.id) })),
+                                         price: routePrice(route, c.id) })),
   };
 }
 
@@ -88,8 +88,8 @@ function showRouteInfo(box, fromId, toId, plane) {
   const w = infoWriter(box);
 
   // ----- Demand -----
-  w.line(`${r.distanceKm.toLocaleString()} km · ticket price $${r.ticketPrice}` +
-         (s.existing ? " (your route)" : " (base price)"));
+  w.line(`${r.distanceKm.toLocaleString()} km · ` +
+         (s.existing ? "your route, your prices" : "normal prices"));
   if (s.now < 1) {
     w.line("Demand: almost no passengers (less than 1 a day each way).", "demand-total demand-none");
   } else {
@@ -168,7 +168,7 @@ function planeFlightInfo(w, plane, s) {
   const fuelKg = Math.ceil(hours * fuelBurnOf(plane));
   const fuelCost = Math.round(fuelKg * state.fuel.price);
   const fee = landingFee(plane, s.to);
-  const fullIncome = paxIncome(plane.seatConfig || {}, r.ticketPrice);
+  const fullIncome = paxIncome(plane.seatConfig || {}, routePrices(r));
 
   w.line(`Flight time: ${formatHM(profile.block)} gate to gate` +
          (flown > r.distanceKm ? ` (${flown.toLocaleString()} km with the ETOPS detour)` : ""));
@@ -198,7 +198,7 @@ function demandBreakdown(w, s) {
 
 // "same as your clock", "your clock +1 h", "your clock −6 h 30 min"
 function clockDifferenceText(airport) {
-  const diff = airportOffsetMinutes(airport, state.clockMs) + new Date(state.clockMs).getTimezoneOffset();
+  const diff = clockDifferenceMinutes(airport);
   if (diff === 0) return "same as your clock";
   const sign = diff > 0 ? "+" : "−";
   const m = Math.abs(diff);
