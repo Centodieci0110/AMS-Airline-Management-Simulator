@@ -282,6 +282,7 @@ function removeMaintenanceRow(planeId) {
 }
 
 function renderMaintenance() {
+  if (openPanel !== "maintenance") return;   // showPanel draws it when it is opened
   state.planes.forEach(plane => {
     const els = maintEls[plane.id];
     if (!els) return;

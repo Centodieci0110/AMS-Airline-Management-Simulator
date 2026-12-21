@@ -4,7 +4,7 @@
 // with the aircraft that fly it, how often, and the demand.
 
 let routeLineLayer = null;      // all the route lines, in a group so they can be hidden at once
-let routeLinesSignature = "";   // what the lines were last drawn from, so they are only redrawn after a change
+const routeLinesDrawn = {};     // route key -> its lines on the map, so only new or closed routes are redrawn
 
 // The key for the route between two airports, the same in both directions
 function routePairKey(idA, idB) {
@@ -41,12 +41,13 @@ function updateRouteLines() {
   if (!show) return;
 
   const pairs = routePairsOnMap();
-  const signature = Object.keys(pairs).sort().join(",");
-  if (signature === routeLinesSignature) return;
-  routeLinesSignature = signature;
-
-  routeLineLayer.clearLayers();
-  Object.values(pairs).forEach(([idA, idB]) => {
+  Object.keys(routeLinesDrawn).forEach(key => {   // routes that are gone
+    if (pairs[key]) return;
+    routeLinesDrawn[key].forEach(line => routeLineLayer.removeLayer(line));
+    delete routeLinesDrawn[key];
+  });
+  Object.entries(pairs).forEach(([key, [idA, idB]]) => {   // new routes
+    if (routeLinesDrawn[key]) return;
     const A = AIRPORT_BY_ID[idA], B = AIRPORT_BY_ID[idB];
     if (!A || !B) return;
     const points = greatCircleLine([A, B]).points;
@@ -59,6 +60,7 @@ function updateRouteLines() {
     hit.on("mouseout", () => line.setStyle(MAP_STYLE.routeLine));
     routeLineLayer.addLayer(line);
     routeLineLayer.addLayer(hit);
+    routeLinesDrawn[key] = [line, hit];
   });
 }
 

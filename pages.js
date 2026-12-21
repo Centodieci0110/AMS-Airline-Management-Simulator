@@ -3,7 +3,6 @@
 const planeUI = {};          // plane id -> { row: its row on the Routes page, card: its card on the Fleet page }
 const fleetModelEls = {};    // model id -> its card on the Fleet page
 let fleetModelId = null;     // the model whose aircraft are shown (null = the list of models)
-let routeSignature = "";     // changes when routes are opened or closed
 let routeDialogRouteId = null;
 
 // ---------- Small helpers ----------
@@ -231,7 +230,10 @@ function buildFleetCard(plane) {
 
   const select = document.createElement("select");
   fields.route.appendChild(select);
-  fillRouteSelect(select);
+  showRouteInSelect(select, getRoute(plane));
+  ["pointerenter", "pointerdown", "focus"].forEach(type => {
+    select.addEventListener(type, () => fillRouteSelect(select));
+  });
   select.addEventListener("change", () => changeRoute(plane, select.value));
 
   const card = {
@@ -264,20 +266,36 @@ function buildFleetCard(plane) {
   return card;
 }
 
+function addRouteOption(select, route) {
+  const option = document.createElement("option");
+  option.value = route ? route.id : "";
+  option.textContent = route ? `${route.a} ⇄ ${route.b} (${route.distanceKm} km)` : "No route";
+  select.appendChild(option);
+}
+
+// A closed dropdown only holds the plane's own route. Hundreds of aircraft times hundreds of
+// routes would be far too many options to build at once, and that made the game freeze.
+function showRouteInSelect(select, route) {
+  const value = route ? route.id : "";
+  if (select.value === value && select.options.length > 0) return;
+  if (![...select.options].some(option => option.value === value)) {
+    select.innerHTML = "";
+    addRouteOption(select, route);
+    select.dataset.routes = "";   // the full list has to be made again
+  }
+  select.value = value;
+}
+
+// The full list of routes, made just before the player opens the dropdown
 function fillRouteSelect(select) {
+  const signature = state.routes.map(r => r.id).join(",") || "none";
+  if (select.dataset.routes === signature) return;
   const current = select.value;
   select.innerHTML = "";
-  const none = document.createElement("option");
-  none.value = "";
-  none.textContent = "No route";
-  select.appendChild(none);
-  state.routes.forEach(route => {
-    const option = document.createElement("option");
-    option.value = route.id;
-    option.textContent = `${route.a} ⇄ ${route.b} (${route.distanceKm} km)`;
-    select.appendChild(option);
-  });
+  addRouteOption(select, null);
+  state.routes.forEach(route => addRouteOption(select, route));
   select.value = current;
+  select.dataset.routes = signature;
 }
 
 // Called once when the game starts
@@ -412,7 +430,7 @@ function renderFleetCard(plane, card) {
   card.reg.textContent = plane.name;
   card.status.textContent = planeStatusText(plane) || `Parked at ${airportLabel(here)}`;
 
-  if (card.select.value !== (plane.routeId || "")) card.select.value = plane.routeId || "";
+  showRouteInSelect(card.select, getRoute(plane));
   const scheduled = Boolean(plane.schedule && plane.schedule.enabled);
   card.select.disabled = !idle || scheduled;
 
@@ -502,17 +520,8 @@ function renderPlane(plane) {
   renderFleetCard(plane, ui.card);
 }
 
-// The route dropdowns on the Fleet page need a new list whenever routes are opened or closed
-function refreshRouteOptions() {
-  const signature = state.routes.map(r => r.id).join(",");
-  if (signature === routeSignature) return;
-  routeSignature = signature;
-  Object.values(planeUI).forEach(ui => fillRouteSelect(ui.card.select));
-}
-
 // Called from render() after all planes
 function renderPages() {
-  refreshRouteOptions();
   renderFleetModels();
   document.getElementById("routes-empty").classList.toggle("hidden", state.planes.some(p => getRoute(p)));
   renderRouteDialog();
