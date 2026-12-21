@@ -421,7 +421,7 @@ function renderFleetCard(plane, card) {
   f.nextCheck.textContent = nextCheckText(plane);
   f.ratings.textContent = `${spec.maintRating}/10 · ${spec.repairRating}/10`;
   f.seats.textContent = seatText(plane);
-  f.engines.textContent = "Not chosen";
+  setTextIfChanged(f.engines, engineText(plane));
   f.etops.textContent = etopsLabel(plane.modelId);
   f.value.textContent = `$${sellValue(plane).toLocaleString()}`;
 

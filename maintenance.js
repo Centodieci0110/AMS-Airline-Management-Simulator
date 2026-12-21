@@ -73,7 +73,8 @@ function checkProgress(plane, key) {
 }
 
 function checkCost(plane, key) {
-  return Math.round(maintSpec(plane).checks[key].cost * ageFactor(plane) * hubMaintFactor(plane));
+  return Math.round(maintSpec(plane).checks[key].cost * ageFactor(plane) * hubMaintFactor(plane) *
+                    engineMaintFactor(plane));
 }
 
 // Game minutes the plane is out of service for a check
@@ -161,7 +162,8 @@ function startRepair(plane, spec) {
     roll -= k.chance;
   }
 
-  const cost = Math.round(spec.price * kind.costFraction * ratingFactor(spec.repairRating) * ageFactor(plane));
+  const cost = Math.round(spec.price * kind.costFraction * ratingFactor(spec.repairRating) * ageFactor(plane) *
+                          engineMaintFactor(plane));
   const minutes = kind.downtimeHours * 60 * (0.8 + Math.random() * 0.4);
 
   changeMoney(-cost);   // a repair has to be paid, even if the money runs out
@@ -187,7 +189,7 @@ function recordLanding(plane, hours) {
   });
 
   const overdue = ["a", "c", "d"].some(key => checkProgress(plane, key) >= 1);
-  const chance = CONFIG.failurePerFlight * factor * (0.5 + m.wear / 25) *
+  const chance = CONFIG.failurePerFlight * factor * engineMaintFactor(plane) * (0.5 + m.wear / 25) *
                  (overdue ? CONFIG.overdueFailureFactor : 1);
   if (Math.random() < Math.min(chance, 0.5)) startRepair(plane, spec);
 }

@@ -567,3 +567,9 @@ body.dark .news-comment { border-bottom-color: #2c3138; }
 body.dark .news-editor { border-color: #5a626c; }
 body.dark .news-editor-body, body.dark .news-editor input, body.dark .news-link { background: #2a2f36; border: 1px solid #5a626c; color: #eee; }
 body.dark .news-body a { color: #6aa8ff; }
+
+/* Engine picker in the order dialog */
+.cabin-box { overflow-y: auto; }
+.engine-chooser { margin: 0.6rem 0; padding-top: 0.5rem; border-top: 1px solid rgba(128, 128, 128, 0.3); }
+.engine-option { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.4rem 0; cursor: pointer; }
+.engine-option input { margin-top: 0.2rem; }
