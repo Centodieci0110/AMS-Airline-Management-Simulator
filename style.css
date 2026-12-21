@@ -159,7 +159,37 @@ body:not(.dark) .icon-btn .icon img { filter: invert(1); }
 
 /* ---------- Fuel and finance ---------- */
 .panel-section h3 { margin: 1rem 0 0.4rem; }
-.fuel-chart { width: 100%; height: 80px; background: #f1f5f9; border-radius: 6px; }
+.fuel-hero { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.8rem; margin-bottom: 0.8rem;
+             border: 3px solid #bbb; border-radius: 14px; background: #e6e6e6; text-align: center; }
+.fuel-hero strong { font-size: 2rem; line-height: 1.15; }
+.fuel-kicker { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #666; }
+.fuel-sub { font-size: 0.85rem; color: #666; }
+.fuel-change { font-size: 0.95rem; font-weight: bold; }
+.fuel-up { color: #c62828; }     /* fuel getting pricier is bad for you */
+.fuel-down { color: #1a7f37; }
+.fuel-controls { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+.seg { display: inline-flex; border: 2px solid #bbb; border-radius: 10px; overflow: hidden; }
+.seg button { border: none; background: transparent; padding: 0.3rem 0.7rem; font-size: 0.85rem; cursor: pointer; color: inherit; }
+.seg button + button { border-left: 2px solid #bbb; }
+.seg button.active { background: #2b7de9; color: white; }
+.fuel-chart-wrap { position: relative; }
+.fuel-chart { display: block; width: 100%; height: 240px; background: #f1f5f9; border-radius: 10px; touch-action: pan-y; cursor: crosshair; }
+.fc-grid { stroke: #d5dbe2; stroke-width: 1; }
+.fc-axis, .fc-tick { stroke: #9aa3ad; stroke-width: 1; }
+.fc-label { fill: #666; font-size: 11px; font-family: inherit; }
+.fc-normal { stroke: #9aa3ad; stroke-width: 1; stroke-dasharray: 4 4; }
+.fc-line { fill: none; stroke: #2b7de9; stroke-width: 2; stroke-linejoin: round; }
+.fc-area { fill: #2b7de9; fill-opacity: 0.12; }
+.fc-dot { fill: #2b7de9; stroke: #f1f5f9; stroke-width: 2; }
+.fc-cross { stroke: #6b7682; stroke-width: 1; }
+.fuel-tip { position: absolute; pointer-events: none; padding: 0.35rem 0.6rem; border-radius: 8px; font-size: 0.8rem; white-space: nowrap;
+            background: #ffffff; border: 1px solid #bbb; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+.fuel-tip strong { font-size: 0.95rem; }
+.fuel-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.6rem 0; }
+.fuel-tile { display: flex; flex-direction: column; align-items: center; padding: 0.5rem 0.3rem; border: 2px solid #bbb; border-radius: 12px; text-align: center; }
+.fuel-tile span { font-size: 0.75rem; color: #666; }
+.fuel-tile strong { font-size: 1.1rem; }
+@media (max-width: 480px) { .fuel-stats { grid-template-columns: repeat(2, 1fr); } }
 #fuel-amount { width: 7rem; }
 .finance-route { border-bottom: 1px solid #ddd; padding: 0.4rem 0; font-size: 0.9rem; }
 .row-good { color: #1a7f37; }
@@ -356,7 +386,21 @@ body.dark .picker-box { background: #1c2026; }
 body.dark .plane, body.dark .shop-item, body.dark .route, body.dark .maint-row,
 body.dark .model-card, body.dark .aircraft-card { border-color: #3a4048; }
 body.dark .shop-photo { background: #2a3038; }
-body.dark .fuel-chart { background: #262b33; }
+body.dark .fuel-chart { background: #22272e; }
+body.dark .fuel-hero { background: #2a2f36; border-color: #4a515a; }
+body.dark .fuel-kicker, body.dark .fuel-sub, body.dark .fuel-tile span { color: #9aa3ad; }
+body.dark .fuel-tile, body.dark .seg { border-color: #4a515a; }
+body.dark .seg button + button { border-left-color: #4a515a; }
+body.dark .fc-grid { stroke: #343b44; }
+body.dark .fc-axis, body.dark .fc-tick, body.dark .fc-normal { stroke: #6b7682; }
+body.dark .fc-label { fill: #9aa3ad; }
+body.dark .fc-line { stroke: #5aa2ff; }
+body.dark .fc-area { fill: #5aa2ff; fill-opacity: 0.15; }
+body.dark .fc-dot { fill: #5aa2ff; stroke: #22272e; }
+body.dark .fc-cross { stroke: #9aa3ad; }
+body.dark .fuel-tip { background: #1c2026; border-color: #4a515a; }
+body.dark .fuel-up { color: #ff6b6b; }
+body.dark .fuel-down { color: #4cd37a; }
 
 body.dark .shop-sub, body.dark .specs span:nth-child(odd), body.dark .hint { color: #9aa3ad; }
 body.dark #shop-count, body.dark .estimate, body.dark .maint-line, body.dark .model-status { color: #aab2bb; }

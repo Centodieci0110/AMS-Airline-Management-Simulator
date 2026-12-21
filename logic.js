@@ -326,6 +326,7 @@ function land(plane) {
   state.finance.income += flight.income;
   state.finance.fuel += flight.fuel;
   state.finance.fees += flight.fee;
+  recordFuelUse(plane.flightFuelKg || flight.fuelKg || 0, flight.fuel);
 
   if (leg.route) {
     state.stats.flights += 1;

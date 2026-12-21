@@ -360,6 +360,7 @@ function showPanel(name) {
     button.classList.toggle("active", button.dataset.panel === openPanel);
   });
   if (openPanel === "airline") renderAirlinePage();
+  if (openPanel === "fuel") renderFuelPanel();
   if (typeof onSupportPanelOpened === "function") onSupportPanelOpened(openPanel);
   if (typeof onNewsPanelOpened === "function") onNewsPanelOpened(openPanel);
 }

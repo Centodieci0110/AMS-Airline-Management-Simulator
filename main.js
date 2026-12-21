@@ -18,6 +18,7 @@ buildDelivery();
 buildHubs();
 buildSettings();
 buildAirlinePage();
+setupFuelPanel();
 buildRouteLinesSetting();
 buildPages();
 buildRouteInfoPage();
