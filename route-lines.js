@@ -127,7 +127,7 @@ function openMapRouteDialog(idA, idB) {
   const r = s.route;
 
   w.line(`${airportLabel(A)} ⇄ ${airportLabel(B)}`);
-  w.line(`${r.distanceKm.toLocaleString()} km · ticket price $${r.ticketPrice}`);
+  w.line(`${r.distanceKm.toLocaleString()} km · ticket prices ${classPriceText(r)}`);
 
   // ----- Flights -----
   const ops = routeOperations(idA, idB);

@@ -114,6 +114,11 @@ function loadGame() {
       .map(r => {
         const route = makeRoute(r.aId, r.bId);
         if (r.ticketPrice >= 1) route.ticketPrice = r.ticketPrice;
+        // Prices per class. Old saves had one price: the other classes follow it, as they did before.
+        route.prices = (r.prices && CLASS_IDS.every(id => r.prices[id] >= 1))
+          ? Object.assign({}, r.prices)
+          : CLASS_IDS.reduce((o, id) => { o[id] = classTicketPrice(route.ticketPrice, id); return o; }, {});
+        route.ticketPrice = route.prices.economy;
         if (r.waiting && typeof r.waiting.a === "object") route.waiting = r.waiting;   // old saves had one number per end
         loadRouteDemand(route, r);   // price mood and connecting passengers (demand.js)
         return route;

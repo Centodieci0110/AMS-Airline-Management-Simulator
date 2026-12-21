@@ -593,7 +593,10 @@ function openRouteDialog(plane) {
     <p class="rd-places"></p>
     <p class="rd-facts"></p>
     <p class="rd-etops"></p>
-    <p>Ticket price: $<input class="rd-price" type="number" min="1"></p>
+    <h3 class="info-heading">Ticket prices</h3>
+    <table class="demand-table rd-prices"><tr><th>Class</th><th>Your price</th><th>Normal</th><th></th></tr></table>
+    <div class="card-buttons"><button class="rd-normal">Set all to normal prices</button></div>
+    <p class="hint">Each class has its own price. Higher prices bring fewer passengers right away, and if they stay high for weeks, even fewer. Business and first class care less about price than economy.</p>
     <p class="rd-live"></p>
     <p class="rd-planes"></p>
     <div class="rd-buttons">
@@ -605,15 +608,53 @@ function openRouteDialog(plane) {
   box.querySelector(".rd-places").textContent = `${airportLabel(A)} ⇄ ${airportLabel(B)}`;
   box.querySelector(".rd-facts").textContent =
     `${route.distanceKm} km · ${formatDemand(demandPerDay(route))} passengers per day each way today · ` +
-    `base ticket price $${route.basePrice}`;
+    `normal economy price $${route.basePrice}`;
   box.querySelector(".rd-etops").textContent = etopsRouteText(plane, route);
 
-  const price = box.querySelector(".rd-price");
-  price.value = route.ticketPrice;
-  price.addEventListener("change", () => {
-    route.ticketPrice = Math.max(1, Math.round(Number(price.value)) || route.basePrice);
-    price.value = route.ticketPrice;
-    toastSuccess("Ticket price updated", `${route.a} ⇄ ${route.b}: $${route.ticketPrice}`);
+  // One row per class: your price (you can change it), the normal price and how far from normal it is
+  const table = box.querySelector(".rd-prices");
+  const pctCells = {};
+  const inputs = {};
+  const showPct = id => {
+    const pct = Math.round(routePrice(route, id) / normalClassPrice(route, id) * 100);
+    pctCells[id].textContent = `${pct}%`;
+    pctCells[id].className = pct > 100 ? "row-bad" : pct < 100 ? "row-good" : "";
+  };
+  DEMAND_CLASSES.forEach(c => {
+    const tr = document.createElement("tr");
+    const name = document.createElement("td");
+    name.textContent = c.name;
+    const cell = document.createElement("td");
+    cell.append("$");
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "1";
+    input.className = "rd-price";
+    input.value = routePrice(route, c.id);
+    input.addEventListener("change", () => {
+      const value = Math.round(Number(input.value));
+      setRoutePrice(route, c.id, value >= 1 ? value : normalClassPrice(route, c.id));
+      input.value = routePrice(route, c.id);
+      showPct(c.id);
+      toastSuccess("Ticket price updated", `${route.a} ⇄ ${route.b}, ${c.name.toLowerCase()}: $${routePrice(route, c.id).toLocaleString()}`);
+      render();
+    });
+    cell.appendChild(input);
+    inputs[c.id] = input;
+    const normal = document.createElement("td");
+    normal.textContent = `$${normalClassPrice(route, c.id).toLocaleString()}`;
+    pctCells[c.id] = document.createElement("td");
+    tr.append(name, cell, normal, pctCells[c.id]);
+    table.appendChild(tr);
+    showPct(c.id);
+  });
+  box.querySelector(".rd-normal").addEventListener("click", () => {
+    CLASS_IDS.forEach(id => {
+      setRoutePrice(route, id, normalClassPrice(route, id));
+      inputs[id].value = routePrice(route, id);
+      showPct(id);
+    });
+    toastSuccess("Normal prices", `${route.a} ⇄ ${route.b}: ${classPriceText(route)}`);
     render();
   });
 

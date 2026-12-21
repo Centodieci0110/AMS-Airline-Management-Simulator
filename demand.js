@@ -291,24 +291,35 @@ function fadeAwareness(minutes) {
 }
 
 // ---------- 8. Ticket price, right now ----------
+// Each class compares its own price with the normal price for that class
 function priceFactor(route, classId) {
-  const ratio = route.basePrice / Math.max(1, route.ticketPrice);
+  const ratio = normalClassPrice(route, classId) / Math.max(1, routePrice(route, classId));
   return Math.pow(ratio, DS.priceElasticity[classId] ?? 1);
 }
 
 // ---------- 9. Price mood: your prices over the last weeks ----------
-// route.priceRef = your price divided by the normal price, averaged over about DS.priceMoodDays.
+// route.priceRefs = { economy: 1.1, ... }: your price divided by the normal price in each class,
+// averaged over about DS.priceMoodDays.
+function priceRefOf(route, classId) {
+  return (route.priceRefs && route.priceRefs[classId]) ?? route.priceRef ?? 1;
+}
+
 function priceMoodFactor(route, classId) {
-  const ref = route.priceRef ?? 1;
+  const ref = priceRefOf(route, classId);
   const strength = DS.priceMoodStrength * (DS.priceElasticity[classId] ?? 1) / DS.priceElasticity.economy;
   return clamp(1 - strength * (ref - 1), 1 - DS.priceMoodLimit, 1 + DS.priceMoodLimit);
 }
 
 function updatePriceMood(route, minutes) {
-  const ratio = Math.max(1, route.ticketPrice) / route.basePrice;
-  const ref = route.priceRef ?? 1;
   const t = 1 - Math.exp(-minutes / (DS.priceMoodDays * 1440));
-  route.priceRef = ref + (ratio - ref) * t;
+  const refs = {};
+  CLASS_IDS.forEach(id => {
+    const ratio = routePrice(route, id) / Math.max(1, normalClassPrice(route, id));
+    const ref = priceRefOf(route, id);
+    refs[id] = ref + (ratio - ref) * t;
+  });
+  route.priceRefs = refs;
+  delete route.priceRef;   // the old single number is replaced by one per class
 }
 
 // ---------- 10. Reputation (comes later: on-time flights, cancellations, cabin, aircraft age...) ----------
@@ -389,12 +400,21 @@ function routeDemand(route, options) {
     { id: "season", label: `Season (${month}${holiday ? ", " + holiday : ""})`, factor: season },
     { id: "weekday", label: `Day of the week (${sameDay ? dayNames[0] : dayNames.join("/")})`, factor: avg.weekday },
     { id: "awareness", label: `How well known you are (${knownText})`, factor: known },
-    { id: "price", label: `Ticket price ($${route.ticketPrice}, normal $${route.basePrice})`, factor: avg.price },
+    { id: "price", label: `Ticket prices (${priceCompareText(route)} of normal)`, factor: avg.price },
     { id: "mood", label: "Price mood (your prices over the last weeks)", factor: avg.mood },
     { id: "hubs", label: "Your bases and hubs", factor: hubs },
     { id: "reputation", label: "Reputation (coming later)", factor: reputation },
   ];
   return { total, perClass, base, factors };
+}
+
+// "100%" if all prices are normal, otherwise "economy 110%, business 90%, ..."
+function priceCompareText(route) {
+  const parts = DEMAND_CLASSES.map(c => ({ name: c.name.toLowerCase(),
+    pct: Math.round(routePrice(route, c.id) / normalClassPrice(route, c.id) * 100) }));
+  if (parts.every(p => p.pct === parts[0].pct)) return `${parts[0].pct}%`;
+  const changed = parts.filter(p => p.pct !== 100).map(p => `${p.name} ${p.pct}%`);
+  return changed.length < parts.length ? changed.join(", ") + ", others 100%" : changed.join(", ");
 }
 
 // Passengers per day each way, right now
@@ -465,9 +485,10 @@ function cachedSideDemand(route, side, ms) {
   const key = `${route.id}|${side}`;
   const bucket = Math.floor(ms / HOUR_MS);
   const hit = demandCache.get(key);
-  if (hit && hit.bucket === bucket && hit.price === route.ticketPrice) return hit.perClass;
+  const price = classPriceText(route);
+  if (hit && hit.bucket === bucket && hit.price === price) return hit.perClass;
   const perClass = routeDemand(route, { side: side, ms: ms }).perClass;
-  demandCache.set(key, { bucket, price: route.ticketPrice, perClass });
+  demandCache.set(key, { bucket, price, perClass });
   return perClass;
 }
 
@@ -510,12 +531,22 @@ function accrueDemand(route, minutes) {
 // How busy each hour of the day is for passengers leaving from one end (local time), for the chart.
 // Returns 24 numbers where 1 = an average hour.
 function hourlyProfile(route) {
-  const shares = routeClassShares(route);
   const out = [];
-  for (let h = 0; h < 24; h++) {
-    out.push(CLASS_IDS.reduce((sum, id) => sum + (shares[id] || 0) * hourWeight(h + 0.5, id, route.distanceKm), 0));
-  }
+  for (let h = 0; h < 24; h++) out.push(hourBusy(route, h + 0.5));
   return out;
+}
+
+// How busy one moment of the day is for a route (all classes together), 1 = an average hour.
+// localHour: the local time at the airport the passengers leave from, 7.5 = 07:30.
+function hourBusy(route, localHour) {
+  const shares = routeClassShares(route);
+  const hour = ((localHour % 24) + 24) % 24;
+  return CLASS_IDS.reduce((sum, id) => sum + (shares[id] || 0) * hourWeight(hour, id, route.distanceKm), 0);
+}
+
+// The local time at an airport minus your computer's time, in minutes
+function clockDifferenceMinutes(airport) {
+  return airportOffsetMinutes(airport, state.clockMs) + new Date(state.clockMs).getTimezoneOffset();
 }
 
 // Runs every game step (advanceGame)
@@ -549,7 +580,7 @@ let connectionCache = { key: "", list: [] };
 function connectionMarkets() {
   const hubIds = Object.keys(state.hubs).filter(id => state.hubs[id].level === "hub");
   const key = Math.floor(state.clockMs / HOUR_MS) + "|" + hubIds.join(",") + "|" +
-              state.routes.map(r => r.id + ":" + r.ticketPrice).join(",");
+              state.routes.map(r => r.id + ":" + classPriceText(r)).join(",");
   if (connectionCache.key === key) return connectionCache.list;
 
   const direct = new Set(state.routes.map(r => [r.aId, r.bId].sort().join("-")));
@@ -578,9 +609,15 @@ function connectionMarkets() {
   let list = Object.values(best).map(m => {
     // The trip X → Y as if it were a nonstop route, but with the through fare and the connection penalty
     const trip = tripRoute(m.fromId, m.toId);
-    const throughFare = (1 - DS.throughFareDiscount) * (m.first.ticketPrice + m.second.ticketPrice);
-    trip.ticketPrice = Math.max(1, Math.round(throughFare));
-    trip.priceRef = ((m.first.priceRef ?? 1) + (m.second.priceRef ?? 1)) / 2;
+    // The through fare in each class: both flights' prices, a bit cheaper
+    trip.prices = {};
+    trip.priceRefs = {};
+    CLASS_IDS.forEach(id => {
+      trip.prices[id] = Math.max(1, Math.round((1 - DS.throughFareDiscount) *
+                                 (routePrice(m.first, id) + routePrice(m.second, id))));
+      trip.priceRefs[id] = (priceRefOf(m.first, id) + priceRefOf(m.second, id)) / 2;
+    });
+    trip.ticketPrice = trip.prices.economy;
     const d = routeDemand(trip, { side: "a" });
     // Between big airports other airlines already fly nonstop, so few people take a connection there.
     // Between small ones there is often no nonstop flight, so many do.
@@ -692,7 +729,7 @@ function boardingPlan(plane, route, side, commit) {
   const pax = {};
   CLASS_IDS.forEach(id => { pax[id] = 0; });
   let discount = 0;
-  const price = route.ticketPrice;
+  const price = routePrices(route);
   const take = seated => {
     CLASS_IDS.forEach(id => { pax[id] += seated[id]; free[id] = (free[id] || 0) - seated[id]; });
   };
@@ -771,7 +808,8 @@ function connectingWaiting(route, side) {
 // ---------- Saves ----------
 // Keeps what the demand system remembers about a route when a save is loaded
 function loadRouteDemand(route, saved) {
-  if (Number.isFinite(saved.priceRef)) route.priceRef = saved.priceRef;
+  if (saved.priceRefs && typeof saved.priceRefs === "object") route.priceRefs = Object.assign({}, saved.priceRefs);
+  else if (Number.isFinite(saved.priceRef)) route.priceRef = saved.priceRef;
   if (saved.conn && saved.conn.a && saved.conn.b) route.conn = saved.conn;
   if (saved.transfer && Array.isArray(saved.transfer.a) && Array.isArray(saved.transfer.b)) route.transfer = saved.transfer;
 }
