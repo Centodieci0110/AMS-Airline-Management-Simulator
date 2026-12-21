@@ -64,7 +64,7 @@ function airlineProfile() {
   });
   const models = Object.entries(byModel)
     .map(([name, count]) => ({ name, count }))
-    .sort((x, y) => y.count - x.count || x.name.localeCompare(y.name));
+    .sort((x, y) => x.name.localeCompare(y.name, "en", { numeric: true }));   // A to Z
 
   const f = state.finance;
   const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees;
