@@ -617,3 +617,62 @@ body.dark .news-body a { color: #6aa8ff; }
 .engine-chooser { margin: 0.6rem 0; padding-top: 0.5rem; border-top: 1px solid rgba(128, 128, 128, 0.3); }
 .engine-option { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.4rem 0; cursor: pointer; }
 .engine-option input { margin-top: 0.2rem; }
+
+/* ---------- Flight info card (click a flying plane, see flight-info.js) ---------- */
+/* Planes are not clickable by default; flying ones are. The ::after makes small icons easier to hit. */
+.plane-marker.plane-clickable { pointer-events: auto; cursor: pointer; }
+.plane-marker.plane-clickable::after { content: ""; position: absolute; inset: -8px; }
+.plane-marker.plane-selected .plane-icon { filter: drop-shadow(0 0 4px #ffd400) drop-shadow(0 0 2px #ffd400); }
+
+#flight-info {
+  position: fixed;
+  top: 60px;
+  left: calc(var(--sidebar-w) + 12px);
+  width: 300px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.8rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.97);
+  color: #111;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  z-index: 7;
+  font-size: 0.9rem;
+}
+#flight-info.hidden { display: none; }
+.fi-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.fi-reg { font-size: 1.25rem; font-weight: bold; }
+.fi-type { color: #666; }
+#fi-close { padding: 0.15rem 0.5rem; font-size: 0.9rem; cursor: pointer; }
+.fi-route { display: flex; align-items: center; justify-content: space-between; margin: 0.7rem 0 0.4rem; }
+.fi-end { min-width: 0; }
+.fi-right { text-align: right; }
+.fi-code { font-size: 1.7rem; font-weight: bold; letter-spacing: 0.03em; }
+.fi-city { color: #666; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.fi-arrow { font-size: 1.3rem; color: #888; }
+.fi-bar { height: 6px; border-radius: 3px; background: #ddd; overflow: hidden; }
+#fi-bar-fill { height: 100%; width: 0; background: #2f8cff; }
+.fi-phase { margin: 0.5rem 0; font-weight: bold; text-align: center; color: #1c6fd6; }
+.fi-rows { display: grid; gap: 0.25rem; }
+.fi-row { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0; border-bottom: 1px solid #eee; }
+.fi-row span { color: #666; }
+.fi-row strong { font-weight: 600; text-align: right; }
+
+body.dark #flight-info { background: rgba(28, 32, 38, 0.97); color: #e6e6e6; }
+body.dark .fi-type, body.dark .fi-city, body.dark .fi-row span { color: #9aa3ad; }
+body.dark .fi-bar { background: #3a4048; }
+body.dark .fi-row { border-bottom-color: #2e343c; }
+body.dark .fi-phase { color: #5aa2ff; }
+
+/* Phones: the card sits at the bottom of the screen, full width */
+@media (max-width: 600px) {
+  #flight-info {
+    top: auto;
+    bottom: 70px;
+    left: calc(var(--sidebar-w) + 6px);
+    right: 6px;
+    width: auto;
+    max-height: 55vh;
+  }
+}

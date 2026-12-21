@@ -288,6 +288,7 @@ function startFlight(plane, ferryToId) {
 
   plane.status = "flying";
   plane.minutesFlown = 0;
+  plane.flightSched = null;   // a timetable flight gets its printed times from runSchedules (schedule.js)
   addLog(`${plane.name} departed ${airportLabel(leg.from)} for ${airportLabel(leg.to)}` +
          `${plane.ferryToId ? " (ferry flight, no passengers)" : ""} (${needed.toLocaleString()} kg fuel)`);
   render();
@@ -352,6 +353,7 @@ function land(plane) {
   plane.flightFuelCost = 0;
   plane.flightPassengers = 0;
   plane.flightPax = null;
+  plane.flightSched = null;
   plane.status = "turnaround";
   plane.turnaroundLeft = CONFIG.turnaroundMinutes;
   if (leg.route) scheduleLanded(plane, leg);   // a scheduled flight: next leg, scheduled turnaround
