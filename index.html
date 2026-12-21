@@ -127,10 +127,36 @@
 
     <section id="panel-fuel" class="panel-section">
       <h2>Fuel</h2>
-      <p>Price: <strong id="fuel-price"></strong></p>
-      <p id="fuel-trend"></p>
-      <svg id="fuel-chart" class="fuel-chart" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
-      <p class="hint">The price changes once a day, by 0.5% to 3%. Fuel is paid automatically: each flight's fuel cost is taken from its revenue when it lands.</p>
+      <div class="fuel-hero">
+        <span class="fuel-kicker">Jet fuel today</span>
+        <strong id="fuel-price"></strong>
+        <span id="fuel-price-alt" class="fuel-sub"></span>
+        <span id="fuel-change" class="fuel-change"></span>
+      </div>
+
+      <div class="fuel-controls">
+        <div class="seg" id="fuel-range">
+          <button data-days="30">30 days</button>
+          <button data-days="90" class="active">90 days</button>
+          <button data-days="365">1 year</button>
+        </div>
+        <div class="seg" id="fuel-unit">
+          <button data-unit="kg" class="active">per kg</button>
+          <button data-unit="l">per liter</button>
+        </div>
+      </div>
+      <div class="fuel-chart-wrap">
+        <svg id="fuel-chart" class="fuel-chart" role="img" aria-label="Fuel price history"></svg>
+        <div id="fuel-tip" class="fuel-tip" hidden></div>
+      </div>
+      <div class="fuel-stats" id="fuel-stats"></div>
+
+      <h3>Your fuel use</h3>
+      <div class="fuel-stats" id="fuel-use"></div>
+
+      <p class="hint" id="fuel-next"></p>
+      <p class="hint">The price changes once a day at 00:00 UTC, by 0.5% to 3%, and drifts back toward the normal price
+        (the dashed line) over time. Fuel is paid automatically: each flight's fuel cost is taken from its revenue when it lands.</p>
     </section>
 
     <section id="panel-finance" class="panel-section">
