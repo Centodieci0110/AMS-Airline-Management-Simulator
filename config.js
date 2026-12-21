@@ -41,7 +41,6 @@ const CONFIG = {
   landingFeePerSeat: 6,            // $ per seat on the plane
   maxDemandPerDay: 3000,    // passengers per day each way between two size-10 airports
   demandSteepness: 2.6,     // higher = smaller airports get much less demand
-  demandPoolDays: 2,        // waiting passengers are kept for up to this many days
   demandVariation: 0.25,    // each route gets up to this much more or less demand than its airport sizes give (0.25 = ±25%)
   classShareVariation: 0.3, // each route's split over the cabin classes differs by up to this much (0.3 = ±30% of each share)
   resaleFraction: 0.85,      // a plane sells for this share of its purchase price
@@ -109,6 +108,96 @@ const DEMAND_CLASSES = [
   { id: "business", name: "Business",        share: 0.10, seatSpace: 2.5, priceFactor: 3   },
   { id: "first",    name: "First",           share: 0.05, seatSpace: 4,   priceFactor: 5   },
 ];
+
+// ---------- Demand (demand.js) ----------
+// Demand per day = airport sizes x route character x distance x air travel growth x season
+//                  x day of week x how well known you are x ticket price x price mood
+//                  x your bases/hubs x reputation, and on top of that connecting passengers.
+// Each factor is a number around 1 (1.2 = 20% more passengers, 0.8 = 20% fewer).
+// Every number below can be changed by hand.
+const DEMAND_SETTINGS = {
+  // ----- Distance -----
+  // Short routes lose travellers to cars, buses and trains; very long routes have fewer travellers
+  shortKm: 300,           // below this the demand starts to drop...
+  shortestKm: 100,        // ...down to shortestFactor at this distance and below
+  shortestFactor: 0.3,
+  longKm: 6000,           // above this the demand slowly drops...
+  longestKm: 15000,       // ...down to longestFactor at this distance
+  longestFactor: 0.6,
+
+  // How the distance changes the cabin class split: [km, times the normal share], straight lines in between.
+  // Almost nobody buys first class on a short flight; long flights sell more premium seats.
+  classByDistance: {
+    economy:  [[0, 1]],
+    premium:  [[500, 0.6], [2500, 1], [8000, 1.2]],
+    business: [[500, 0.6], [3000, 1], [8000, 1.3]],
+    first:    [[1500, 0], [4000, 0.6], [8000, 1.4]],
+  },
+
+  // ----- Air travel growth -----
+  growthPerYear: 0.03,     // +3% passengers every year...
+  growthFromYear: 2027,    // ...counted from 1 January of this year
+
+  // ----- Ticket price -----
+  // Right away: demand x (normal price / your price) ^ this number. Higher = reacts more to price.
+  priceElasticity: { economy: 1.3, premium: 1.0, business: 0.7, first: 0.5 },
+  // Over time: the "price mood" follows your price averaged over about this many days...
+  priceMoodDays: 14,
+  // ...and changes demand by this much per 100% above or below the normal price (economy; other classes care less)
+  priceMoodStrength: 1,
+  priceMoodLimit: 0.3,     // at most 30% fewer or 30% more passengers
+
+  // ----- How well known your airline is (awareness, per airport, 0 to 1) -----
+  awarenessFloor: 0.4,          // an unknown airline still gets 40% of the full demand
+  awarenessGain: 0.035,         // how much one flight with 180 seats teaches people at a size 3 airport
+  awarenessFadePerDay: 0.01,    // 1% of it is forgotten every day (flying keeps it up)
+  brandHalfPassengers: 1000000, // after this many passengers carried your airline is half "famous"...
+  brandShare: 0.5,              // ...which makes you known at this share of the way at every airport
+  oldSaveAwareness: 0.8,        // saves from before awareness existed start at this level where they fly
+
+  // ----- Season (northern hemisphere, the south is turned around) -----
+  // January ... December
+  seasonByMonth: [0.88, 0.90, 0.97, 1.00, 1.03, 1.10, 1.15, 1.13, 1.03, 1.00, 0.92, 1.00],
+  tropicsSeason: 0.5,      // near the equator (within 15°) the seasons count only this much
+  christmasBoost: 0.15,    // 20 December to 4 January
+  easterBoost: 0.10,       // Thursday before to Monday after Easter
+  // Airports can get "leisure: 0.5" in the airport files: holiday places get busier in summer
+  // and quieter in winter (negative numbers for ski places). 1 = up to 60% swing.
+  leisureSwing: 0.6,
+
+  // ----- Day of week, Sunday first (like JavaScript) -----
+  weekday: {
+    leisure:  [1.12, 0.98, 0.90, 0.93, 1.02, 1.15, 0.90],   // economy and premium economy
+    business: [0.85, 1.18, 1.05, 1.05, 1.12, 1.15, 0.60],   // business and first
+  },
+
+  // ----- Time of day: when passengers turn up at the airport, local time, 00:00 to 23:00 -----
+  hourly: {
+    shortLeisure:  [0.15, 0.08, 0.05, 0.05, 0.10, 0.40, 1.10, 1.50, 1.50, 1.35, 1.25, 1.20,
+                    1.15, 1.15, 1.20, 1.30, 1.45, 1.55, 1.50, 1.35, 1.15, 0.90, 0.60, 0.30],
+    shortBusiness: [0.05, 0.02, 0.02, 0.02, 0.05, 0.40, 1.80, 2.40, 2.00, 1.40, 1.00, 0.80,
+                    0.70, 0.70, 0.80, 1.10, 1.60, 2.10, 2.00, 1.50, 1.00, 0.60, 0.30, 0.10],
+    long:          [0.60, 0.45, 0.30, 0.25, 0.30, 0.50, 0.80, 1.00, 1.10, 1.10, 1.10, 1.10,
+                    1.10, 1.10, 1.10, 1.15, 1.20, 1.30, 1.40, 1.50, 1.50, 1.40, 1.20, 0.90],
+  },
+  longHaulFromKm: 2500,    // from here the long haul pattern starts to mix in...
+  longHaulFullKm: 5000,    // ...and from here it is used alone
+  // Waiting passengers don't wait forever: half of them give up after this many hours
+  giveUpHoursShort: 8,
+  giveUpHoursLong: 16,
+
+  // ----- Connecting passengers through your hubs -----
+  connectionShare: 0.4,    // people prefer nonstop: a connection gets at most 40% of the demand a nonstop would...
+  connectionNonstopPax: 100,  // ...less between big airports, where other airlines fly nonstop: with this many
+                              // passengers per day between the two airports (from their sizes) it is halved
+  fullDetour: 1.1,         // flying via the hub up to 1.1 x the direct distance is fine...
+  maxDetour: 1.4,          // ...at 1.4 x or more nobody wants it
+  throughFareDiscount: 0.15,   // a connecting ticket costs 15% less than two separate tickets
+  minConnectMinutes: { domestic: 45, international: 60, longHaul: 90 },
+  maxConnectHours: 6,      // connecting passengers give up after waiting this long at the hub
+  minConnectingPerDay: 1,  // connecting trips with fewer passengers per day than this are left out...
+  maxConnectingTrips: 2000,   // ...and only this many of the biggest ones count (keeps big networks fast)
+};
 
 // Used for any maintenance value you have not filled in for a model.
 // hours / flights = check interval, cost = share of the plane's price, downtime = hours out of service.

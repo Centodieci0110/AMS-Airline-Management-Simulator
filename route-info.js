@@ -15,16 +15,17 @@ function findRoute(idA, idB) {
 function demandSummary(fromId, toId) {
   const existing = findRoute(fromId, toId);
   const route = existing || makeRoute(fromId, toId);
-  const hubFactor = hubDemandFactor(route);
-  const now = demandPerDay(route);                // with hubs, at the ticket price
+  const demand = routeDemand(route, { explain: true });   // today's demand and the factors behind it (demand.js)
+  const now = demand.total;
   const split = demandSplit(route, now);          // whole passengers per class
   return {
     route: route,
     existing: Boolean(existing),
     from: AIRPORT_BY_ID[fromId],
     to: AIRPORT_BY_ID[toId],
-    base: route.demand,                           // at the base price, without hubs
-    hubFactor: hubFactor,
+    base: demand.base,                            // from the airport sizes alone
+    factors: demand.factors,
+    connecting: existing ? connectingPerDay(route) : { total: 0, places: 0 },
     now: now,
     perClass: DEMAND_CLASSES.map(c => ({ name: c.name, pax: split[c.id],
                                          price: classTicketPrice(route.ticketPrice, c.id) })),
@@ -97,10 +98,8 @@ function showRouteInfo(box, fromId, toId, plane) {
   w.table(["Class", "Passengers / day", "Ticket"],
           s.perClass.map(c => [c.name, formatDemand(c.pax), `$${c.price.toLocaleString()}`]));
 
-  const notes = [];
-  if (s.hubFactor > 1) notes.push(`includes +${Math.round((s.hubFactor - 1) * 100)}% from your bases/hubs`);
-  if (r.ticketPrice !== r.basePrice) notes.push(`${formatDemand(s.base * s.hubFactor)} at the base price of $${r.basePrice}`);
-  if (notes.length > 0) w.line(`(${notes.join(", ")})`, "hint");
+  demandBreakdown(w, s);
+  hourlyChart(box, s);
 
   // ----- With the chosen plane (New Route dialog) -----
   if (plane) {
@@ -180,6 +179,59 @@ function planeFlightInfo(w, plane, s) {
   if (s.now >= 1) {
     w.line(`Daily demand fills about ${(s.now / plane.seats).toFixed(1)} full flights each way with this plane.`);
   }
+}
+
+// Why the route has the demand it has: every factor and what it does
+function demandBreakdown(w, s) {
+  w.heading("Why this demand");
+  const rows = [[`Airport sizes (${s.from.size} and ${s.to.size})`, formatDemand(s.base)]];
+  s.factors.forEach(f => rows.push([f.label, percentText(f.factor)]));
+  rows.push(["Demand today, each way", formatDemand(s.now)]);
+  w.table(["", "Passengers / day"], rows);
+  if (s.connecting.total >= 0.5) {
+    w.line(`+ about ${formatDemand(s.connecting.total)} connecting passengers per day each way, ` +
+           `flying on to or coming from ${s.connecting.places} other place${s.connecting.places === 1 ? "" : "s"} via your hubs.`, "demand-ok");
+  } else if (!s.existing && (hubTier(s.from.id) === HUB_TIERS.hub || hubTier(s.to.id) === HUB_TIERS.hub)) {
+    w.line("This route touches one of your hubs, so passengers can also change planes there to and from your other routes.", "hint");
+  }
+}
+
+// "same as your clock", "your clock +1 h", "your clock −6 h 30 min"
+function clockDifferenceText(airport) {
+  const diff = airportOffsetMinutes(airport, state.clockMs) + new Date(state.clockMs).getTimezoneOffset();
+  if (diff === 0) return "same as your clock";
+  const sign = diff > 0 ? "+" : "−";
+  const m = Math.abs(diff);
+  return `your clock ${sign}${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}`;
+}
+
+// A small bar chart: when passengers turn up at the airport, in local time
+function hourlyChart(box, s) {
+  const values = hourlyProfile(s.route);
+  const max = Math.max(...values);
+  const W = 24 * 12, H = 60;
+  const bars = values.map((v, h) => {
+    const height = Math.max(1, (v / max) * (H - 14));
+    return `<rect x="${h * 12 + 1}" y="${H - 12 - height}" width="10" height="${height}" class="hc-bar${v >= 1.25 ? " hc-peak" : ""}"><title>${String(h).padStart(2, "0")}:00 - ${Math.round(v * 100)}% of an average hour</title></rect>`;
+  }).join("");
+  const labels = [0, 6, 12, 18].map(h => `<text x="${h * 12 + 1}" y="${H - 1}" class="hc-label">${String(h).padStart(2, "0")}:00</text>`).join("");
+  const heading = document.createElement("h3");
+  heading.className = "info-heading";
+  heading.textContent = "Best departure times";
+  box.appendChild(heading);
+  const wrap = document.createElement("div");
+  wrap.className = "hourly-chart";
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Passengers per hour of the day">${bars}${labels}</svg>`;
+  box.appendChild(wrap);
+  const p = document.createElement("p");
+  p.className = "hint";
+  const zoneText = ap => {
+    const t = airportLocalTime(ap, state.clockMs);
+    return `${airportCode(ap)} ${utcOffsetText(t.offset)} (${clockDifferenceText(ap)})`;
+  };
+  p.textContent = `Passengers turn up at the airport following this pattern, in local time at each end: ` +
+    `${zoneText(s.from)}, ${zoneText(s.to)}. Passengers who wait too long give up, so flights at busy hours fill up best.`;
+  box.appendChild(p);
 }
 
 // ---------- The Route info page ----------

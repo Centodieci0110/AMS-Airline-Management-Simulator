@@ -24,6 +24,7 @@ const state = {
   settings: { planeSize: 2, theme: "dark", showRoutes: true },
   airline: { name: "", foundedMs: Date.now() },   // the airline's name and when it started (airline.js)
   stats: { flights: 0, ferryFlights: 0, passengers: 0 },   // counted when each flight lands
+  awareness: {},             // how well known your airline is at each airport, 0 to 1 (demand.js)
 };
 
 // How fast the game runs compared to real time. 1 = real time. 0 = paused.
@@ -105,6 +106,7 @@ function loadGame() {
     if (!state.hubs[state.deliveryAirportId]) state.deliveryAirportId = Object.keys(state.hubs)[0];
     state.settings = Object.assign(state.settings, saved.settings);
     loadAirlineProfile(saved);
+    loadAwareness(saved);
     
     // Routes: rebuild them from the airport codes, keep the saved ticket prices
     state.routes = saved.routes
@@ -113,6 +115,7 @@ function loadGame() {
         const route = makeRoute(r.aId, r.bId);
         if (r.ticketPrice >= 1) route.ticketPrice = r.ticketPrice;
         if (r.waiting && typeof r.waiting.a === "object") route.waiting = r.waiting;   // old saves had one number per end
+        loadRouteDemand(route, r);   // price mood and connecting passengers (demand.js)
         return route;
       });
 

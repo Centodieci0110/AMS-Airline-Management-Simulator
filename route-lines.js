@@ -175,7 +175,8 @@ function openMapRouteDialog(idA, idB) {
   w.table(["Class", "Passengers / day", "Ticket"],
           s.perClass.map(c => [c.name, formatDemand(c.pax), `$${c.price.toLocaleString()}`]));
   if (s.existing && r.waiting) {
-    w.line(`Waiting now: ${codeA} ${waitingByClass(r.waiting.a)}, ${codeB} ${waitingByClass(r.waiting.b)}.`, "hint");
+    w.line(`Waiting now: ${codeA} ${waitingByClass(r.waiting.a)}, ${codeB} ${waitingByClass(r.waiting.b)}. ` +
+           connectingWaitingText(r), "hint");
   }
 
   // ----- Money made so far -----

@@ -511,6 +511,10 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 .demand-table th, .demand-table td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid #ddd; }
 .demand-table td:nth-child(n+2), .demand-table th:nth-child(n+2) { text-align: right; }
 .demand-warning { color: #c0392b; }
+.hourly-chart svg { width: 100%; height: auto; max-height: 90px; display: block; }
+.hc-bar { fill: #64748b; }
+.hc-peak { fill: #38bdf8; }
+.hc-label { font-size: 8px; fill: currentColor; opacity: 0.7; }
 .demand-ok { color: #2e7d32; }
 body.dark .demand-table th, body.dark .demand-table td { border-bottom-color: #3a424b; }
 body.dark .demand-warning { color: #ff8a80; }

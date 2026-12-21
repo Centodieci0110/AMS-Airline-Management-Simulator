@@ -58,6 +58,14 @@ function nextCheckText(plane) {
   return `${Math.round(best.hours).toLocaleString()}h to ${letter} check`;
 }
 
+// "Connecting passengers waiting: 12 at OSL, 3 at ARN. " or ""
+function connectingWaitingText(route) {
+  const a = connectingWaiting(route, "a"), b = connectingWaiting(route, "b");
+  if (a + b === 0) return "";
+  return `Connecting passengers waiting: ${a} at ${airportCode(AIRPORT_BY_ID[route.aId])}, ` +
+         `${b} at ${airportCode(AIRPORT_BY_ID[route.bId])}. `;
+}
+
 // The daily demand of a route (each way), split over the cabin classes
 function demandByClass(route) {
   const split = demandSplit(route, demandPerDay(route));
@@ -596,7 +604,7 @@ function openRouteDialog(plane) {
   box.querySelector(".rd-title").textContent = `${airportCode(A)} ⇄ ${airportCode(B)}`;
   box.querySelector(".rd-places").textContent = `${airportLabel(A)} ⇄ ${airportLabel(B)}`;
   box.querySelector(".rd-facts").textContent =
-    `${route.distanceKm} km · base demand ${formatDemand(route.demand)} passengers per day each way · ` +
+    `${route.distanceKm} km · ${formatDemand(demandPerDay(route))} passengers per day each way today · ` +
     `base ticket price $${route.basePrice}`;
   box.querySelector(".rd-etops").textContent = etopsRouteText(plane, route);
 
@@ -647,6 +655,7 @@ function renderRouteDialog() {
     `Demand at this price: ${formatDemand(demandPerDay(route))} passengers per day each way ` +
     `(${classNames}: ${demandByClass(route)}). ` +
     `Waiting now, ${route.a}: ${waitingByClass(route.waiting.a)}, ${route.b}: ${waitingByClass(route.waiting.b)}. ` +
+    connectingWaitingText(route) +
     `Ticket prices: ${classPriceText(route)}.`;
   const names = state.planes.filter(p => p.routeId === route.id).map(p => p.name);
   box.querySelector(".rd-planes").textContent =
