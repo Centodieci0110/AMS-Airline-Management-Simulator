@@ -170,6 +170,13 @@ function runSchedules() {
     }
     plane.routeId = ensureRoute(leg.from, leg.to).id;
     startFlight(plane, null);
+    if (plane.status === "flying") {
+      // The times printed in the timetable, shown on the flight info card (flight-info.js)
+      plane.flightSched = {
+        depMs: sched.cycleStartMs + leg.depOffset * 60000,
+        arrMs: sched.cycleStartMs + leg.arrOffset * 60000,
+      };
+    }
   });
 }
 

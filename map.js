@@ -14,6 +14,7 @@ function buildMap() {
 
   // Clicking the map closes the open panel
   map.on("click", () => {
+    closeFlightInfo();
     if (openPanel) showPanel(openPanel);
   });
 }
@@ -131,7 +132,8 @@ function parkedAngle(plane) {
 function createMapPlane(plane) {
   const [here] = routeEnds(plane);
   const marker = L.marker(here, { icon: makePlaneIcon(plane.modelId), interactive: false, keyboard: false }).addTo(map);
-  return {
+  const item = {
+    planeId: plane.id,
     marker: marker,
     el: marker.getElement().querySelector(".plane-icon"),
     modelId: plane.modelId,
@@ -140,6 +142,8 @@ function createMapPlane(plane) {
     flight: null,       // the lines of the latest flight
     wasFlying: false,
   };
+  hookPlaneClick(item, item.planeId);   // a click on a flying plane opens its flight info card (flight-info.js)
+  return item;
 }
 
 function removeFlightLines(flight) {
@@ -238,6 +242,10 @@ function updateMapFlights() {
     }
 
     item.marker.setLatLng(position);
+    // Only flying planes can be clicked, so parked ones don't cover the route lines at airports
+    const markerEl = item.marker.getElement();
+    markerEl.classList.toggle("plane-clickable", plane.status === "flying");
+    markerEl.classList.toggle("plane-selected", plane.id === flightInfoPlaneId);
 
     // Leaflet puts markers on whole pixels. At low zoom that makes slow planes
     // jump and shake, so the remaining fraction of a pixel is added back here.
@@ -253,6 +261,7 @@ function updateMapFlights() {
 function startMapAnimation() {
   function frame() {
     updateMapFlights();
+    updateFlightInfo(Math.min(performance.now() - lastTickTime, CONFIG.tickMs * 1.5) / 60000 * gameSpeed);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -350,6 +359,7 @@ function applyPlaneSize() {
   Object.values(mapPlanes).forEach(item => {
     item.marker.setIcon(makePlaneIcon(item.modelId));
     item.el = item.marker.getElement().querySelector(".plane-icon");
+    hookPlaneClick(item, item.planeId);
   });
 }
 

@@ -1153,3 +1153,15 @@ const MIN_AIRBORNE_MINUTES = 12;   // the shortest time in the air, so very shor
 const TAXI_SIZE_BASE = 0.4;        // taxi time = base time x (TAXI_SIZE_BASE + TAXI_SIZE_PER_POINT x airport size)
 const TAXI_SIZE_PER_POINT = 0.12;
 const TAXI_FUEL_FACTOR = 0.15;     // taxiing burns this share of the cruise fuel per hour
+// ---------- Flight info card (click a flying plane on the map, see flight-info.js) ----------
+// Cruise altitude in feet per aircraft category. To change one model, add cruiseAltFt to its line in PLANE_MODELS.
+// Short flights do not climb this high: they level off lower (see flightStateAt in flight-profile.js).
+const CRUISE_ALTITUDE_FT = {
+  "Turboprop":    24000,
+  "Regional jet": 35000,
+  "Narrowbody":   36000,
+  "Widebody":     38000,
+};
+const MIN_CRUISE_ALTITUDE_FT = 8000;   // even the shortest hop climbs at least this high
+const ROTATE_SPEED_SHARE = 0.3;        // the plane lifts off (and touches down) at this share of its cruise speed
+const TAXI_SPEED_KMH = 30;             // shown while taxiing (about 16 knots)
