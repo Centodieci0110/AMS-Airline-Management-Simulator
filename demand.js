@@ -230,7 +230,7 @@ function airportSeason(airport, ms) {
   let f = seasonCurve(pos);
   if (Math.abs(airport.lat) < 15) f = 1 + (f - 1) * DS.tropicsSeason;
   // Holiday places: +leisure in summer, −leisure in winter (summer = July in the north)
-  const leisure = Number(airport.leisure) || 0;
+  const leisure = Number(airport.leisure ?? LEISURE_AIRPORTS[airport.id]) || 0;
   if (leisure) {
     const summerness = Math.cos(((pos - 6.5) / 12) * 2 * Math.PI);   // 1 in mid July, −1 in mid January
     f *= Math.max(0.1, 1 + leisure * DS.leisureSwing * summerness);
@@ -329,6 +329,11 @@ function reputationFactor(route) {
 
 // ---------- The normal ticket price ----------
 function normalTicketPrice(distanceKm) {
+  return Math.round(pointsValue(FARE_CURVE, distanceKm));
+}
+
+// The normal price before FARE_CURVE (saves from before it are scaled to the new prices)
+function oldNormalTicketPrice(distanceKm) {
   return Math.round(40 + 0.1 * distanceKm);
 }
 

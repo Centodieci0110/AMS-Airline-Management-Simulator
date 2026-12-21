@@ -75,6 +75,7 @@ function demandByClass(route) {
 // A short line about what the plane is doing, or "" if it is simply ready
 function planeStatusText(plane) {
   const here = AIRPORT_BY_ID[plane.locationId];
+  if (isHeldAtGate(plane)) return delayStatusText(plane);   // delays.js
   if (plane.status === "flying") {
     const remaining = Math.max(0, flightDurationMinutes(plane) - plane.minutesFlown);
     return `${plane.ferryToId ? "Ferry flight" : "Flying"}, lands in ${formatHM(remaining)}${realTimeNote(remaining)}`;

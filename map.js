@@ -219,7 +219,7 @@ function updateMapFlights() {
       }
 
       const minutes = plane.minutesFlown + (plane.minutesFlown === 0 ? 0 : extraMinutes);
-      const progress = flightProgress(plane, minutes);
+      const progress = flightProgress(plane, minutesOffBlock(plane, minutes));   // still at the gate while delayed
 
       const line = item.flight.line;
       const spot = pointOnLine(line, progress);

@@ -8,7 +8,7 @@ const state = {
   registrations: {},                              // how many registrations each format has handed out
   planes: [],
   routes: [],
-  finance: { income: 0, fuel: 0, fees: 0, fuelBought: 0, upgrades: 0, checks: 0, repairs: 0, hubs: 0, leaseRent: 0, interest: 0, leaseFees: 0, byRoute: {} },
+  finance: { income: 0, fuel: 0, fees: 0, fuelBought: 0, upgrades: 0, checks: 0, repairs: 0, hubs: 0, leaseRent: 0, interest: 0, leaseFees: 0, compensation: 0, byRoute: {} },
     fuel: {
     price: CONFIG.fuelBasePricePerKg,      // current market price, $ per kg
     history: [CONFIG.fuelBasePricePerKg],
@@ -24,6 +24,7 @@ const state = {
   settings: { planeSize: 2, theme: "dark", showRoutes: true },
   airline: { name: "", foundedMs: Date.now() },   // the airline's name and when it started (airline.js)
   stats: { flights: 0, ferryFlights: 0, passengers: 0 },   // counted when each flight lands
+  punctuality: { days: {} },   // on-time flights per day (delays.js)
   awareness: {},             // how well known your airline is at each airport, 0 to 1 (demand.js)
 };
 
@@ -107,6 +108,7 @@ function loadGame() {
     state.settings = Object.assign(state.settings, saved.settings);
     loadAirlineProfile(saved);
     loadAwareness(saved);
+    loadPunctuality(saved);   // delays.js
     
     // Routes: rebuild them from the airport codes, keep the saved ticket prices
     state.routes = saved.routes
@@ -118,6 +120,11 @@ function loadGame() {
         route.prices = (r.prices && CLASS_IDS.every(id => r.prices[id] >= 1))
           ? Object.assign({}, r.prices)
           : CLASS_IDS.reduce((o, id) => { o[id] = classTicketPrice(route.ticketPrice, id); return o; }, {});
+        // Saves from before FARE_CURVE: keep how far each price is from normal, at the new normal prices
+        if (r.fareVersion !== FARE_VERSION) {
+          const scale = route.basePrice / oldNormalTicketPrice(route.distanceKm);
+          CLASS_IDS.forEach(id => { route.prices[id] = Math.max(1, Math.round(route.prices[id] * scale)); });
+        }
         route.ticketPrice = route.prices.economy;
         if (r.waiting && typeof r.waiting.a === "object") route.waiting = r.waiting;   // old saves had one number per end
         loadRouteDemand(route, r);   // price mood and connecting passengers (demand.js)

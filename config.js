@@ -161,8 +161,8 @@ const DEMAND_SETTINGS = {
   tropicsSeason: 0.5,      // near the equator (within 15°) the seasons count only this much
   christmasBoost: 0.15,    // 20 December to 4 January
   easterBoost: 0.10,       // Thursday before to Monday after Easter
-  // Airports can get "leisure: 0.5" in the airport files: holiday places get busier in summer
-  // and quieter in winter (negative numbers for ski places). 1 = up to 60% swing.
+  // Holiday places (LEISURE_AIRPORTS below, or "leisure": 0.5 in the airport files) get busier in
+  // summer and quieter in winter; negative numbers for winter places. 1 = up to 60% swing.
   leisureSwing: 0.6,
 
   // ----- Day of week, Sunday first (like JavaScript) -----
@@ -197,6 +197,51 @@ const DEMAND_SETTINGS = {
   maxConnectHours: 6,      // connecting passengers give up after waiting this long at the hub
   minConnectingPerDay: 1,  // connecting trips with fewer passengers per day than this are left out...
   maxConnectingTrips: 2000,   // ...and only this many of the biggest ones count (keeps big networks fast)
+};
+
+// How much of a holiday place each airport is (demand.js). Positive = busy in the local summer,
+// negative = busy in the local winter (ski places, and "winter sun" places like the Canary Islands
+// or the Caribbean). 1 = up to 60% more passengers in high season and 60% fewer in low season.
+// A "leisure" value in the airport files wins over this list. Add or change airports as you like.
+const LEISURE_AIRPORTS = {
+  LEPA: 1.0, LEIB: 1.0, LEMH: 1.0, LEAL: 0.6, LEMG: 0.5, LERS: 0.6, LEGE: 0.7, LGIR: 1.0,
+  LGRP: 1.0, LGKO: 1.0, LGSR: 1.0, LGMK: 1.0, LGKR: 1.0, LGZA: 1.0, LGSA: 0.9, LGKF: 1.0,
+  LGSK: 1.0, LGTS: 0.3, LTAI: 0.9, LTFE: 1.0, LTBS: 1.0, LTFG: 1.0, LCPH: 0.6, LCLK: 0.4,
+  LMML: 0.5, LPFR: 0.8, LDDU: 1.0, LDSP: 1.0, LDZD: 1.0, LDPL: 1.0, LYTV: 1.0, LIEO: 1.0,
+  LIEE: 0.6, LICC: 0.4, LICJ: 0.4, LIBR: 0.6, LFKJ: 0.9, LFKB: 0.9, LFMN: 0.4, LFTH: 0.5,
+  LWOH: 1.0, LATI: 0.5, LBBG: 1.0, LBWN: 1.0, DTTJ: 0.7, DTMB: 0.7, BIKF: 0.3, GCTS: -0.4,
+  GCXO: -0.3, GCLP: -0.4, GCRR: -0.3, GCFV: -0.3, GCHI: -0.3, HEGN: -0.3, HESH: -0.3, GMMX: -0.2,
+  MMUN: -0.4, MMSD: -0.4, MMPR: -0.4, KEYW: -0.4, TNCA: -0.3, TNCC: -0.3, MYNN: -0.3, MYEF: -0.3,
+  TJSJ: -0.2, MDPC: -0.4, MDPP: -0.3, TBPB: -0.4, TFFR: -0.3, TFFF: -0.3, TAPA: -0.4, MKJS: -0.4,
+  MWCR: -0.4, TXKF: -0.3, VRMM: -0.4, VTSP: -0.5, VTSM: -0.4, LOWI: -0.6, LOWS: -0.3, LFLB: -0.8,
+  LFLS: -0.3, EFRO: -0.7, EFKT: -0.9, EFIV: -0.7, ESNQ: -0.4, ENTC: -0.2, KEGE: -0.9, KASE: -0.8,
+  KHDN: -0.8, KJAC: -0.5, KSUN: -0.6, NZQN: -0.4, WADD: -0.3, NFFN: -0.2, NTAA: -0.2,
+};
+
+// The normal economy ticket price for a distance: [km, $] points, straight lines in between.
+// About what an average one-way economy ticket costs: short flights cost more per km than long ones.
+const FARE_CURVE = [
+  [0, 45], [300, 85], [800, 120], [1500, 160], [3000, 250], [6000, 420], [10000, 620], [16000, 900],
+];
+
+// ---------- Delays (delays.js) ----------
+// Each departure can be held at the gate. Every cause is rolled separately; the longest one counts.
+const DELAY_SETTINGS = {
+  groundChance: 0.10,          // ground handling, boarding, baggage: 10% of departures...
+  groundMeanMin: 12,           // ...about 12 minutes on average
+  atcChancePerSize: 0.012,     // air traffic control: more at big airports (size 10 = 12%)
+  atcMeanMin: 18,
+  weatherChance: 0.03,         // weather, anywhere
+  winterWeatherChance: 0.10,   // extra in winter, far from the equator (snow, de-icing)
+  weatherMeanMin: 30,
+  technicalChance: 0.02,       // technical problems: more for planes that need much maintenance and worn planes
+  technicalMeanMin: 60,
+  maxDelayMin: 300,
+  onTimeMinutes: 15,           // landing up to 15 minutes late still counts as on time (as airlines count it)
+  keepDays: 90,                // on-time numbers are kept this many days
+  // Passengers on a flight that lands 3 hours late or more get compensation (like the EU rules):
+  // [up to this many km, $ per passenger]
+  compensation: { minDelayMin: 180, bands: [[1500, 270], [3500, 430], [Infinity, 650]] },
 };
 
 // Used for any maintenance value you have not filled in for a model.

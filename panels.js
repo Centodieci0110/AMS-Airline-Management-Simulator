@@ -219,7 +219,7 @@ function renderFuelPanel() {
 
 function renderFinancePanel() {
   const f = state.finance;
-  const operating = f.income - f.fuel - f.fees - f.checks - f.repairs - f.hubs - f.leaseRent - f.interest - f.leaseFees;
+  const operating = f.income - f.fuel - f.fees - f.checks - f.repairs - f.hubs - f.leaseRent - f.interest - f.leaseFees - (f.compensation || 0);
 
   document.getElementById("finance-summary").innerHTML = `
     <span>Money</span><span>${formatBalance(state.money)}</span>
@@ -232,6 +232,7 @@ function renderFinancePanel() {
     <span>Lease rent</span><span>-$${f.leaseRent.toLocaleString()}</span>
     <span>Loan interest</span><span>-$${f.interest.toLocaleString()}</span>
     <span>Lease and loan fees</span><span>-$${f.leaseFees.toLocaleString()}</span>
+    <span>Delay compensation</span><span>-$${(f.compensation || 0).toLocaleString()}</span>
     <span>Operating profit</span><span class="${operating < 0 ? "row-bad" : "row-good"}">${formatMoney(operating)}</span>`;
 
   renderContractsPanel();
