@@ -90,11 +90,24 @@ function airlineProfile() {
       countries: countries.size,
     },
     traffic: { ...state.stats },
+    awareness: awarenessSummary(),
     results: { revenue: f.income, costs, profit: f.income - costs },
     // Coming in later updates
     subsidiaries: null,
     employees: null,
     isPublic: false,
+  };
+}
+
+// How well known the airline is: airline-wide and at its best-known airports
+function awarenessSummary() {
+  const list = Object.keys(state.awareness || {})
+    .map(id => ({ id, value: airportAwareness(id) }))
+    .sort((x, y) => y.value - x.value);
+  return {
+    brand: brandAwareness() * DEMAND_SETTINGS.brandShare,
+    wellKnown: list.filter(x => x.value >= 0.5).length,
+    top: list.slice(0, 5),
   };
 }
 
@@ -173,6 +186,14 @@ function airlinePageHtml(p) {
       <span>Passenger flights</span><span>${n(p.traffic.flights)}</span>
       <span>Ferry flights</span><span>${n(p.traffic.ferryFlights)}</span>
     </div>
+
+    <h3>How well known you are</h3>
+    <div class="specs">
+      <span>Everywhere (from passengers carried)</span><span>${Math.round(p.awareness.brand * 100)}%</span>
+      <span>Airports where most people know you</span><span>${n(p.awareness.wellKnown)}</span>
+      ${p.awareness.top.map(x => `<span>${escapeHtml(airportShortName(x.id))}</span><span>${Math.round(x.value * 100)}%</span>`).join("")}
+    </div>
+    <p class="hint">Every flight makes you better known at both ends, and people slowly forget airlines they don't see. Better known = more passengers.</p>
 
     <h3>Financial results (all time)</h3>
     <div class="specs">
