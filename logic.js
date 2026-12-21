@@ -96,10 +96,12 @@ function toCity(plane) {
 
 function flightDurationMinutes(plane) {
   const leg = currentLeg(plane);
-  return leg ? flightProfile(plane, leg.from, leg.to, leg.distanceKm).block : 0;
+  // Time held at the gate (delays.js) comes first
+  return leg ? flightProfile(plane, leg.from, leg.to, leg.distanceKm).block + (plane.flightDelay || 0) : 0;
 }
 
 // Demand (airport sizes, seasons, time of day, awareness, prices, connections) is in demand.js
+const FARE_VERSION = 2;   // 2 = normal prices from FARE_CURVE
 
 function addLog(text) {
   state.log.unshift(`[${formatStamp(state.clockMs)}] ${text}`);
@@ -212,6 +214,7 @@ function startFlight(plane, ferryToId) {
 
   plane.status = "flying";
   plane.minutesFlown = 0;
+  applyDepartureDelay(plane, leg.from);   // maybe held at the gate for a while (delays.js)
   plane.flightSched = null;   // a timetable flight gets its printed times from runSchedules (schedule.js)
   addLog(`${plane.name} departed ${airportLabel(leg.from)} for ${airportLabel(leg.to)}` +
          `${plane.ferryToId ? " (ferry flight, no passengers)" : ""} (${needed.toLocaleString()} kg fuel)`);
@@ -263,7 +266,10 @@ function land(plane) {
     stats.costs += flight.fuel + flight.fee;
 
     deliverConnections(plane, leg.from.id, leg.to.id);   // passengers changing planes here (demand.js)
-    addLog(`${plane.name} landed in ${airportLabel(leg.to)}: ${flight.passengers}/${plane.seats} pax, ` +
+    const block = flightProfile(plane, leg.from, leg.to, leg.distanceKm).block;
+    const late = recordArrival(plane, leg, block, flight.passengers || 0);   // on time or late (delays.js)
+    addLog(`${plane.name} landed in ${airportLabel(leg.to)}${late > DELAY_SETTINGS.onTimeMinutes ? ` ${formatHM(late)} late` : ""}: ` +
+           `${flight.passengers}/${plane.seats} pax, ` +
            `${formatMoney(flight.profit)} (income $${flight.income.toLocaleString()}, ` +
            `fuel used $${flight.fuel.toLocaleString()}, fee $${flight.fee.toLocaleString()})`);
   } else {
@@ -282,6 +288,8 @@ function land(plane) {
   plane.flightDiscount = 0;
   plane.flightOnward = null;
   plane.flightSched = null;
+  plane.flightDelay = 0;
+  plane.flightDelayReason = "";
   plane.status = "turnaround";
   plane.turnaroundLeft = CONFIG.turnaroundMinutes;
   if (leg.route) scheduleLanded(plane, leg);   // a scheduled flight: next leg, scheduled turnaround
@@ -387,6 +395,7 @@ function makeRoute(idA, idB) {
   const character = routeCharacter(A.id, B.id);
   const route = {
     id: `${A.id}-${B.id}`,
+    fareVersion: FARE_VERSION,             // prices use FARE_CURVE (config.js)
     aId: A.id,
     bId: B.id,
     a: airportLabel(A),

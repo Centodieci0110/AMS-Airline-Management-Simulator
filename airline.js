@@ -25,6 +25,8 @@ function loadAirlineProfile(saved) {
     flights: Number.isFinite(st.flights) ? st.flights : pastFlights,
     ferryFlights: Number.isFinite(st.ferryFlights) ? st.ferryFlights : 0,
     passengers: Number.isFinite(st.passengers) ? st.passengers : 0,
+    arrivals: Number.isFinite(st.arrivals) ? st.arrivals : 0,   // passenger flights counted for on-time (delays.js)
+    onTime: Number.isFinite(st.onTime) ? st.onTime : 0,
   };
 }
 
@@ -67,7 +69,7 @@ function airlineProfile() {
     .sort((x, y) => x.name.localeCompare(y.name, "en", { numeric: true }));   // A to Z
 
   const f = state.finance;
-  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees;
+  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0);
 
   return {
     name: airlineDisplayName(),
@@ -91,6 +93,8 @@ function airlineProfile() {
     },
     traffic: { ...state.stats },
     awareness: awarenessSummary(),
+    punctuality: { month: punctualitySummary(30), week: punctualitySummary(7),
+                   allTime: { flights: state.stats.arrivals || 0, onTime: state.stats.onTime || 0 } },
     results: { revenue: f.income, costs, profit: f.income - costs },
     // Coming in later updates
     subsidiaries: null,
@@ -109,6 +113,15 @@ function awarenessSummary() {
     wellKnown: list.filter(x => x.value >= 0.5).length,
     top: list.slice(0, 5),
   };
+}
+
+// "87% (104 of 120 flights)" rows for the last 7 days, 30 days and all time
+function punctualityRows(p) {
+  const pct = (onTime, flights) => flights ? `${Math.round(onTime / flights * 100)}% (${onTime.toLocaleString()} of ${flights.toLocaleString()} flights)` : "–";
+  return `<span>Last 7 days</span><span>${pct(p.week.onTime, p.week.flights)}</span>` +
+         `<span>Last 30 days</span><span>${pct(p.month.onTime, p.month.flights)}</span>` +
+         `<span>Average delay, last 30 days</span><span>${p.month.flights ? Math.round(p.month.averageLate) + " min" : "–"}</span>` +
+         `<span>All time</span><span>${pct(p.allTime.onTime, p.allTime.flights)}</span>`;
 }
 
 // ---------- Drawing ----------
@@ -186,6 +199,12 @@ function airlinePageHtml(p) {
       <span>Passenger flights</span><span>${n(p.traffic.flights)}</span>
       <span>Ferry flights</span><span>${n(p.traffic.ferryFlights)}</span>
     </div>
+
+    <h3>On time</h3>
+    <div class="specs">
+      ${punctualityRows(p.punctuality)}
+    </div>
+    <p class="hint">A flight is on time if it lands no more than ${DELAY_SETTINGS.onTimeMinutes} minutes after its scheduled time. Flights that land 3 hours late or more pay passengers compensation.</p>
 
     <h3>How well known you are</h3>
     <div class="specs">

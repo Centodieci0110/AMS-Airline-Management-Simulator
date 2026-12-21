@@ -187,6 +187,10 @@ function openMapRouteDialog(idA, idB) {
     w.line(`${stats.flights} flights · revenue $${stats.income.toLocaleString()} · ` +
            `costs $${stats.costs.toLocaleString()} · ${formatMoney(profit)} ` +
            `(${formatMoney(Math.round(profit / stats.flights))} per flight)`);
+    if (stats.arrivals > 0) {
+      w.line(`On time: ${Math.round((stats.onTime || 0) / stats.arrivals * 100)}% of ${stats.arrivals} flights ` +
+             `(landed at most ${DELAY_SETTINGS.onTimeMinutes} min late).`, "hint");
+    }
   }
 
   dialog.querySelector("#mr-more").onclick = () => {

@@ -91,9 +91,11 @@ function flightInfo(plane, minutes) {
   const leg = currentLeg(plane);
   if (!leg) return null;
   const profile = flightProfile(plane, leg.from, leg.to, leg.distanceKm);
-  const t = Math.min(minutes, profile.block);
+  const delay = plane.flightDelay || 0;            // minutes held at the gate first (delays.js)
+  const sinceOffBlock = minutes - delay;            // below 0 = still at the gate
+  const t = clamp(sinceOffBlock, 0, profile.block);
   const now = state.clockMs + (minutes - plane.minutesFlown) * 60000;
-  const actualDepMs = now - t * 60000;              // when it left the gate
+  const actualDepMs = now - sinceOffBlock * 60000;  // when it leaves (or left) the gate
   const estArrMs = actualDepMs + profile.block * 60000;
   const sched = plane.flightSched;
   const model = modelOf(plane) || {};
@@ -101,11 +103,14 @@ function flightInfo(plane, minutes) {
     from: leg.from, to: leg.to,
     ferry: !!plane.ferryToId,
     state: flightStateAt(plane, profile, t),
-    schedDepMs: sched ? sched.depMs : actualDepMs,  // a flight flown by hand leaves "on time"
-    schedArrMs: sched ? sched.arrMs : estArrMs,
+    atGate: sinceOffBlock < 0,
+    delayReason: plane.flightDelayReason || "",
+    // A flight flown by hand is planned to leave when you sent it off
+    schedDepMs: sched ? sched.depMs : (plane.flightStartMs || actualDepMs),
+    schedArrMs: sched ? sched.arrMs : (plane.flightStartMs || actualDepMs) + profile.block * 60000,
     actualDepMs, estArrMs,
     blockMinutes: profile.block,
-    leftMinutes: Math.max(0, profile.block - t),
+    leftMinutes: Math.max(0, profile.block - sinceOffBlock),   // the time still at the gate counts too
     kmFlown: distanceAt(profile, t),
     kmTotal: profile.km,
     modelName: model.name || plane.modelId,
@@ -156,20 +161,21 @@ function updateFlightInfo(extraMinutes, force) {
   $("#fi-to-code").textContent = airportCode(f.to);
   $("#fi-to-city").textContent = f.to.city;
   $("#fi-bar-fill").style.width = `${f.kmTotal > 0 ? Math.min(100, (f.kmFlown / f.kmTotal) * 100) : 100}%`;
-  $("#fi-phase").textContent = FLIGHT_PHASE_NAMES[f.state.phase] + (f.ferry ? " · ferry flight" : "");
+  $("#fi-phase").textContent = (f.atGate ? `Delayed at the gate (${f.delayReason})` : FLIGHT_PHASE_NAMES[f.state.phase]) +
+                               (f.ferry ? " · ferry flight" : "");
 
   const late = Math.round((f.actualDepMs - f.schedDepMs) / 60000);
-  const lateText = late >= 5 ? ` (${formatDuration(late)} late)` : "";
+  const lateText = late >= 5 ? ` (${formatHM(late)} late)` : "";
   flightInfoRows(card, [
     ["Scheduled departure", formatTimeOnly(f.schedDepMs)],
-    ["Actual departure", formatTimeOnly(f.actualDepMs) + lateText],
+    [f.atGate ? "Expected departure" : "Actual departure", formatTimeOnly(f.actualDepMs) + lateText],
     ["Scheduled arrival", formatTimeOnly(f.schedArrMs)],
     ["Estimated arrival", formatTimeOnly(f.estArrMs)],
     ["Flight time", formatDuration(f.blockMinutes)],
     ["Time left", formatDuration(f.leftMinutes)],
     ["Altitude", formatFeet(f.state.altFt)],
     ["Vertical speed", formatRate(f.state.vsFpm)],
-    ["Ground speed", formatSpeed(f.state.speedKmh)],
+    ["Ground speed", formatSpeed(f.atGate ? 0 : f.state.speedKmh)],
     ["Distance", `${Math.round(f.kmFlown).toLocaleString("en-GB")} of ${Math.round(f.kmTotal).toLocaleString("en-GB")} km`],
     ["Passengers", f.ferry ? "None (ferry flight)" : `${f.passengers} / ${plane.seats}`],
     ["Aircraft", f.modelName],
