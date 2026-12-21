@@ -1162,6 +1162,24 @@ const CRUISE_ALTITUDE_FT = {
   "Narrowbody":   36000,
   "Widebody":     38000,
 };
-const MIN_CRUISE_ALTITUDE_FT = 8000;   // even the shortest hop climbs at least this high
+const MIN_CRUISE_ALTITUDE_FT = 3000;   // even the shortest hop climbs at least this high
+
+// Climb and descent rates in feet per minute at each altitude, like real airliners fly them.
+// Each line is [altitude in ft, rate in ft/min]; between two lines the rate changes smoothly.
+// Climb: strong near the ground, weaker high up where the air is thin.
+// Descent: about 2,000-2,300 ft/min high up, slower below 10,000 ft (250 knot limit),
+// and about 700-800 ft/min on the final approach (a 3° glide path).
+const CLIMB_RATE_FPM = {
+  "Turboprop":    [[0, 1700], [10000, 1400], [17000, 1100], [24000, 600], [27000, 300]],
+  "Regional jet": [[0, 2800], [10000, 2500], [20000, 2000], [30000, 1400], [35000, 900], [41000, 300]],
+  "Narrowbody":   [[0, 2600], [10000, 2400], [20000, 2000], [30000, 1300], [36000, 800], [41000, 300]],
+  "Widebody":     [[0, 2400], [10000, 2200], [20000, 1800], [30000, 1300], [38000, 700], [43000, 300]],
+};
+const DESCENT_RATE_FPM = {
+  "Turboprop":    [[0, 650], [2000, 700], [3000, 900], [10000, 1300], [27000, 1600]],
+  "Regional jet": [[0, 750], [2000, 800], [3000, 1100], [10000, 1500], [12000, 2000], [43000, 2300]],
+  "Narrowbody":   [[0, 750], [2000, 800], [3000, 1100], [10000, 1500], [12000, 2000], [43000, 2300]],
+  "Widebody":     [[0, 750], [2000, 800], [3000, 1100], [10000, 1500], [12000, 2000], [43000, 2300]],
+};
 const ROTATE_SPEED_SHARE = 0.3;        // the plane lifts off (and touches down) at this share of its cruise speed
 const TAXI_SPEED_KMH = 30;             // shown while taxiing (about 16 knots)

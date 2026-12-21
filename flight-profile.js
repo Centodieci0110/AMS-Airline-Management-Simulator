@@ -95,56 +95,99 @@ function flightHours(plane, route) {
   return flightProfile(plane, AIRPORT_BY_ID[route.aId], AIRPORT_BY_ID[route.bId], route.distanceKm).airborne / 60;
 }
 // ---------- What the plane is doing right now (for the flight info card) ----------
+// The altitude follows real climb and descent rates (CLIMB_RATE_FPM and DESCENT_RATE_FPM in config.js).
+// The climb starts at lift-off and the descent ends at touchdown. Between them the plane cruises.
+// If the flight is too short to reach its normal cruise altitude, it levels off lower.
+
+// The rate (ft/min) at this altitude, from a table of [altitude, rate] lines
+function rateAtAltitude(table, alt) {
+  if (alt <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) {
+    if (alt <= table[i][0]) {
+      const [a0, r0] = table[i - 1], [a1, r1] = table[i];
+      return r0 + (r1 - r0) * (alt - a0) / (a1 - a0);
+    }
+  }
+  return table[table.length - 1][1];
+}
+
+// How long (minutes) it takes to climb (or descend) to each altitude, in 100 ft steps:
+// minutes[i] = minutes from the ground to i × 100 ft
+const altitudeCurveCache = {};
+function altitudeCurve(table) {
+  const key = JSON.stringify(table);
+  if (altitudeCurveCache[key]) return altitudeCurveCache[key];
+  const minutes = [0];
+  const top = table[table.length - 1][0];
+  for (let alt = 0; alt < top; alt += 100) {
+    minutes.push(minutes[minutes.length - 1] + 100 / rateAtAltitude(table, alt + 50));
+  }
+  return (altitudeCurveCache[key] = minutes);
+}
+
+function minutesToAltitude(curve, alt) {
+  const i = Math.min(curve.length - 1, alt / 100);
+  const lo = Math.floor(i), hi = Math.min(curve.length - 1, lo + 1);
+  return curve[lo] + (curve[hi] - curve[lo]) * (i - lo);
+}
+
+function altitudeAfterMinutes(curve, minutes) {
+  if (minutes <= 0) return 0;
+  let lo = 0, hi = curve.length - 1;
+  if (minutes >= curve[hi]) return hi * 100;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (curve[mid] <= minutes) lo = mid; else hi = mid;
+  }
+  return (lo + (minutes - curve[lo]) / (curve[hi] - curve[lo])) * 100;
+}
+
 // "t" = minutes after the flight started (the start of the taxi out).
 // Returns { phase, altFt, vsFpm, speedKmh }. phase is one of:
 // "taxi-out", "takeoff", "climb", "cruise", "descent", "landing", "taxi-in"
 function flightStateAt(plane, profile, t) {
   const model = modelOf(plane) || {};
+  const category = CLIMB_RATE_FPM[model.category] ? model.category : "Narrowbody";
+  const climbCurve = altitudeCurve(CLIMB_RATE_FPM[category]);
+  const descentCurve = altitudeCurve(DESCENT_RATE_FPM[category]);
   const p = SPEED_RAMP_EXPONENT;
-  const climbStart = profile.taxiOut;
-  const cruiseStart = climbStart + profile.climb;
-  const descentStart = cruiseStart + profile.cruise;
-  const end = descentStart + profile.descent;
 
-  // Short flights level off lower: the altitude shrinks with the squeezed climb
-  const fullAlt = model.cruiseAltFt || CRUISE_ALTITUDE_FT[model.category] || CRUISE_ALTITUDE_FT["Narrowbody"];
-  const spec = planeProfileSpec(plane);
-  const squeeze = Math.min(1, profile.climb / spec.climb);
-  const top = Math.round(Math.max(MIN_CRUISE_ALTITUDE_FT, fullAlt * squeeze) / 1000) * 1000;
-
-  // The share of the climb (or descent) spent on the runway, before lift-off (or after touchdown):
-  // speed = peak × u^p, so the plane reaches the lift-off speed at u = share^(1/p)
+  // The plane lifts off (and touches down) at ROTATE_SPEED_SHARE of its top speed:
+  // speed = peak × u^p, so that is at u = share^(1/p) of the way into the climb (or out of the descent)
   const runwayShare = Math.pow(ROTATE_SPEED_SHARE, 1 / p);
+  const climbStart = profile.taxiOut;
+  const liftOff = climbStart + profile.climb * runwayShare;
+  const descentEnd = climbStart + profile.climb + profile.cruise + profile.descent;
+  const touchdown = descentEnd - profile.descent * runwayShare;
+  const airborne = touchdown - liftOff;
+
+  // The cruise altitude: the normal one, or lower if the flight is too short to climb that high
+  // and come down again (leaving at least a tenth of the time in the air to cruise)
+  const normal = model.cruiseAltFt || CRUISE_ALTITUDE_FT[model.category] || CRUISE_ALTITUDE_FT["Narrowbody"];
+  let top = Math.floor(normal / 1000) * 1000;
+  while (top > MIN_CRUISE_ALTITUDE_FT &&
+         minutesToAltitude(climbCurve, top) + minutesToAltitude(descentCurve, top) > airborne * 0.9) {
+    top -= 1000;
+  }
 
   if (t < climbStart) return { phase: "taxi-out", altFt: 0, vsFpm: 0, speedKmh: TAXI_SPEED_KMH };
+  if (t >= descentEnd) return { phase: "taxi-in", altFt: 0, vsFpm: 0, speedKmh: TAXI_SPEED_KMH };
 
-  if (t < cruiseStart) {
-    const u = (t - climbStart) / profile.climb;
-    const speedKmh = profile.peak * Math.pow(u, p);
-    if (u < runwayShare) return { phase: "takeoff", altFt: 0, vsFpm: 0, speedKmh };
-    // Climbs fast at first, then slower near the top (like real jets)
-    const x = (u - runwayShare) / (1 - runwayShare);
-    const a = 0.3;
-    const altFt = top * (a * x + (1 - a) * (1 - (1 - x) * (1 - x)));
-    const minutes = profile.climb * (1 - runwayShare);
-    const vsFpm = (top / minutes) * (a + 2 * (1 - a) * (1 - x));
-    return { phase: "climb", altFt, vsFpm, speedKmh };
+  // Speed along the ground (the same as the map uses)
+  let speedKmh = profile.peak;
+  if (t < climbStart + profile.climb) speedKmh = profile.peak * Math.pow((t - climbStart) / profile.climb, p);
+  else if (t > descentEnd - profile.descent) speedKmh = profile.peak * Math.pow((descentEnd - t) / profile.descent, p);
+
+  if (t < liftOff) return { phase: "takeoff", altFt: 0, vsFpm: 0, speedKmh };
+  if (t >= touchdown) return { phase: "landing", altFt: 0, vsFpm: 0, speedKmh };
+
+  const climbAlt = Math.min(top, altitudeAfterMinutes(climbCurve, t - liftOff));
+  const descentAlt = Math.min(top, altitudeAfterMinutes(descentCurve, touchdown - t));
+  if (climbAlt < top && climbAlt <= descentAlt) {
+    return { phase: "climb", altFt: climbAlt, vsFpm: rateAtAltitude(CLIMB_RATE_FPM[category], climbAlt), speedKmh };
   }
-
-  if (t < descentStart) return { phase: "cruise", altFt: top, vsFpm: 0, speedKmh: profile.peak };
-
-  if (t < end) {
-    const left = (end - t) / profile.descent;   // 1 at the top of descent, 0 when stopped on the runway
-    const speedKmh = profile.peak * Math.pow(left, p);
-    if (left < runwayShare) return { phase: "landing", altFt: 0, vsFpm: 0, speedKmh };
-    // Steady descent at first, gentler on the final approach
-    const r = (left - runwayShare) / (1 - runwayShare);
-    const k = 1.3;
-    const altFt = top * Math.pow(r, k);
-    const minutes = profile.descent * (1 - runwayShare);
-    const vsFpm = -(top / minutes) * k * Math.pow(r, k - 1);
-    return { phase: "descent", altFt, vsFpm, speedKmh };
+  if (descentAlt < top) {
+    return { phase: "descent", altFt: descentAlt, vsFpm: -rateAtAltitude(DESCENT_RATE_FPM[category], descentAlt), speedKmh };
   }
-
-  return { phase: "taxi-in", altFt: 0, vsFpm: 0, speedKmh: TAXI_SPEED_KMH };
+  return { phase: "cruise", altFt: top, vsFpm: 0, speedKmh };
 }
