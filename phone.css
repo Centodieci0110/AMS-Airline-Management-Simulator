@@ -23,44 +23,64 @@
   #topbar .money { font-size: 1.1rem; }
   #clock { font-size: 0.9rem; }
 
-  /* ----- Bottom bar ----- */
-  #phone-bar {
-    position: fixed;
-    left: 0;
+  /* ----- Bottom bar: the left icon bar, laid flat. Swipe it left and right to see every page. ----- */
+  #sidebar {
+    --label-size: 0.75rem;
+    --icon-size: 22px;
+    top: auto;
     right: 0;
-    bottom: 0;
+    width: auto;
     height: var(--phone-bar-h);
-    box-sizing: border-box;
-    display: flex;
+    flex-direction: row;
     gap: 4px;
-    padding: 4px calc(6px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
-    background: #ffffff;
+    padding: 4px calc(6px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) 0;
+    border-right: none;
     border-top: 1px solid #e2e2e2;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;   /* a swipe on the bar must not go back a page in the browser */
+    scrollbar-width: none;
     z-index: 12;
   }
-  body.dark #phone-bar { background: #000000; border-top-color: #1f1f1f; }
-  #phone-bar, #sidebar { --label-size: 0.75rem; --icon-size: 22px; }
-  .icon-btn { flex-direction: column; justify-content: center; gap: 3px; padding: 0 2px; touch-action: manipulation; }
-  #phone-bar .icon-btn { flex: 1 1 0; min-width: 0; height: auto; }
+  #sidebar::-webkit-scrollbar { display: none; }
+  body.dark #sidebar { border-top-color: #1f1f1f; }
+  .icon-btn { flex-direction: column; justify-content: center; gap: 3px; height: auto; min-width: 72px; padding: 0 6px; }
   .icon-btn .icon { flex-basis: auto; }
-  .icon-btn .label { max-width: 100%; }
 
-  /* ----- Menu: all pages as a grid ----- */
-  #sidebar { display: none; }
-  body.menu-open #sidebar {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    grid-auto-rows: 72px;
-    align-content: start;
-    top: var(--phone-top-h);
-    bottom: var(--phone-bar-h);
-    width: 100%;
-    gap: 8px;
-    padding: 12px calc(12px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left));
-    border: none;
+  /* A fade at the right edge, showing that there is more to swipe to */
+  #sidebar::after {
+    content: "";
+    order: 3;
+    flex: 0 0 28px;
+    position: sticky;
+    right: calc(-6px - env(safe-area-inset-right));
+    margin: -4px 0;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), #ffffff);
+    pointer-events: none;
   }
-  #sidebar .icon-btn { height: auto; border-color: #dcdcdc; --icon-size: 26px; }
-  body.dark #sidebar .icon-btn { border-color: #2c2c2c; }
+  body.dark #sidebar::after { background: linear-gradient(to right, rgba(0, 0, 0, 0), #000000); }
+
+  /* Fleet, Routes and Shop come first. The rest follow in the same order as on a computer. */
+  #sidebar .icon-btn { order: 2; }
+  #sidebar [data-panel="fleet"], #sidebar [data-panel="routes"], #sidebar [data-panel="shop"] { order: 1; }
+
+  /* Map stays at the left while the other buttons slide under it */
+  #sidebar #phone-map {
+    display: flex;
+    order: 0;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    margin: -4px 0;
+    padding-left: calc(6px + env(safe-area-inset-left));
+    border: none;
+    border-right: 1px solid #dcdcdc;
+    border-radius: 0;
+    background: #ffffff;
+  }
+  #sidebar #phone-map.active { background: #ebebeb; }
+  body.dark #sidebar #phone-map { background: #000000; border-right-color: #2c2c2c; }
+  body.dark #sidebar #phone-map.active { background: #1c1c1c; }
 
   /* ----- Pages: full screen, with a title bar and an X that stay in view ----- */
   #panel {
@@ -128,6 +148,6 @@
     max-height: 50vh;
     z-index: 21;   /* above the DEV button */
   }
-  body.panel-open #flight-info, body.menu-open #flight-info { display: none; }
+  body.panel-open #flight-info { display: none; }
   #fi-close { min-width: 44px; min-height: 40px; }
 }

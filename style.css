@@ -92,7 +92,7 @@ body.dark .icon-btn:hover { background: #121212; }
 body.dark .icon-btn.active { background: #1c1c1c; border-color: #2c2c2c; }
 /* The icon: an emoji now, or your own picture (<img>) later */
 /* Label text size, and the icon 1.5 times as tall as the text */
-#sidebar, #phone-bar { --label-size: 0.85rem; --icon-size: calc(var(--label-size) * 1.5); }
+#sidebar { --label-size: 0.85rem; --icon-size: calc(var(--label-size) * 1.5); }
 .icon-btn .icon {
   flex: 0 0 var(--icon-size);
   height: var(--icon-size);
@@ -106,8 +106,8 @@ body.dark .icon-btn.active { background: #1c1c1c; border-color: #2c2c2c; }
 /* Own icons are drawn white. In light mode they are flipped to black so they stand out on the white bar. */
 body:not(.dark) .icon-btn .icon img { filter: invert(1); }
 .icon-btn .label { font-size: var(--label-size); overflow: hidden; text-overflow: ellipsis; }
-/* The bottom bar is only for phones, see phone.css */
-#phone-bar { display: none; }
+/* The Map button is only for phones, see phone.css */
+#phone-map { display: none; }
 
 #panel {
   position: fixed;

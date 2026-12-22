@@ -353,7 +353,6 @@ let openPanel = null;   // name of the panel that is open, or null if none
 
 function showPanel(name) {
   openPanel = (openPanel === name) ? null : name;   // clicking the open icon closes it
-  closePhoneMenu();
 
   document.getElementById("panel").classList.toggle("hidden", openPanel === null);
   document.querySelectorAll(".panel-section").forEach(section => {

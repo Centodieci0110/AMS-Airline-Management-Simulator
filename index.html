@@ -20,7 +20,9 @@
   </header>
 
   <!-- Icon bar -->
+  <!-- On phones this is the bar at the bottom that you swipe (phone.css). The Map button is only for phones. -->
   <nav id="sidebar">
+    <button class="icon-btn" id="phone-map" title="Map"><span class="icon">🗺️</span><span class="label">Map</span></button>
     <button class="icon-btn" data-panel="airline" title="Airline"><span class="icon">🏠</span><span class="label">Airline</span></button>
     <button class="icon-btn" data-panel="news" title="News"><span class="icon">📰</span><span class="label">News</span></button>
     <button class="icon-btn" data-panel="fleet" title="Fleet"><span class="icon">✈️</span><span class="label">Fleet</span></button>
@@ -35,15 +37,6 @@
     <button class="icon-btn" data-panel="support" title="Support"><span class="icon">💬</span><span class="label">Support</span></button>
     <button class="icon-btn" data-panel="bugs" title="Error reporting"><span class="icon">🐞</span><span class="label">Error reporting</span></button>
     <button class="icon-btn" data-panel="settings" title="Settings"><span class="icon">⚙️</span><span class="label">Settings</span></button>
-  </nav>
-
-  <!-- Bottom bar, only shown on phones (phone.css, phone.js) -->
-  <nav id="phone-bar">
-    <button class="icon-btn" id="phone-map"><span class="icon">🗺️</span><span class="label">Map</span></button>
-    <button class="icon-btn" data-panel="fleet"><span class="icon">✈️</span><span class="label">Fleet</span></button>
-    <button class="icon-btn" data-panel="routes"><span class="icon"><img src="images/icons/routes.png" alt=""></span><span class="label">Routes</span></button>
-    <button class="icon-btn" data-panel="shop"><span class="icon">🛒</span><span class="label">Shop</span></button>
-    <button class="icon-btn" id="phone-menu"><span class="icon">☰</span><span class="label">Menu</span></button>
   </nav>
 
   <aside id="panel" class="hidden">
