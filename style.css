@@ -257,6 +257,13 @@ body:not(.dark) .icon-btn .icon img { filter: invert(1); }
 .maint-row .due { color: #c62828; font-weight: bold; }
 .m-buttons { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; }
 .m-buttons button { font-size: 0.85rem; padding: 0.35rem 0.5rem; }
+/* Parts availability: green = easy to find, red = rare */
+.parts-level { font-weight: bold; }
+span.parts-level.parts-1, span.parts-level.parts-2 { color: #2e7d32; }
+span.parts-level.parts-3 { color: #55702a; }
+span.parts-level.parts-4 { color: #a15c00; }
+span.parts-level.parts-5 { color: #c43e00; }
+span.parts-level.parts-6 { color: #c62828; }
 .maint-line { font-size: 0.85rem; color: #555; }
 
 /* ---------- Pages: a centered, scrollable page ---------- */
@@ -407,6 +414,11 @@ body.dark #shop-count, body.dark .estimate, body.dark .maint-line, body.dark .mo
 body.dark .rr-status, body.dark .ac-status { color: #c2c9d0; }
 body.dark .row-good { color: #4cd37a; }
 body.dark .row-bad, body.dark .maint-row .due { color: #ff6b6b; }
+body.dark span.parts-level.parts-1, body.dark span.parts-level.parts-2 { color: #6fcf7f; }
+body.dark span.parts-level.parts-3 { color: #b8d67a; }
+body.dark span.parts-level.parts-4 { color: #ffc266; }
+body.dark span.parts-level.parts-5 { color: #ff9a5c; }
+body.dark span.parts-level.parts-6 { color: #ff6b6b; }
 
 body.dark .finance-route, body.dark .picker-item, body.dark .used-row { border-bottom-color: #3a4048; }
 body.dark .picker-item:hover { background: #2a3340; }

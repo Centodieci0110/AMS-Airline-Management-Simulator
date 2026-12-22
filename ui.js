@@ -53,6 +53,7 @@ function buildShop() {
         <span>ETOPS</span><span>${etopsLabel(model.id)}</span>
         <span>Engines</span><span>${engineChoiceText(model.id)}</span>
         <span>Fuel burn</span><span>${model.fuelBurnKgPerHour.toLocaleString()} kg/h</span>
+        <span>Parts availability</span><span title="${partsEffectText(model)}">${partsBadge(model)}</span>
       </div>
       <div class="shop-buttons"></div>`;
 

@@ -206,7 +206,7 @@ let instantDelivery = false;   // dev.js can switch this on: new orders then arr
 // Roughly how many flight hours one cycle is, to fill in the hours of a used plane
 const HOURS_PER_CYCLE = { "Turboprop": 1, "Regional jet": 1.3, "Narrowbody": 1.8, "Widebody": 5 };
 
-// The price a model is worth on the market (used for check and repair costs)
+// The price a model is worth on the market (used for cabin refit costs)
 function referencePrice(model) {
   if (!model || !model.id) return 0;
   const info = marketInfo(model);
