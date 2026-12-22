@@ -286,6 +286,12 @@ span.parts-level.parts-6 { color: #c62828; }
                border: 2px solid #bbb; border-radius: 10px; background: white; color: inherit; cursor: pointer; }
 body.dark #panel-close { background: #2a2f36; border-color: #5a626c; }
 
+/* ---------- Lists of cards ----------
+   As many cards next to each other as fit, each at least --card-min wide. On a normal page that is one. */
+.card-list, .shop-group-body { display: grid; gap: 0.65rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 320px)), 1fr)); }
+#route-rows { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, var(--card-min, 0px))), 1fr)); }
+.card-list > div, .shop-group-body > div { margin-bottom: 0; min-width: 0; }
+
 /* ---------- Routes page ---------- */
 .route-row {
   display: grid;

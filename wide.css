@@ -1,0 +1,16 @@
+/* ---------- Wide monitors ----------
+   On screens wider than Full HD (1920 pixels) the pages with cards get wider, with cards next to each other.
+   How many fit is worked out from --card-min, the smallest width of a card (see .card-list in style.css).
+   body[data-page] is the page that is open (phone.js). */
+@media (min-width: 2000px) and (min-height: 501px) and (not (pointer: coarse)) {
+  :root { --wide-page: 1200px; }
+  body:is([data-page="fleet"], [data-page="routes"], [data-page="hubs"], [data-page="shop"], [data-page="maintenance"]) #panel {
+    --card-min: 500px;
+    width: var(--wide-page);
+  }
+  .shop-filters { grid-template-columns: repeat(4, 1fr); }
+  .shop-photo { height: 200px; }
+}
+@media (min-width: 3000px) and (min-height: 501px) and (not (pointer: coarse)) {
+  :root { --wide-page: 1760px; }
+}

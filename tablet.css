@@ -1,0 +1,57 @@
+/* ---------- Tablet layout ----------
+   For touch screens that are bigger than a phone. The page is next to the map, so you see both at once:
+   side by side when the tablet lies sideways, the map above the page when it stands upright.
+   The same rule is in phone.js (TABLET_QUERY): change both together. */
+@media (pointer: coarse) and (min-width: 701px) and (min-height: 501px) {
+  :root {
+    --sidebar-w: calc(92px + env(safe-area-inset-left));
+    --phone-bar-h: env(safe-area-inset-bottom);   /* no bottom bar here, only the home line of an iPad */
+    --top-h: calc(48px + env(safe-area-inset-top));
+    --page-w: clamp(400px, 48vw, 640px);          /* page width when the tablet lies sideways */
+    --page-top: 42%;                              /* where the page starts when the tablet stands upright */
+  }
+
+  #topbar { height: var(--top-h); box-sizing: border-box; padding-top: env(safe-area-inset-top); background: #000000; }
+  #map { left: var(--sidebar-w); top: var(--top-h); }
+
+  /* ----- Icon bar: big buttons with the name under the icon ----- */
+  #sidebar {
+    --label-size: 0.72rem;
+    --icon-size: 24px;
+    gap: 2px;
+    padding: calc(6px + env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+  }
+  .icon-btn { flex: 1 0 50px; max-height: 76px; flex-direction: column; justify-content: center; gap: 3px; padding: 0 2px; }
+  .icon-btn .icon { flex-basis: auto; }
+  .icon-btn .label { max-width: 100%; }
+
+  /* ----- Pages ----- */
+  #panel {
+    top: var(--top-h);
+    right: auto;
+    width: var(--page-w);
+    margin: 0;
+    padding: 0 12px calc(64px + env(safe-area-inset-bottom));
+    border-left: none;
+    overscroll-behavior: contain;
+  }
+  body.panel-open #map { left: calc(var(--sidebar-w) + var(--page-w)); }
+
+  /* ----- Flight card: on the map, at the right ----- */
+  #flight-info { top: calc(var(--top-h) + 12px); left: auto; right: 12px; max-height: calc(100% - var(--top-h) - 60px); }
+
+  /* ----- Bigger buttons ----- */
+  #panel button, .picker-box button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 44px; }
+  .m-buttons button, .cabin-btns button, .seg button, .sch-day { min-width: 44px; font-size: 0.95rem; }
+  .cabin-btns { width: auto; }
+  .m-buttons, .card-buttons, .plane-buttons, .sch-days { gap: 8px; }
+  .picker-box:not(.schedule-box) { width: min(560px, 92vw); }
+}
+
+/* Upright: the map on top, the page below it */
+@media (pointer: coarse) and (min-width: 701px) and (min-height: 501px) and (orientation: portrait) {
+  #panel { top: var(--page-top); right: 0; width: auto; border-right: none; border-top: 3px solid #111; }
+  body.dark #panel { border-top-color: #3a4048; }
+  body.panel-open #map { left: var(--sidebar-w); bottom: calc(100% - var(--page-top)); }
+  body.panel-open #flight-info { max-height: calc(var(--page-top) - var(--top-h) - 24px); }
+}

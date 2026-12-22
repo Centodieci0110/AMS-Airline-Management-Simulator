@@ -1,4 +1,4 @@
-// ---------- Phone layout ----------
+// ---------- Phone and tablet layout ----------
 // On a phone the icon bar on the left becomes a bar at the bottom that you swipe left and right.
 // It also gets a Map button, which closes the open page. How it looks is in phone.css.
 
@@ -7,6 +7,11 @@
 const PHONE_QUERY = "(max-width: 700px), (max-height: 500px)";
 
 function isPhone() { return window.matchMedia(PHONE_QUERY).matches; }
+
+// When the tablet layout is used: a touch screen bigger than a phone. The same rule is in tablet.css.
+const TABLET_QUERY = "(pointer: coarse) and (min-width: 701px) and (min-height: 501px)";
+
+function isTablet() { return window.matchMedia(TABLET_QUERY).matches; }
 
 function buildPhoneBar() {
   document.getElementById("phone-map").addEventListener("click", closePanel);
@@ -32,6 +37,8 @@ function updatePhoneBar() {
 // Called by showPanel(): the title at the top of the page, and back to the top of the page
 function updatePhonePanel() {
   document.body.classList.toggle("panel-open", openPanel !== null);
+  document.body.dataset.page = openPanel || "";   // used by wide.css
+  if (map && isTablet()) map.invalidateSize({ animate: false });   // the map is smaller next to an open page
   updatePhoneBar();
   if (!openPanel) return;
   const label = document.querySelector(`#sidebar [data-panel="${openPanel}"] .label`);
