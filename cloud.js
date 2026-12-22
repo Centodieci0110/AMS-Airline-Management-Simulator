@@ -23,6 +23,26 @@ function savedAtOf(text) {
   try { return JSON.parse(text).savedAt || 0; } catch (error) { return 0; }
 }
 
+// ---------- Smaller cloud saves ----------
+// The save is packed (gzip) before it goes to the cloud, which makes it several times smaller.
+const PACKED_PREFIX = "gz1:";   // marks a packed save; older cloud saves are plain text
+
+async function packSave(text) {
+  if (typeof CompressionStream === "undefined") return text;   // very old browser: save it unpacked
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return PACKED_PREFIX + btoa(binary);
+}
+
+async function unpackSave(data) {
+  if (!data || !data.startsWith(PACKED_PREFIX)) return data;
+  if (typeof DecompressionStream === "undefined") throw new Error("This browser is too old to open the cloud save. Please update it");
+  const bytes = Uint8Array.from(atob(data.slice(PACKED_PREFIX.length)), char => char.charCodeAt(0));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+
 // ---------- Which game is it? ----------
 // Every new game gets its own founding time, so two saves with different times are two different games
 function gameIdOf(text) {
@@ -72,6 +92,7 @@ async function syncFromCloud(user) {
     if (!snap.exists) return "empty";
 
     const remote = snap.data();
+    remote.data = await unpackSave(remote.data);
     const localText = localStorage.getItem(SAVE_KEY);
     let useCloud = Boolean(remote.data) && (remote.savedAt || 0) > savedAtOf(localText || "");
     if (localText && remote.data && isOtherGame(localText, remote.data)) {
@@ -97,22 +118,20 @@ async function cloudSaveNow() {
   if (!gameReady || !cloudDoc || cloudBusy || saveBlocked) return;
   const text = localStorage.getItem(SAVE_KEY);
   if (!text) return;
-  if (text.length > CLOUD_MAX_CHARS) {
-    if (!cloudError) toastError("Save too big for the cloud", "The game save is too large to copy to the cloud.");
-    cloudError = "the save is too large";
-    setCloudStatus();
-    return;
-  }
-
   cloudBusy = true;
   lastCloudTryMs = Date.now();   // if it fails, the next try is after the normal interval
   const claiming = !cloudClaimed;
   try {
+    const packed = await packSave(text);
+    if (packed.length > CLOUD_MAX_CHARS) {
+      if (!cloudError) toastError("Save too big for the cloud", "The game save is too large to copy to the cloud.");
+      throw new Error("the save is too large");
+    }
     await firebase.firestore().runTransaction(async tx => {
       const snap = await tx.get(cloudDoc);
       if (!claiming && snap.exists && snap.data().sessionId !== SESSION_ID) throw new Error("taken");
       tx.set(cloudDoc, {
-        data: text,
+        data: packed,
         savedAt: savedAtOf(text) || Date.now(),
         sessionId: SESSION_ID,
         version: SAVE_VERSION,
