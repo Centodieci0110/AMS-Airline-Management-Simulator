@@ -58,9 +58,10 @@ function verifyLedger() {
 let SAVE_KEY = "airline-sim-save";   // main.js adds the account id, so every account has its own save
 const SAVE_VERSION = 3;   // raise this number whenever the saved data format changes
 let resetting = false;    // stops auto-save from re-saving while we reset
+let gameReady = false;    // true once the game is loaded: before that there is nothing real to save
 
 function saveGame() {
-  if (resetting || saveBlocked) return;
+  if (!gameReady || resetting || saveBlocked) return;
   verifyLedger();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), state: state }));
