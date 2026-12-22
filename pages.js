@@ -587,6 +587,7 @@ function createRoute() {
   plane.routeId = route.id;   // the plane stays where it is. If it is away from the route, it ferries first.
   toastSuccess(existing ? "Route assigned" : "Route opened",
                `${plane.name} · ${route.a} ⇄ ${route.b} (${route.distanceKm} km)`);
+  tutorialRouteCreated(plane);   // tutorial.js
   closeNewRouteDialog();
   render();
 }
