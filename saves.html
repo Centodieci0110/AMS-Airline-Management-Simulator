@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Airline Sim: Saves on this device</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 1.5rem 1rem; background: #14181d; color: #e6e6e6; font-family: sans-serif; }
+    main { max-width: 480px; margin: 0 auto; }
+    h1 { font-weight: normal; font-size: 1.5rem; }
+    .save { padding: 1rem; margin-bottom: 0.8rem; border-radius: 12px; background: #1c2026; line-height: 1.5; }
+    button { width: 100%; padding: 0.8rem; margin-bottom: 0.6rem; font-size: 1.05rem; border: none; border-radius: 8px;
+             background: #2b7de9; color: white; cursor: pointer; }
+    .hint { color: #9aa3ad; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Saves on this device</h1>
+    <p class="hint">This page only looks. It does not start the game or change any save.</p>
+    <div id="list"></div>
+    <button id="share">Share a copy</button>
+    <button id="download">Download a copy</button>
+    <p id="message"></p>
+  </main>
+  <script>
+    // Shows the saves in this browser without loading the game. It must never write to localStorage.
+    const $ = id => document.getElementById(id);
+    const saves = {};
+    Object.keys(localStorage).filter(key => key.startsWith("airline-sim-save"))
+      .forEach(key => { saves[key] = localStorage.getItem(key); });
+
+    function describe(text) {
+      const save = JSON.parse(text);
+      const s = save.state;
+      const when = new Date(save.savedAt).toLocaleString("en-GB",
+        { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      return `${s.planes.length} aircraft, ${s.routes.length} routes, $${Math.round(s.money).toLocaleString("en-US")}. Saved ${when}.`;
+    }
+
+    let shown = 0;
+    Object.entries(saves).forEach(([key, text]) => {
+      if (key === "airline-sim-save-claimed") return;   // a note for the login, not a save
+      const box = document.createElement("div");
+      box.className = "save";
+      const name = document.createElement("strong");
+      name.textContent = key.includes("-backup") ? "Backup" : "Current game";
+      const info = document.createElement("div");
+      try { info.textContent = describe(text); }
+      catch (error) { info.textContent = `Can't be read (${text.length} characters).`; }
+      box.append(name, info);
+      $("list").append(box);
+      shown++;
+    });
+    if (shown === 0) {
+      $("list").textContent = "There are no saves in this browser. Every browser and app keeps its own.";
+      $("share").hidden = $("download").hidden = true;
+    }
+
+    const file = new File([JSON.stringify(saves)], "ams-saves.txt", { type: "text/plain" });
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) $("share").hidden = true;
+    $("share").addEventListener("click", async () => {
+      try { await navigator.share({ files: [file] }); }
+      catch (error) { if (error.name !== "AbortError") $("message").textContent = "Sharing did not work. Try Download a copy."; }
+    });
+    $("download").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = file.name;
+      link.click();
+    });
+  </script>
+</body>
+</html>

@@ -1,15 +1,18 @@
 // ---------- Start ----------
+// Returns false if there is a save that can't be opened: then nothing is started or changed
 function startGame(user) {
 if (DEV_UIDS.includes(user.uid)) DEV_MODE = true;   // dev accounts get the dev bar on the live site too
 adoptOldSave(user);
 SAVE_KEY = "airline-sim-save-" + user.uid;   // every account has its own save
 const loaded = loadGame();   // must happen before the page elements are built
+if (!loaded && localStorage.getItem(SAVE_KEY)) return false;
 
 if (!loaded) {
   // New game: add the starter routes and a free starting plane
   STARTER_ROUTES.forEach(([a, b]) => state.routes.push(makeRoute(a, b)));
   state.planes.push(createPlane(PLANE_MODELS.find(m => m.id === "A20N")));
 }
+gameReady = true;   // from here on the game may be saved
 
 repriceUsedMarket();
 buildShop();
@@ -62,6 +65,7 @@ if (typeof L !== "undefined") {   // skip the map if Leaflet could not load
 if (DEV_MODE) buildDevBar();   // dev.js
 render();
 setInterval(tick, CONFIG.tickMs);
+return true;
 }
 
 // The game starts once we know who is logged in. Nobody logged in: go to the login page.
@@ -74,7 +78,14 @@ authReady.then(async user => {
     SAVE_KEY = "airline-sim-save-" + user.uid;
     adoptOldSave(user);
     const cloudResult = await syncFromCloud(user);   // takes the newest save from the cloud, if there is one
-    startGame(user);
+    if (cloudResult === "failed" && !localStorage.getItem(SAVE_KEY)) {
+      showCloudUnreachable();
+      return;
+    }
+    if (!startGame(user)) {
+      showSaveUnreadable();
+      return;
+    }
     document.getElementById("auth-cover").remove();
     buildCloudUi();
     if (cloudResult === "failed") {
