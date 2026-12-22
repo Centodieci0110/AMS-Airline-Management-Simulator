@@ -325,7 +325,8 @@ function buildRouteForm() {
 function render() {
   updateUsedMarket();
   document.getElementById("money").textContent = formatBalance(state.money);
-  document.getElementById("clock").textContent = formatClock(state.clockMs);
+  document.getElementById("clock").textContent =
+    isPhone() ? formatClockShort(state.clockMs) : formatClock(state.clockMs);
 
   state.planes.forEach(renderPlane);
 
@@ -352,6 +353,7 @@ let openPanel = null;   // name of the panel that is open, or null if none
 
 function showPanel(name) {
   openPanel = (openPanel === name) ? null : name;   // clicking the open icon closes it
+  closePhoneMenu();
 
   document.getElementById("panel").classList.toggle("hidden", openPanel === null);
   document.querySelectorAll(".panel-section").forEach(section => {
@@ -360,6 +362,7 @@ function showPanel(name) {
   document.querySelectorAll(".icon-btn").forEach(button => {
     button.classList.toggle("active", button.dataset.panel === openPanel);
   });
+  updatePhonePanel();   // phone.js
   if (openPanel === "airline") renderAirlinePage();
   if (openPanel === "fuel") renderFuelPanel();
   if (openPanel === "maintenance") renderMaintenance();
@@ -367,10 +370,16 @@ function showPanel(name) {
   if (typeof onNewsPanelOpened === "function") onNewsPanelOpened(openPanel);
 }
 
+// Closes the open page, so the whole map is visible
+function closePanel() {
+  if (openPanel) showPanel(openPanel);
+}
+
 function buildSidebar() {
-  document.querySelectorAll(".icon-btn").forEach(button => {
+  document.querySelectorAll(".icon-btn[data-panel]").forEach(button => {
     button.addEventListener("click", () => showPanel(button.dataset.panel));
   });
+  document.getElementById("panel-close").addEventListener("click", closePanel);
 }
 
 // ---------- Shop buttons ----------

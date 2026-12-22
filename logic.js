@@ -8,6 +8,12 @@ function formatClock(ms) {
   });
 }
 
+// The shorter clock for phones: "Tue 22 Dec, 14:35"
+function formatClockShort(ms) {
+  const day = new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return `${day.replace(",", "")}, ${formatTimeOnly(ms)}`;
+}
+
 // "14:35"
 function formatTimeOnly(ms) {
   return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });

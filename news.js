@@ -290,6 +290,7 @@ function markNewsSeen(timestamp) {
 function setNewsDot(on) {
   const button = document.querySelector('.icon-btn[data-panel="news"]');
   if (button) button.classList.toggle("has-news", on);
+  document.getElementById("phone-menu").classList.toggle("has-news", on);   // News is inside the menu on phones
 }
 async function checkForNews() {
   if (!ticketUser()) return;

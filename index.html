@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Airline Sim</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="phone.css">   <!-- phone layout, must come after style.css -->
 </head>
 <body class="dark">
   <div id="auth-cover">Loading…</div>
@@ -36,7 +37,17 @@
     <button class="icon-btn" data-panel="settings" title="Settings"><span class="icon">⚙️</span><span class="label">Settings</span></button>
   </nav>
 
+  <!-- Bottom bar, only shown on phones (phone.css, phone.js) -->
+  <nav id="phone-bar">
+    <button class="icon-btn" id="phone-map"><span class="icon">🗺️</span><span class="label">Map</span></button>
+    <button class="icon-btn" data-panel="fleet"><span class="icon">✈️</span><span class="label">Fleet</span></button>
+    <button class="icon-btn" data-panel="routes"><span class="icon"><img src="images/icons/routes.png" alt=""></span><span class="label">Routes</span></button>
+    <button class="icon-btn" data-panel="shop"><span class="icon">🛒</span><span class="label">Shop</span></button>
+    <button class="icon-btn" id="phone-menu"><span class="icon">☰</span><span class="label">Menu</span></button>
+  </nav>
+
   <aside id="panel" class="hidden">
+    <div id="panel-head"><strong id="panel-title"></strong><button id="panel-close" title="Close and show the map" aria-label="Close">✕</button></div>
     <section id="panel-airline" class="panel-section">
       <h2 id="airline-title">My airline</h2>
       <div class="airline-name-row">
@@ -321,6 +332,7 @@
   <script src="route-lines.js"></script>
   <script src="airline.js"></script>
   <script src="panels.js"></script>
+  <script src="phone.js"></script>
   <script src="dev.js"></script>   <!-- DEV ONLY: remove together with dev.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
