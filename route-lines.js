@@ -17,11 +17,8 @@ function routePairsOnMap() {
   state.routes.forEach(r => { pairs[routePairKey(r.aId, r.bId)] = [r.aId, r.bId]; });
   state.planes.forEach(plane => {
     const sched = plane.schedule;
-    if (!sched || !sched.legs) return;
-    sched.legs.forEach((leg, i) => {
-      const from = legFrom(sched, i);
-      if (from && leg.to && from !== leg.to) pairs[routePairKey(from, leg.to)] = [from, leg.to];
-    });
+    if (!sched) return;
+    sched.flights.forEach(f => { pairs[routePairKey(f.from, f.to)] = [f.from, f.to]; });
   });
   return pairs;
 }
@@ -73,21 +70,24 @@ function routeOperations(idA, idB) {
   const out = [];
   state.planes.forEach(plane => {
     const sched = plane.schedule;
-    const rows = sched && sched.legs && sched.legs.length > 0
-      ? scheduleTimes(plane, sched).filter(r => routePairKey(r.from, r.to) === routePairKey(idA, idB))
-      : [];
+    const flights = (sched ? sched.flights : [])
+      .filter(f => routePairKey(f.from, f.to) === routePairKey(idA, idB))
+      .sort((x, y) => x.time - y.time);
 
-    if (rows.length > 0) {
-      const days = sched.days.filter(Boolean).length;
+    if (flights.length > 0) {
       const perDay = { ab: 0, ba: 0 };
-      rows.forEach(r => { perDay[r.from === idA ? "ab" : "ba"] += days / 7; });
+      flights.forEach(f => { perDay[f.from === idA ? "ab" : "ba"] += f.days.filter(Boolean).length / 7; });
+      const daysOf = f => WEEKDAY_ORDER.filter(d => f.days[d]);
+      const allDays = WEEKDAY_ORDER.filter(d => flights.some(f => f.days[d]));
+      const sameDays = flights.every(f => daysOf(f).length === allDays.length);
       out.push({
         plane, scheduled: true, enabled: sched.enabled && !sched.problem, perDay,
-        days: WEEKDAY_ORDER.filter(d => sched.days[d]).map(d => WEEKDAY_NAMES[d]),
-        times: rows.map(r => `${airportCode(AIRPORT_BY_ID[r.from])} ${clockText(r.depart)} → ` +
-                             `${airportCode(AIRPORT_BY_ID[r.to])} ${clockText(r.arrive)}`),
+        days: allDays.map(d => WEEKDAY_NAMES[d]),
+        times: flights.map(f => `${airportCode(AIRPORT_BY_ID[f.from])} ${minutesToTime(f.time)} → ` +
+          `${airportCode(AIRPORT_BY_ID[f.to])} ${clockText(f.time + legTimes(plane, f.from, f.to).printed)}` +
+          (sameDays ? "" : ` (${daysText(daysOf(f))})`)),
       });
-    } else if (route && plane.routeId === route.id && !sched) {
+    } else if (route && plane.routeId === route.id && !(sched && sched.flights.length > 0)) {
       // Flown by hand: how many round trips would fit in a day at most
       const A = AIRPORT_BY_ID[idA], B = AIRPORT_BY_ID[idB];
       const block = flightProfile(plane, A, B, route.distanceKm).block;

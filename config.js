@@ -19,6 +19,7 @@ const CONFIG = {
   // ---------- Schedules ----------
   minTurnaroundMinutes: 40,        // a scheduled turnaround can never be shorter than this
   scheduleTurnaroundMinutes: 45,   // the turnaround a new scheduled flight starts with
+  scheduleCancelHours: 4,          // a plane this many hours behind its timetable cancels the flights it missed
 
   // ---------- Cabin refit (changing the seating of a plane you own) ----------
   refitCostFraction: 0.05,   // changing the whole cabin costs this share of the model's price (less if less is changed)
