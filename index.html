@@ -6,7 +6,10 @@
   <title>Airline Sim</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="phone.css">   <!-- phone layout, must come after style.css -->
+  <!-- Layouts for other screens, must come after style.css -->
+  <link rel="stylesheet" href="phone.css">
+  <link rel="stylesheet" href="tablet.css">
+  <link rel="stylesheet" href="wide.css">
 </head>
 <body class="dark">
   <div id="auth-cover">Loading…</div>
@@ -78,12 +81,12 @@
         <h2>Fleet</h2>
         <div id="fleet-orders" class="hidden"></div>
         <p id="fleet-empty" class="hint">You have no aircraft yet. Buy one in the Shop.</p>
-        <div id="fleet-model-list"></div>
+        <div id="fleet-model-list" class="card-list"></div>
       </div>
       <div id="fleet-aircraft" class="hidden">
         <button id="fleet-back" class="back-btn">← Fleet</button>
         <h2 id="fleet-aircraft-title"></h2>
-        <div id="fleet-aircraft-list"></div>
+        <div id="fleet-aircraft-list" class="card-list"></div>
       </div>
     </section>
 
@@ -91,7 +94,7 @@
       <h2>Routes</h2>
       <p class="center"><button id="new-route" class="big-btn">New Route</button></p>
       <p id="routes-empty" class="hint">No aircraft are flying routes yet. Press New Route to set one up.</p>
-      <div id="route-rows"></div>
+      <div id="route-rows" class="card-list"></div>
     </section>
 
     <section id="panel-route-info" class="panel-section">
@@ -107,7 +110,7 @@
       <p class="center"><button id="new-hub" class="big-btn">Open new base</button></p>
       <p id="hub-summary" class="hint"></p>
       <p class="hint">New aircraft are delivered to your bases and hubs. Each one has a running cost every day, whether or not planes fly from it. In return you get cheaper landing fees and maintenance checks there, and more passengers on routes that start or end there. A hub costs more than a base and gives more.</p>
-      <div id="hub-list"></div>
+      <div id="hub-list" class="card-list"></div>
     </section>
 
     <section id="panel-shop" class="panel-section">
@@ -175,7 +178,7 @@
     <section id="panel-maintenance" class="panel-section">
       <h2>Maintenance</h2>
       <p>A check is due after a number of flight hours or flights, whichever comes first. An overdue plane is grounded, and a plane in maintenance can't fly until the work is done. The price depends on the size and age of the plane and on how easy its parts are to find. Rare parts cost more and take longer to arrive.</p>
-      <div id="maintenance"></div>
+      <div id="maintenance" class="card-list"></div>
     </section>
 
     <section id="panel-log" class="panel-section">

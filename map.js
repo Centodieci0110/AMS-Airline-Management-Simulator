@@ -12,10 +12,10 @@ function buildMap() {
     className: "map-tiles",
   }).addTo(map);
 
-  // Clicking the map closes the open panel
+  // Clicking the map closes the open panel. Not on a tablet: there the page is next to the map.
   map.on("click", () => {
     closeFlightInfo();
-    if (openPanel) showPanel(openPanel);
+    if (!isTablet()) closePanel();
   });
 }
 

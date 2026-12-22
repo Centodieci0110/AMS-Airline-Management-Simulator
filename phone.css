@@ -1,6 +1,7 @@
 /* ---------- Phone layout ----------
-   Everything here only applies on phones (upright, or held sideways).
-   The same rule is in phone.js (PHONE_QUERY): change both together. */
+   The first part only applies on phones (upright, or held sideways).
+   The same rule is in phone.js (PHONE_QUERY): change both together.
+   The part at the end applies on phones and tablets. Tablets have more in tablet.css. */
 @media (max-width: 700px), (max-height: 500px) {
   :root {
     --sidebar-w: 0px;
@@ -82,7 +83,7 @@
   body.dark #sidebar #phone-map { background: #000000; border-right-color: #2c2c2c; }
   body.dark #sidebar #phone-map.active { background: #1c1c1c; }
 
-  /* ----- Pages: full screen, with a title bar and an X that stay in view ----- */
+  /* ----- Pages: full screen ----- */
   #panel {
     top: var(--phone-top-h);
     bottom: var(--phone-bar-h);
@@ -91,6 +92,33 @@
     padding: 0 calc(12px + env(safe-area-inset-right)) 64px calc(12px + env(safe-area-inset-left));
     overscroll-behavior: contain;
   }
+  /* ----- Windows (new route, schedule, seating ...) ----- */
+  .picker-box, .cabin-box, .schedule-box {
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+  .demand-table { font-size: 0.85rem; }
+  .demand-table th, .demand-table td { padding: 0.25rem; }
+  .rd-prices td:nth-child(2) { white-space: nowrap; }
+  .rd-prices .rd-price { width: 4.2rem; box-sizing: border-box; }
+
+  /* ----- Flight card: at the bottom of the map, hidden while a page is open ----- */
+  #flight-info {
+    top: auto;
+    bottom: calc(var(--phone-bar-h) + 8px);
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    width: auto;
+    max-height: 50vh;
+    z-index: 21;   /* above the DEV button */
+  }
+  body.panel-open #flight-info { display: none; }
+}
+
+/* ---------- Phones and tablets: made for fingers ---------- */
+@media (max-width: 700px), (max-height: 500px), (pointer: coarse) {
+  /* ----- Pages: the title bar and the X stay in view ----- */
   #panel-head {
     position: sticky;
     top: 0;
@@ -113,11 +141,8 @@
   /* The iPhone zooms in on boxes with text smaller than 16 px when you tap them */
   input, select, textarea, .sch-cell input, .sch-cell input[type="time"] { font-size: 16px; }
 
-  /* ----- Windows (new route, schedule, seating ...) ----- */
+  /* ----- Windows: the title and the X stay in view ----- */
   .picker-box, .cabin-box, .schedule-box {
-    width: calc(100vw - 16px);
-    max-height: calc(100vh - 24px);
-    max-height: calc(100dvh - 24px);
     padding: 0 12px 12px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -133,21 +158,5 @@
   body.dark .picker-head { background: #1c2026; }
   .picker-head button { flex: none; min-width: 44px; min-height: 40px; }
   .picker-item { min-height: 44px; }
-  .demand-table { font-size: 0.85rem; }
-  .demand-table th, .demand-table td { padding: 0.25rem; }
-  .rd-prices td:nth-child(2) { white-space: nowrap; }
-  .rd-prices .rd-price { width: 4.2rem; box-sizing: border-box; }
-
-  /* ----- Flight card: at the bottom of the map, hidden while a page is open ----- */
-  #flight-info {
-    top: auto;
-    bottom: calc(var(--phone-bar-h) + 8px);
-    left: calc(8px + env(safe-area-inset-left));
-    right: calc(8px + env(safe-area-inset-right));
-    width: auto;
-    max-height: 50vh;
-    z-index: 21;   /* above the DEV button */
-  }
-  body.panel-open #flight-info { display: none; }
   #fi-close { min-width: 44px; min-height: 40px; }
 }

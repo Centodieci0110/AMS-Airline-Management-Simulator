@@ -23,10 +23,10 @@ function buildDevBar() {
       background: #444; color: white; cursor: pointer; }
     #dev-bar button.active { background: #2b7de9; }
     #dev-toggle { display: none; }
-    /* Phones: only a small DEV button above the bottom bar. Tap it to open or close the tools. */
-    @media ${PHONE_QUERY} {
-      #dev-bar { bottom: calc(var(--phone-bar-h) + 8px); left: calc(8px + env(safe-area-inset-left)); transform: none;
-        flex-wrap: wrap; max-width: calc(100vw - 32px); }
+    /* Phones and tablets: only a small DEV button. Tap it to open or close the tools. */
+    @media ${PHONE_QUERY}, ${TABLET_QUERY} {
+      #dev-bar { bottom: calc(var(--phone-bar-h) + 8px); left: calc(var(--sidebar-w) + 8px + env(safe-area-inset-left)); transform: none;
+        flex-wrap: wrap; max-width: calc(100vw - var(--sidebar-w) - 32px); }
       #dev-bar button { min-height: 32px; min-width: 36px; }
       #dev-bar #dev-toggle { display: block; }
       #dev-bar span, #dev-bar:not(.open) button:not(#dev-toggle) { display: none; }
