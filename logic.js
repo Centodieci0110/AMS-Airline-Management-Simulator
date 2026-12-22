@@ -298,7 +298,8 @@ function land(plane) {
   plane.flightDelayReason = "";
   plane.status = "turnaround";
   plane.turnaroundLeft = CONFIG.turnaroundMinutes;
-  if (leg.route) scheduleLanded(plane, leg);   // a scheduled flight: next leg, scheduled turnaround
+  // A plane that flies a schedule is ready after the shortest turnaround, then waits for its departure time
+  if (scheduleFlies(plane)) plane.turnaroundLeft = Math.min(plane.turnaroundLeft, CONFIG.minTurnaroundMinutes);
   plane.minutesFlown = 0;
   recordLanding(plane, flightProfile(plane, leg.from, leg.to, leg.distanceKm).airborne / 60);
 }

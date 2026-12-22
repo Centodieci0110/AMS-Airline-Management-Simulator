@@ -296,6 +296,11 @@ function buildMaintenanceRow(plane) {
   root.querySelector(".m-buttons").appendChild(seatButton);
   els.seatButton = seatButton;
 
+  const planButton = document.createElement("button");
+  planButton.textContent = "Plan in schedule";
+  planButton.addEventListener("click", () => openScheduleDialog(plane));
+  root.querySelector(".m-buttons").appendChild(planButton);
+
   document.getElementById("maintenance").appendChild(root);
   maintEls[plane.id] = els;
 }

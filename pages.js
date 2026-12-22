@@ -99,7 +99,7 @@ function planeStatusText(plane) {
 // The label and state of the Depart button
 function departState(plane) {
   const off = { label: "Depart", enabled: false };
-  if (plane.schedule && plane.schedule.enabled) return { label: "Scheduled", enabled: false };
+  if (scheduleFlies(plane)) return { label: "Scheduled", enabled: false };
   if (plane.status !== "idle") return off;
   if (!getRoute(plane)) return off;
   if (groundedReason(plane)) return { label: "Grounded", enabled: false };
@@ -433,7 +433,7 @@ function renderFleetCard(plane, card) {
   card.status.textContent = planeStatusText(plane) || `Parked at ${airportLabel(here)}`;
 
   showRouteInSelect(card.select, getRoute(plane));
-  const scheduled = Boolean(plane.schedule && plane.schedule.enabled);
+  const scheduled = scheduleFlies(plane);
   card.select.disabled = !idle || scheduled;
 
   const f = card.fields;

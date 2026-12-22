@@ -136,6 +136,7 @@ function loadGame() {
       ensureMaint(plane);
       ensureRegistration(plane);
       ensureSeating(plane);
+      upgradeSchedule(plane);   // schedules from before the weekly calendar (schedule.js)
       if (!plane.deliveredAt) plane.deliveredAt = state.clockMs;
       const route = state.routes.find(r => r.id === plane.routeId);
 
