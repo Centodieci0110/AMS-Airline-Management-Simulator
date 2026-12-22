@@ -25,7 +25,8 @@ buildRouteInfoPage();
 buildSupportPages();
 buildNewsPage();
 buildSidebar();
-showPanel("fleet");   // start with the fleet panel open
+buildPhoneBar();
+if (!isPhone()) showPanel("fleet");   // start with the fleet panel open (on a phone: with the map)
 state.planes.forEach(buildPlaneElement);
 
 buildResetButton();

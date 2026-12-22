@@ -11,7 +11,9 @@ function toastBox() {
   // Just above the dev bar (12 px from the bottom + its height + a small gap).
   // Without a dev bar (the released game) the pop-ups sit 12 px from the bottom.
   const devBar = document.getElementById("dev-bar");
-  box.style.bottom = (devBar ? devBar.offsetHeight + 12 + 8 : 12) + "px";
+  // On a phone they sit above the bottom bar as well.
+  const phoneBar = document.getElementById("phone-bar").offsetHeight;   // 0 when it is hidden
+  box.style.bottom = phoneBar + (devBar ? devBar.offsetHeight + 12 + 8 : 12) + "px";
   box.style.width = CONFIG.toastWidthPx + "px";
   return box;
 }

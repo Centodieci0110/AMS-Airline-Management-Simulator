@@ -25,7 +25,6 @@ input[type="number"] { width: 5rem; }
 /* ---------- Layout: full-screen map with an icon bar ---------- */
 /* Width of the left icon bar. Change this one number to make it wider or narrower. */
 :root { --sidebar-w: 180px; }
-@media (max-width: 600px) { :root { --sidebar-w: 64px; } }
 #map {
   position: fixed;
   inset: 0;
@@ -63,6 +62,7 @@ input[type="number"] { width: 5rem; }
   padding-right: 8px;
   gap: 0.5rem;
   padding-top: 0.75rem;
+  overflow-y: auto;   /* so every button can be reached in a low window */
   background: #ffffff;
   border-right: 1px solid #e2e2e2;
   z-index: 10;
@@ -72,6 +72,7 @@ input[type="number"] { width: 5rem; }
   align-items: center;
   gap: 0.6rem;
   height: 40px;
+  flex: none;
   padding: 0 0.5rem;
   color: #000000;
   border: 1px solid transparent;
@@ -91,7 +92,7 @@ body.dark .icon-btn:hover { background: #121212; }
 body.dark .icon-btn.active { background: #1c1c1c; border-color: #2c2c2c; }
 /* The icon: an emoji now, or your own picture (<img>) later */
 /* Label text size, and the icon 1.5 times as tall as the text */
-#sidebar { --label-size: 0.85rem; --icon-size: calc(var(--label-size) * 1.5); }
+#sidebar, #phone-bar { --label-size: 0.85rem; --icon-size: calc(var(--label-size) * 1.5); }
 .icon-btn .icon {
   flex: 0 0 var(--icon-size);
   height: var(--icon-size);
@@ -105,11 +106,8 @@ body.dark .icon-btn.active { background: #1c1c1c; border-color: #2c2c2c; }
 /* Own icons are drawn white. In light mode they are flipped to black so they stand out on the white bar. */
 body:not(.dark) .icon-btn .icon img { filter: invert(1); }
 .icon-btn .label { font-size: var(--label-size); overflow: hidden; text-overflow: ellipsis; }
-/* Phones: icons only, so the map keeps its space */
-@media (max-width: 600px) {
-  .icon-btn { justify-content: center; padding: 0; }
-  .icon-btn .label { display: none; }
-}
+/* The bottom bar is only for phones, see phone.css */
+#phone-bar { display: none; }
 
 #panel {
   position: fixed;
@@ -281,6 +279,12 @@ span.parts-level.parts-6 { color: #c62828; }
 .center { text-align: center; }
 .big-btn { padding: 0.5rem 1.5rem; font-size: 1.2rem; border: 3px solid #bbb; border-radius: 14px; background: white; cursor: pointer; }
 .back-btn { padding: 0.3rem 0.8rem; font-size: 1rem; border: 2px solid #bbb; border-radius: 10px; background: white; cursor: pointer; }
+
+/* The X in the top right corner of every page. The title next to it is only for phones. */
+#panel-title { display: none; }
+#panel-close { position: absolute; top: 0.8rem; right: 0.8rem; width: 40px; height: 40px; padding: 0; z-index: 2;
+               border: 2px solid #bbb; border-radius: 10px; background: white; color: inherit; cursor: pointer; }
+body.dark #panel-close { background: #2a2f36; border-color: #5a626c; }
 
 /* ---------- Routes page ---------- */
 .route-row {
@@ -687,15 +691,3 @@ body.dark .fi-type, body.dark .fi-city, body.dark .fi-row span { color: #9aa3ad;
 body.dark .fi-bar { background: #3a4048; }
 body.dark .fi-row { border-bottom-color: #2e343c; }
 body.dark .fi-phase { color: #5aa2ff; }
-
-/* Phones: the card sits at the bottom of the screen, full width */
-@media (max-width: 600px) {
-  #flight-info {
-    top: auto;
-    bottom: 70px;
-    left: calc(var(--sidebar-w) + 6px);
-    right: 6px;
-    width: auto;
-    max-height: 55vh;
-  }
-}
