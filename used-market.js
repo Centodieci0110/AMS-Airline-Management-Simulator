@@ -49,7 +49,7 @@ function makeUsedListing(model, nowMs, elapsedFraction) {
   const price = Number((enginePrice(usedPriceFor(model, cycles), model.id, engineId) * noise).toPrecision(3));
 
   const lifeMs = randomBetween(CONFIG.usedListingDays[0], CONFIG.usedListingDays[1]) * DAY_MS;
-  const listedAtMs = nowMs - lifeMs * elapsedFraction;
+  const listedAtMs = Math.round(nowMs - lifeMs * elapsedFraction);
   return {
     id: model.id + "-" + Math.random().toString(36).slice(2, 8),
     modelId: model.id,
@@ -57,9 +57,9 @@ function makeUsedListing(model, nowMs, elapsedFraction) {
     ageYears: Math.round(ageYears * 10) / 10,
     engineId: engineId,
     price: price,
-    noise: noise,
+    noise: Math.round(noise * 10000) / 10000,
     listedAtMs: listedAtMs,
-    expiresAtMs: listedAtMs + lifeMs,
+    expiresAtMs: Math.round(listedAtMs + lifeMs),
   };
 }
 

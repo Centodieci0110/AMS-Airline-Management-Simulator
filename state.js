@@ -60,11 +60,34 @@ const SAVE_VERSION = 3;   // raise this number whenever the saved data format ch
 let resetting = false;    // stops auto-save from re-saving while we reset
 let gameReady = false;    // true once the game is loaded: before that there is nothing real to save
 
+// What is saved of each route. Everything else is worked out again by makeRoute() when the game loads.
+const ROUTE_SAVED = ["aId", "bId", "fareVersion", "ticketPrice", "prices", "priceRef", "priceRefs", "conn", "transfer"];
+
+function savedRoute(route) {
+  const saved = {};
+  ROUTE_SAVED.forEach(key => { if (route[key] !== undefined) saved[key] = route[key]; });
+  saved.waiting = { a: roundedValues(route.waiting.a), b: roundedValues(route.waiting.b) };
+  return saved;
+}
+
+// { economy: 29.378929172 } becomes { economy: 29.379 }
+function roundedValues(values) {
+  const rounded = {};
+  Object.keys(values).forEach(key => { rounded[key] = Math.round(values[key] * 1000) / 1000; });
+  return rounded;
+}
+
+// The whole game as text, ready to save
+function saveText() {
+  const saved = Object.assign({}, state, { routes: state.routes.map(savedRoute) });
+  return JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), state: saved });
+}
+
 function saveGame() {
   if (!gameReady || resetting || saveBlocked) return;
   verifyLedger();
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), state: state }));
+    localStorage.setItem(SAVE_KEY, saveText());
   } catch (error) {
     console.error("Could not save:", error);
   }
