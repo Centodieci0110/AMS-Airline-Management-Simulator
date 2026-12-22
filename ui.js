@@ -361,6 +361,7 @@ function showPanel(name) {
   });
   if (openPanel === "airline") renderAirlinePage();
   if (openPanel === "fuel") renderFuelPanel();
+  if (openPanel === "maintenance") renderMaintenance();
   if (typeof onSupportPanelOpened === "function") onSupportPanelOpened(openPanel);
   if (typeof onNewsPanelOpened === "function") onNewsPanelOpened(openPanel);
 }

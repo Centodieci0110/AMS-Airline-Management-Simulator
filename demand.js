@@ -582,13 +582,34 @@ function detourFactor(detour) {
 // The connecting trips you offer right now, one per pair of places (the best hub if there are several).
 // Worked out again when your routes, hubs or prices change, and once per game hour.
 let connectionCache = { key: "", list: [] };
+
+// With 300 routes there are tens of thousands of connecting trips, so the results are remembered.
+// Opening one route then only needs its own trips worked out, not all of them again.
+let tripResults = { key: "", map: new Map() };   // thrown away every game hour, or when hubs change
+const connectionTrips = new Map();               // "X>Y" -> its distance, price and character, which never change
+
+function connectionTrip(fromId, toId) {
+  const key = `${fromId}>${toId}`;
+  let trip = connectionTrips.get(key);
+  if (!trip) {
+    trip = tripRoute(fromId, toId);
+    connectionTrips.set(key, trip);
+  }
+  return Object.assign({}, trip);
+}
+
 function connectionMarkets() {
   const hubIds = Object.keys(state.hubs).filter(id => state.hubs[id].level === "hub");
-  const key = Math.floor(state.clockMs / HOUR_MS) + "|" + hubIds.join(",") + "|" +
-              state.routes.map(r => r.id + ":" + classPriceText(r)).join(",");
+  const priceKeys = new Map(state.routes.map(r => [r.id, `${r.id}:${CLASS_IDS.map(id => routePrice(r, id)).join("-")}`]));
+  // Bases count too: they change the demand of a trip
+  const hourAndHubs = Math.floor(state.clockMs / HOUR_MS) + "|" +
+                      Object.keys(state.hubs).map(id => id + state.hubs[id].level).join(",");
+  const key = hourAndHubs + "|" + [...priceKeys.values()].join(",");
   if (connectionCache.key === key) return connectionCache.list;
+  if (tripResults.key !== hourAndHubs) tripResults = { key: hourAndHubs, map: new Map() };
 
-  const direct = new Set(state.routes.map(r => [r.aId, r.bId].sort().join("-")));
+  const direct = new Set();   // both ways round, so no sorting is needed below
+  state.routes.forEach(r => { direct.add(`${r.aId}>${r.bId}`); direct.add(`${r.bId}>${r.aId}`); });
   const best = {};   // "X>Y" -> market
   hubIds.forEach(hubId => {
     const H = AIRPORT_BY_ID[hubId];
@@ -598,13 +619,13 @@ function connectionMarkets() {
         if (first === second) return;
         const xId = otherEnd(first, hubId);
         const yId = otherEnd(second, hubId);
-        if (xId === yId || direct.has([xId, yId].sort().join("-"))) return;
+        const k = `${xId}>${yId}`;
+        if (xId === yId || direct.has(k)) return;
         const X = AIRPORT_BY_ID[xId], Y = AIRPORT_BY_ID[yId];
         const directKm = Math.max(1, haversineKm(X, Y));
         const detour = (first.distanceKm + second.distanceKm) / directKm;
         const df = detourFactor(detour);
         if (df <= 0) return;
-        const k = `${xId}>${yId}`;
         if (best[k] && best[k].detour <= detour) return;
         best[k] = { first, second, hubId, fromId: xId, toId: yId, detour, directKm: Math.round(directKm), df, H };
       });
@@ -612,8 +633,11 @@ function connectionMarkets() {
   });
 
   let list = Object.values(best).map(m => {
+    const resultKey = priceKeys.get(m.first.id) + "|" + priceKeys.get(m.second.id) + "|" + m.hubId;
+    const known = tripResults.map.get(resultKey);
+    if (known) return known;
     // The trip X → Y as if it were a nonstop route, but with the through fare and the connection penalty
-    const trip = tripRoute(m.fromId, m.toId);
+    const trip = connectionTrip(m.fromId, m.toId);
     // The through fare in each class: both flights' prices, a bit cheaper
     trip.prices = {};
     trip.priceRefs = {};
@@ -630,11 +654,13 @@ function connectionMarkets() {
     const factor = DS.connectionShare * m.df * competition / hubDemandFactor(trip);   // no hub bonus for the trip itself
     const perClass = {};
     CLASS_IDS.forEach(id => { perClass[id] = (d.perClass[id] || 0) * factor; });
-    return {
+    const result = {
       firstId: m.first.id, secondId: m.second.id, hubId: m.hubId, fromId: m.fromId, toId: m.toId,
       detour: m.detour, tripKm: m.first.distanceKm + m.second.distanceKm,
       perClass, total: CLASS_IDS.reduce((s, id) => s + perClass[id], 0),
     };
+    tripResults.map.set(resultKey, result);
+    return result;
   });
   // Only trips with at least DS.minConnectingPerDay passengers, and at most DS.maxConnectingTrips
   // of the biggest ones, so that very big networks don't slow the game down

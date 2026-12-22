@@ -145,6 +145,7 @@ function fuelTile(label, value, extraClass) {
 }
 
 function renderFuelPanel() {
+  if (openPanel !== "fuel") return;   // showPanel draws it when it is opened
   ensureFuelHistory();
   const fuel = state.fuel;
   const h = fuel.history;
@@ -159,8 +160,7 @@ function renderFuelPanel() {
   // Nothing changes between price updates, so only redraw when something did
   // (a new day, a new range or unit, a resize, or a new flight landing)
   const spendKey = JSON.stringify(fuel.daily[today] || 0);
-  const panelOpen = document.getElementById("panel-fuel").offsetParent !== null;
-  const key = [h[h.length - 1].d, fuel.price, fuelView.days, fuelView.unit, spendKey, panelOpen].join("|");
+  const key = [h[h.length - 1].d, fuel.price, fuelView.days, fuelView.unit, spendKey].join("|");
   if (key === fuelView.key) return;
   fuelView.key = key;
 
@@ -178,7 +178,7 @@ function renderFuelPanel() {
   // The chart and the numbers for the chosen period
   const points = h.slice(-fuelView.days);
   fuelView.points = points;
-  if (panelOpen) drawFuelChart(points);
+  drawFuelChart(points);
 
   const prices = points.map(pt => pt.p);
   const low = Math.min(...prices), high = Math.max(...prices);
