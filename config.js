@@ -1029,11 +1029,12 @@ built(1990, 1999, ["B735"]);
 built(1998, 2020, ["B736"]);
 built(1998, 2020, ["B737"]);
 built(1998, 2020, ["B738"]);
-built(1998, 2020, ["B738"]);
+built(2001, 2005, ["B739"]);
+built(2007, 2019, ["B73A"]);
 
 built(2026, null, ["B37M"]);
 built(2017, null, ["B38M"]);
-built(2021, null, ["B38A"]);
+built(2021, null, ["B3AM"]);
 built(2018, null, ["B39M"]);
 built(2026, null, ["B3XM"]);
 
