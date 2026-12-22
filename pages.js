@@ -222,6 +222,8 @@ function buildFleetCard(plane) {
   addField("checks", "Checks used");
   addField("nextCheck", "Next check");
   addField("ratings", "Maintenance / repair rating");
+  addField("parts", "Parts availability");
+  fields.parts.innerHTML = partsBadge(modelOf(plane) || {});
   addField("seats", "Seats");
   addField("engines", "Engines");
   addField("etops", "ETOPS");

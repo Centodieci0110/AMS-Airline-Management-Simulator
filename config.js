@@ -245,39 +245,54 @@ const DELAY_SETTINGS = {
 };
 
 // Used for any maintenance value you have not filled in for a model.
-// hours / flights = check interval, cost = share of the plane's price, downtime = hours out of service.
+// hours / flights = check interval, downtime = hours out of service. The prices are in MAINTENANCE_COSTS below.
 const MAINTENANCE_DEFAULTS = {
   "Turboprop": {
     cycleLimit: 70000,
-    a: { hours: 500,   flights: 600,   cost: 0.015, downtime: 8 },
-    c: { hours: 5000,  flights: 6000,  cost: 0.12,  downtime: 168 },
-    d: { hours: 20000, flights: 24000, cost: 0.35,  downtime: 720 },
+    a: { hours: 500,   flights: 600,   downtime: 8 },
+    c: { hours: 5000,  flights: 6000,  downtime: 168 },
+    d: { hours: 20000, flights: 24000, downtime: 720 },
   },
   "Regional jet": {
     cycleLimit: 60000,
-    a: { hours: 600,   flights: 450,   cost: 0.015, downtime: 8 },
-    c: { hours: 6000,  flights: 4500,  cost: 0.12,  downtime: 168 },
-    d: { hours: 24000, flights: 18000, cost: 0.35,  downtime: 720 },
+    a: { hours: 600,   flights: 450,   downtime: 8 },
+    c: { hours: 6000,  flights: 4500,  downtime: 168 },
+    d: { hours: 24000, flights: 18000, downtime: 720 },
   },
   "Narrowbody": {
     cycleLimit: 60000,
-    a: { hours: 750,   flights: 500,   cost: 0.02,  downtime: 10 },
-    c: { hours: 7500,  flights: 5000,  cost: 0.15,  downtime: 168 },
-    d: { hours: 30000, flights: 20000, cost: 0.38,  downtime: 720 },
+    a: { hours: 750,   flights: 500,   downtime: 10 },
+    c: { hours: 7500,  flights: 5000,  downtime: 168 },
+    d: { hours: 30000, flights: 20000, downtime: 720 },
   },
   "Widebody": {
     cycleLimit: 40000,
-    a: { hours: 800,   flights: 200,   cost: 0.02,  downtime: 16 },
-    c: { hours: 8000,  flights: 2000,  cost: 0.15,  downtime: 336 },
-    d: { hours: 36000, flights: 9000,  cost: 0.38,  downtime: 1080 },
+    a: { hours: 800,   flights: 200,   downtime: 16 },
+    c: { hours: 8000,  flights: 2000,  downtime: 336 },
+    d: { hours: 36000, flights: 9000,  downtime: 1080 },
   },
 };
 
-// The kinds of unscheduled repair. chance = how often, costFraction = share of the plane's price.
+// What maintenance costs, in dollars, for a plane the size of an A320. Bigger planes cost more,
+// smaller ones less (by wingspan x length, from aircraft-sizes.js), whatever the plane is worth.
+// Based on published costs for the ATR 72, A320, A330, 737-800, 777 and 747, raised to today's prices.
+// partsShare: how much of the bill is parts. The rest is labour. Only the parts get
+// more expensive when they are hard to find (see parts.js).
+// To set your own price for one model, add aCheckCost, cCheckCost or dCheckCost to its line in PLANE_MODELS.
+const MAINTENANCE_COSTS = {
+  sizeExponent: 0.9,    // 1 = twice the size costs twice as much, lower = big planes are relatively cheaper
+  a: { cost: 25000,   partsShare: 0.4 },
+  c: { cost: 250000,  partsShare: 0.3 },
+  d: { cost: 2200000, partsShare: 0.4 },
+  repairPartsShare: 0.7,
+};
+
+// The kinds of unscheduled repair. chance = how often, cost = dollars for a plane the size of an A320,
+// partsWait = share of the waiting time for parts (small parts are usually in stock).
 const REPAIR_KINDS = [
-  { name: "minor",    chance: 0.75, costFraction: 0.01, downtimeHours: 2 },
-  { name: "moderate", chance: 0.20, costFraction: 0.04, downtimeHours: 12 },
-  { name: "major",    chance: 0.05, costFraction: 0.15, downtimeHours: 72 },
+  { name: "minor",    chance: 0.75, cost: 8000,   downtimeHours: 2,  partsWait: 0.2 },
+  { name: "moderate", chance: 0.20, cost: 75000,  downtimeHours: 12, partsWait: 0.6 },
+  { name: "major",    chance: 0.05, cost: 600000, downtimeHours: 72, partsWait: 1 },
 ];
 
 // Planes you can buy in the shop
