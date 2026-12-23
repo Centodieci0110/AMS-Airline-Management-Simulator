@@ -98,6 +98,7 @@
     max-height: calc(100vh - 24px);
     max-height: calc(100dvh - 24px);
   }
+  .schedule-box { margin-top: 12px; }
   .demand-table { font-size: 0.85rem; }
   .demand-table th, .demand-table td { padding: 0.25rem; }
   .rd-prices td:nth-child(2) { white-space: nowrap; }

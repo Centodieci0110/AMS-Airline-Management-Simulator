@@ -1,9 +1,9 @@
 // ---------- The schedule window: a week from Monday to Sunday ----------
 // What a schedule is made of, and how it is flown, is in schedule.js.
+// Dragging, copying and pasting in the calendar is in schedule-edit.js.
 let schedulePlane = null;
 let scheduleDraft = null;      // a copy of the schedule, changed until you press Save
 let scheduleForm = null;       // the flight being added: { from, to, time, days, back } or null
-let scheduleSelected = null;   // id of the flight or check that is lit up
 let scheduleAddBack = true;    // "also add the flight back", remembered while you add flights
 
 const CAL_HOUR_PX = 40;        // height of one hour in the calendar
@@ -65,17 +65,26 @@ function buildScheduleDialog() {
   box.innerHTML = `
     <div class="picker-box schedule-box">
       <div class="picker-head"><strong id="sch-title"></strong><button id="sch-x">✕</button></div>
-      <p class="shop-sub">Plan one week. The plane repeats it by itself. Choose the days for each flight, so some can go daily and others once a week. Times are in your computer's time. Click an empty spot in the calendar to add a flight there.</p>
+      <p class="shop-sub">Plan one week, and the plane repeats it by itself. Click an empty spot to add a flight there. Click a flight to change it.
+        <span class="for-mouse">Drag a flight to move it (with Shift: on all its days). Ctrl + C copies and Ctrl + V pastes at the mouse. Hold Ctrl and click to pick several flights.</span>
+        <span class="for-touch">Press and hold a flight, then drag it to move it.</span></p>
       <div class="card-buttons">
         <button id="sch-add">+ Add flight</button>
         <button id="sch-add-check">🔧 Add maintenance</button>
+        <span class="sch-tools">
+          <button id="sch-copy" title="Copy the selected flights (Ctrl + C)">Copy</button>
+          <button id="sch-paste" title="Paste (Ctrl + V)">Paste</button>
+          <button id="sch-delete" title="Delete what is selected (Delete)">Delete</button>
+          <button id="sch-undo" title="Undo (Ctrl + Z)">Undo</button>
+        </span>
       </div>
       <div id="sch-form" class="sch-form hidden"></div>
       <div id="sch-cal" class="sch-cal"></div>
-      <p class="sch-legend"><span class="key flight"></span>Flight <span class="key turn"></span>Turnaround (at least ${CONFIG.minTurnaroundMinutes} min) <span class="key check"></span>Maintenance</p>
-      <p id="sch-summary"></p>
+      <p class="sch-legend"><span class="key flight"></span>Flight <span class="key turn"></span>Turnaround (at least ${CONFIG.minTurnaroundMinutes} min) <span class="key check"></span>Maintenance <span id="sch-status" class="sch-status"></span></p>
       <ul id="sch-problems" class="sch-problems"></ul>
-      <div id="sch-legs"></div>
+      <div id="sch-detail"></div>
+      <p id="sch-summary"></p>
+      <details><summary id="sch-all"></summary><div id="sch-legs"></div></details>
       <div class="rd-buttons">
         <button id="sch-save" class="big-btn">Save schedule</button>
         <button id="sch-toggle"></button>
@@ -86,7 +95,6 @@ function buildScheduleDialog() {
   document.body.appendChild(box);
 
   box.addEventListener("click", event => { if (event.target === box) closeScheduleDialog(); });
-  document.addEventListener("keydown", event => { if (event.key === "Escape") closeScheduleDialog(); });
   document.getElementById("sch-x").addEventListener("click", closeScheduleDialog);
   document.getElementById("sch-close").addEventListener("click", closeScheduleDialog);
   document.getElementById("sch-add").addEventListener("click", () => openFlightForm());
@@ -94,6 +102,7 @@ function buildScheduleDialog() {
   document.getElementById("sch-save").addEventListener("click", saveSchedule);
   document.getElementById("sch-toggle").addEventListener("click", toggleSchedule);
   document.getElementById("sch-remove").addEventListener("click", removeSchedule);
+  setupScheduleEditing();
 }
 
 function openScheduleDialog(plane) {
@@ -103,7 +112,9 @@ function openScheduleDialog(plane) {
     ? JSON.parse(JSON.stringify(plane.schedule))
     : { flights: [], checks: [] };
   scheduleForm = null;
-  scheduleSelected = null;
+  scheduleSelection = new Set();
+  resetScheduleHistory();
+  scheduleStatus("");
   document.getElementById("schedule-dialog").classList.remove("hidden");
   renderScheduleDialog();
   if (scheduleDraft.flights.length === 0 && scheduleDraft.checks.length === 0) openFlightForm();
@@ -116,6 +127,7 @@ function openScheduleDialog(plane) {
 }
 
 function closeScheduleDialog() {
+  endDrag(false);
   const box = document.getElementById("schedule-dialog");
   if (box) box.classList.add("hidden");
   schedulePlane = null;
@@ -263,7 +275,7 @@ function addScheduleFlight() {
   if (scheduleAddBack) {
     scheduleDraft.flights.push(Object.assign({ id: nextDraftId(), from: to, to: from }, afterFlight(flight)));
   }
-  scheduleSelected = flight.id;
+  selectItem(flight);
   scheduleForm = null;
   renderScheduleDialog();
 }
@@ -282,19 +294,12 @@ function addScheduleCheck() {
     day: WEEKDAY_ORDER[Math.floor(minute / DAY_MIN)], time: minute % DAY_MIN,
   };
   scheduleDraft.checks.push(check);
-  selectScheduleItem(check.id);
+  selectItem(check);
+  renderScheduleDialog();
   const block = document.querySelector("#sch-cal .sch-block.check.selected");   // show it in the calendar too
   const cal = document.getElementById("sch-cal");
   cal.scrollTop = block.offsetTop - CAL_HOUR_PX;
   cal.scrollLeft = block.parentElement.offsetLeft - 60;
-}
-
-// Lights up a flight or check in the calendar and in the list, and brings its row into view
-function selectScheduleItem(id) {
-  scheduleSelected = id;
-  renderScheduleDialog();
-  const row = document.querySelector(`#sch-legs [data-id="${id}"]`);
-  if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 // ---------- Drawing the window ----------
@@ -302,30 +307,55 @@ function renderScheduleDialog() {
   const plane = schedulePlane;
   const draft = scheduleDraft;
   if (!plane || !draft) return;
-  const rows = weekFlights(plane, draft);
-  const problems = scheduleProblems(plane, draft);
-  const badIds = new Set(problems.flatMap(problem => problem.ids));
+  joinSameFlights();
+  rememberSchedule();
+  const { rows, problems } = drawScheduleWeek();
 
   document.getElementById("sch-title").textContent = `Schedule: ${plane.name} (${plane.modelName})`;
   renderFlightForm();
-  renderScheduleCalendar(plane, draft, rows, badIds);
   renderScheduleSummary(plane, draft, rows);
 
-  const list = document.getElementById("sch-problems");
-  list.innerHTML = "";
-  problems.forEach(problem => list.appendChild(schEl("li", "", problem.text)));
+  // Everything about the flight or check you clicked
+  const detail = document.getElementById("sch-detail");
+  const item = detailItem();
+  const picked = scheduleSelection.size;
+  detail.innerHTML = "";
+  if (item) detail.appendChild(item.key ? checkRow(plane, draft, item, rows) : flightRow(plane, draft, item, rows));
+  else if (picked > 0) detail.appendChild(schEl("p", "", `${picked} selected. Drag one of them to move them all together.`));
+  document.getElementById("sch-copy").disabled = selectedFlights().length === 0;
+  document.getElementById("sch-paste").disabled = scheduleClipboard.length === 0;
+  document.getElementById("sch-delete").disabled = picked === 0;
+  document.getElementById("sch-undo").disabled = scheduleHistory.length === 0;
 
+  document.getElementById("sch-all").textContent = `Show as a list (${draft.flights.length + draft.checks.length})`;
   const legsBox = document.getElementById("sch-legs");
   legsBox.innerHTML = "";
   [...draft.flights].sort((x, y) => x.time - y.time)
-    .forEach(flight => legsBox.appendChild(flightRow(plane, draft, flight, rows, badIds)));
-  draft.checks.forEach(check => legsBox.appendChild(checkRow(plane, draft, check, rows, badIds)));
+    .forEach(flight => legsBox.appendChild(flightRow(plane, draft, flight, rows)));
+  draft.checks.forEach(check => legsBox.appendChild(checkRow(plane, draft, check, rows)));
 
   const saved = plane.schedule;
   document.getElementById("sch-save").disabled = problems.length > 0;
   document.getElementById("sch-toggle").classList.toggle("hidden", !saved);
   document.getElementById("sch-toggle").textContent = saved && saved.enabled ? "Pause schedule" : "Resume schedule";
   document.getElementById("sch-remove").classList.toggle("hidden", !saved);
+}
+
+// The calendar and the problems under it. While dragging, only this part is drawn again.
+function drawScheduleWeek() {
+  const rows = weekFlights(schedulePlane, scheduleDraft);
+  const problems = scheduleProblems(schedulePlane, scheduleDraft);
+  const badKeys = new Set(problems.flatMap(problem => problem.keys));
+  // Things that are no longer there can't be selected
+  const known = new Set([...scheduleDraft.flights, ...scheduleDraft.checks].flatMap(itemKeys));
+  scheduleSelection = new Set([...scheduleSelection].filter(key => known.has(key)));
+  renderScheduleCalendar(schedulePlane, scheduleDraft, rows, badKeys);
+  // While dragging the red blocks are enough: text coming and going would move the window
+  if (scheduleDrag) return { rows, problems };
+  const list = document.getElementById("sch-problems");
+  list.innerHTML = "";
+  problems.forEach(problem => list.appendChild(schEl("li", "", problem.text)));
+  return { rows, problems };
 }
 
 function renderScheduleSummary(plane, draft, rows) {
@@ -348,7 +378,7 @@ function renderScheduleSummary(plane, draft, rows) {
 }
 
 // ----- The calendar: a column for each day, midnight at the top -----
-function renderScheduleCalendar(plane, draft, rows, badIds) {
+function renderScheduleCalendar(plane, draft, rows, badKeys) {
   const cal = document.getElementById("sch-cal");
   const scroll = [cal.scrollLeft, cal.scrollTop];
   const code = id => airportCode(AIRPORT_BY_ID[id]);
@@ -373,7 +403,7 @@ function renderScheduleCalendar(plane, draft, rows, badIds) {
   const columns = WEEKDAY_ORDER.map(wd => {
     const column = schEl("div", "sch-cal-day" + (wd === today ? " today" : ""));
     column.addEventListener("click", event => {
-      if (event.target !== column) return;
+      if (event.target !== column || event.ctrlKey || event.metaKey || scheduleCopying) return;
       const minute = (event.clientY - column.getBoundingClientRect().top) / CAL_HOUR_PX * 60;
       openFlightForm({ weekday: wd, time: Math.max(0, Math.min(DAY_MIN - 30, Math.floor(minute / 30) * 30)) });
     });
@@ -382,7 +412,7 @@ function renderScheduleCalendar(plane, draft, rows, badIds) {
   });
 
   // Draws a block. After midnight it goes on in the next column.
-  const addBlock = (start, duration, cls, id, title, lines) => {
+  const addBlock = (start, duration, cls, key, bad, title, lines) => {
     let at = ((start % WEEK_MIN) + WEEK_MIN) % WEEK_MIN;
     let left = duration;
     let first = true;
@@ -390,13 +420,14 @@ function renderScheduleCalendar(plane, draft, rows, badIds) {
       const top = at % DAY_MIN;
       const part = Math.min(left, DAY_MIN - top);
       const block = schEl("div", `sch-block ${cls}`);
-      if (id === scheduleSelected) block.classList.add("selected");
-      if (badIds.has(id)) block.classList.add("bad");
+      if (scheduleSelection.has(key)) block.classList.add("selected");
+      if (bad) block.classList.add("bad");
       block.style.top = px(top) + "px";
       block.style.height = px(part) + "px";
       block.title = title;
       if (first) lines.slice(0, px(part) >= 28 ? 2 : 1).forEach(text => block.appendChild(schEl("span", "", text)));
-      block.addEventListener("click", () => selectScheduleItem(id));
+      block.addEventListener("pointerdown", event => pressBlock(key, event, block));
+      block.addEventListener("click", event => clickBlock(key, event));
       columns[Math.floor(at / DAY_MIN)].appendChild(block);
       at = (at + part) % WEEK_MIN;
       left -= part;
@@ -412,18 +443,19 @@ function renderScheduleCalendar(plane, draft, rows, badIds) {
     // Checks that take days or weeks are only drawn on the day they start
     const drawn = minutes > 2 * DAY_MIN ? DAY_MIN - check.time : minutes;
     const when = check.date === undefined ? `at ${Math.round(check.at * 100)}%` : formatStamp(checkDateMs(check));
-    addBlock(start, drawn, "check", check.id, `${checkName(check)}, takes ${formatDuration(minutes)}`,
+    addBlock(start, drawn, "check", checkKey(check), badKeys.has(checkKey(check)), `${checkName(check)}, takes ${formatDuration(minutes)}`,
              [`🔧 ${checkName(check)}`, `${when} · ${formatDuration(minutes)}`]);
   });
   rows.forEach(row => {
     const turn = Math.min(CONFIG.minTurnaroundMinutes, Math.max(0, row.ground));
-    addBlock(row.arrive, turn, "turn", row.flight.id,
+    addBlock(row.arrive, turn, "turn", flightKey(row.flight, row.weekday), false,
              `On the ground in ${code(row.to)} for ${formatDuration(Math.max(0, row.ground))}`, []);
   });
   rows.forEach(row => {
     const name = `${code(row.from)} → ${code(row.to)}`;
     const times = `${minutesToTime(row.start % DAY_MIN)} - ${minutesToTime(row.arrive % DAY_MIN)}`;
-    addBlock(row.start, row.flightMinutes, "flight", row.flight.id, `${name}, ${times}`, [name, times]);
+    addBlock(row.start, row.flightMinutes, "flight", flightKey(row.flight, row.weekday), badKeys.has(flightKey(row.flight, row.weekday)),
+             `${name}, ${times}`, [name, times]);
   });
 
   cal.append(head, body);
@@ -431,15 +463,14 @@ function renderScheduleCalendar(plane, draft, rows, badIds) {
 }
 
 // ----- One flight in the list: time, route, flight time, demand, turnaround and its days -----
-function flightRow(plane, draft, flight, rows, badIds) {
+function flightRow(plane, draft, flight, rows) {
   const code = id => airportCode(AIRPORT_BY_ID[id]);
   const t = legTimes(plane, flight.from, flight.to);
-  const row = schEl("div", "sch-leg" + (flight.id === scheduleSelected ? " selected" : ""));
-  row.dataset.id = flight.id;
+  const row = schEl("div", "sch-leg");
 
   const departBox = schEl("span", "sch-cell depart");
   departBox.appendChild(schEl("span", "", "Departs"));
-  departBox.appendChild(timeInput(flight.time, minutes => { flight.time = minutes; }));
+  departBox.appendChild(timeInput(flight.time, minutes => { flight.time = minutes; selectItem(flight); }));
   row.appendChild(departBox);
   row.appendChild(schEl("span", "sch-route", `${code(flight.from)} → ${code(flight.to)}`));
 
@@ -454,7 +485,7 @@ function flightRow(plane, draft, flight, rows, badIds) {
   if (grounds.length > 0) {
     const min = Math.min(...grounds), max = Math.max(...grounds);
     const text = minutes => minutes >= DAY_MIN ? formatDuration(minutes) : formatHM(minutes);
-    const turnBox = schEl("span", "sch-cell turn" + (badIds.has(flight.id) && min < CONFIG.minTurnaroundMinutes ? " bad" : ""));
+    const turnBox = schEl("span", "sch-cell turn" + (min < CONFIG.minTurnaroundMinutes ? " bad" : ""));
     turnBox.appendChild(schEl("span", "", "Turnaround"));
     turnBox.appendChild(schEl("small", "", min < 0 ? "too short" : min === max ? text(min) : `${text(min)} to ${text(max)}`));
     row.appendChild(turnBox);
@@ -471,18 +502,22 @@ function flightRow(plane, draft, flight, rows, badIds) {
   const daysLine = schEl("div", "sch-days-line");
   const count = flight.days.filter(Boolean).length;
   daysLine.append(
-    weekdayButtons(wd => flight.days[wd], wd => { flight.days[wd] = !flight.days[wd]; renderScheduleDialog(); }),
-    everyDayButton(() => { flight.days = Array(7).fill(true); renderScheduleDialog(); }),
+    weekdayButtons(wd => flight.days[wd], wd => {
+      flight.days[wd] = !flight.days[wd];
+      if (!flight.days.some(Boolean)) flight.days[wd] = true;   // the last day stays: use the cross to remove the flight
+      selectItem(flight);
+      renderScheduleDialog();
+    }),
+    everyDayButton(() => { flight.days = Array(7).fill(true); selectItem(flight); renderScheduleDialog(); }),
     schEl("small", "", count === 7 ? "daily" : `${count}× a week`));
   row.appendChild(daysLine);
   return row;
 }
 
 // ----- One maintenance check in the list -----
-function checkRow(plane, draft, check, rows, badIds) {
+function checkRow(plane, draft, check, rows) {
   const once = check.date !== undefined;
-  const row = schEl("div", "sch-leg check" + (check.id === scheduleSelected ? " selected" : ""));
-  row.dataset.id = check.id;
+  const row = schEl("div", "sch-leg check");
   row.appendChild(schEl("span", "sch-num", "🔧"));
   const moved = () => { delete check.nextMs; };   // planned again when you save
 
