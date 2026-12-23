@@ -117,11 +117,11 @@ function flightBefore(rows, minute) {
   return [...rows].reverse().find(row => row.start <= minute) || rows[rows.length - 1] || null;
 }
 
-// Everything that is wrong with a schedule: [{ text, ids: [flights or checks it is about] }].
+// Everything that is wrong with a schedule: [{ text, keys: [blocks in the calendar it is about] }].
 // An empty list means it can be saved.
 function scheduleProblems(plane, schedule) {
   if (schedule.flights.length + schedule.checks.length === 0) {
-    return [{ text: "Add at least one flight or maintenance check.", ids: [] }];
+    return [{ text: "Add at least one flight or maintenance check.", keys: [] }];
   }
   const problems = [];
   const code = id => airportCode(AIRPORT_BY_ID[id]);
@@ -130,8 +130,8 @@ function scheduleProblems(plane, schedule) {
     const name = `${minutesToTime(flight.time)} ${code(flight.from)} → ${code(flight.to)}`;
     const km = legTimes(plane, flight.from, flight.to).km;
     const reason = whyCannotFly(plane, { distanceKm: km, aId: flight.from, bId: flight.to });
-    if (reason) problems.push({ text: `${name}: ${reason}`, ids: [flight.id] });
-    if (!flight.days.some(Boolean)) problems.push({ text: `${name}: choose at least one day.`, ids: [flight.id] });
+    if (reason) problems.push({ text: `${name}: ${reason}`, keys: itemKeys(flight) });
+    if (!flight.days.some(Boolean)) problems.push({ text: `${name}: choose at least one day.`, keys: itemKeys(flight) });
   });
 
   // Each flight and the one after it. The same problem on several days is shown once.
@@ -140,20 +140,19 @@ function scheduleProblems(plane, schedule) {
     const wrongPlace = row.to !== row.next.from;
     if (!wrongPlace && row.ground >= CONFIG.minTurnaroundMinutes) return;
     const key = `${row.flight.id}>${row.next.flight.id}>${wrongPlace}`;
-    const known = pairs.get(key);
-    if (known) known.days.push(row.next.weekday);
-    else pairs.set(key, { row: row, wrongPlace: wrongPlace, days: [row.next.weekday] });
+    if (!pairs.has(key)) pairs.set(key, { row: row, wrongPlace: wrongPlace, days: [], keys: [] });
+    pairs.get(key).days.push(row.next.weekday);
+    pairs.get(key).keys.push(flightKey(row.flight, row.weekday), flightKey(row.next.flight, row.next.weekday));
   });
-  pairs.forEach(({ row, wrongPlace, days }) => {
+  pairs.forEach(({ row, wrongPlace, days, keys }) => {
     const next = row.next;
     const name = `${daysText(days)} ${minutesToTime(next.flight.time)} ${code(next.from)} → ${code(next.to)}`;
-    const ids = [row.flight.id, next.flight.id];
     if (wrongPlace) {
-      problems.push({ ids: ids, text: `${name}: the plane is in ${code(row.to)} then, not in ${code(next.from)}. ` +
+      problems.push({ keys: keys, text: `${name}: the plane is in ${code(row.to)} then, not in ${code(next.from)}. ` +
                                       `Add a flight from ${code(row.to)} to ${code(next.from)} before it, or change the days.` });
     } else {
       const earliest = minutesToTime(roundUpToStep(row.arrive + CONFIG.minTurnaroundMinutes) % DAY_MIN);
-      problems.push({ ids: ids, text: `${name} leaves too early: the plane lands in ${code(row.to)} at ` +
+      problems.push({ keys: keys, text: `${name} leaves too early: the plane lands in ${code(row.to)} at ` +
                                       `${minutesToTime(row.arrive % DAY_MIN)} and needs at least ` +
                                       `${CONFIG.minTurnaroundMinutes} min there (earliest ${earliest}).` });
     }
@@ -162,8 +161,8 @@ function scheduleProblems(plane, schedule) {
   schedule.checks.forEach(check => {
     if (check.date === undefined || check.nextMs) return;   // nextMs: already planned, waiting for the plane
     const ms = checkDateMs(check);
-    if (!Number.isFinite(ms)) problems.push({ text: `${checkName(check)}: choose a date.`, ids: [check.id] });
-    else if (ms < state.clockMs) problems.push({ text: `${checkName(check)}: this date and time have passed.`, ids: [check.id] });
+    if (!Number.isFinite(ms)) problems.push({ text: `${checkName(check)}: choose a date.`, keys: [checkKey(check)] });
+    else if (ms < state.clockMs) problems.push({ text: `${checkName(check)}: this date and time have passed.`, keys: [checkKey(check)] });
   });
   return problems;
 }

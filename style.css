@@ -480,7 +480,7 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 
 /* ---------- Schedules ---------- */
 #airport-picker { z-index: 150; }   /* so it opens above the schedule dialog */
-.schedule-box { width: min(1080px, 96vw); max-height: 90vh; overflow-y: auto; }
+.schedule-box { align-self: flex-start; margin-top: 4vh; width: min(1080px, 96vw); max-height: 90vh; overflow-y: auto; }
 .schedule-box > * { flex: none; }   /* the calendar keeps its height when the list is long */
 .sch-days { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
 .sch-day { padding: 0.25rem 0.45rem; font-size: 0.85rem; }
@@ -502,13 +502,23 @@ body.dark .sch-cal { --cal-bg: #161a1f; --cal-line: #3a4048; }
 .sch-cal-hours span { display: block; box-sizing: border-box; height: var(--hour); padding: 2px 4px; text-align: right; font-size: 0.7rem; opacity: 0.7; }
 .sch-cal-day { position: relative; height: calc(24 * var(--hour)); border-left: 1px solid var(--cal-line); background: repeating-linear-gradient(to bottom, var(--cal-line) 0 1px, transparent 1px var(--hour)); cursor: copy; }
 .sch-cal-day.today { background-color: rgba(43, 125, 233, 0.07); }
-.sch-block { position: absolute; left: 3px; right: 3px; box-sizing: border-box; padding: 0 4px; overflow: hidden; border-radius: 4px; color: white; font-size: 0.72rem; line-height: 14px; white-space: nowrap; cursor: pointer; }
+.sch-block { position: absolute; left: 3px; right: 3px; box-sizing: border-box; padding: 0 4px; overflow: hidden; border-radius: 4px; color: white; font-size: 0.72rem; line-height: 14px; white-space: nowrap; cursor: grab; }
 .sch-block span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.sch-block, .sch-cal-head, .sch-cal-hours { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sch-cal.dragging, .sch-cal.dragging * { cursor: grabbing; }
+.sch-cal.dragging .sch-block.selected { z-index: 1; opacity: 0.85; }
 .sch-block.flight { background: #2b7de9; }
 .sch-block.turn { background: #d98a2b; opacity: 0.55; }
 .sch-block.check { background: #7b5ea7; }
 .sch-block.bad { outline: 2px solid #ff6b6b; outline-offset: -2px; }
 .sch-block.selected { box-shadow: inset 0 0 0 2px #ffd54a; }
+.sch-tools { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.sch-tools button { padding: 0.5rem 0.7rem; }
+.sch-status { margin-left: 0.8rem; font-weight: bold; }
+.for-touch { display: none; }
+@media (pointer: coarse) { .for-mouse { display: none; } .for-touch { display: inline; } }
+#sch-detail .sch-leg { border: 1px solid #ffd54a; border-radius: 8px; padding: 0.5rem; }
+.schedule-box summary { padding: 0.4rem 0; cursor: pointer; }
 .sch-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.4rem 0; font-size: 0.8rem; opacity: 0.85; }
 .sch-legend .key { width: 12px; height: 12px; border-radius: 3px; }
 .sch-legend .key:not(:first-child) { margin-left: 0.6rem; }
@@ -516,7 +526,6 @@ body.dark .sch-cal { --cal-bg: #161a1f; --cal-line: #3a4048; }
 .sch-legend .turn { background: #d98a2b; }
 .sch-legend .check { background: #7b5ea7; }
 .sch-leg { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.35rem 0; border-bottom: 1px solid rgba(128, 128, 128, 0.3); }
-.sch-leg.selected { background: rgba(255, 213, 74, 0.13); box-shadow: inset 3px 0 0 #ffd54a; }
 .sch-leg { padding-left: 0.5rem; }
 .sch-remove-row { margin-left: auto; }
 .sch-check-info { flex-basis: 100%; margin: 0; font-size: 0.85rem; opacity: 0.85; }
