@@ -490,7 +490,7 @@ function cachedSideDemand(route, side, ms) {
   const key = `${route.id}|${side}`;
   const bucket = Math.floor(ms / HOUR_MS);
   const hit = demandCache.get(key);
-  const price = classPriceText(route);
+  const price = CLASS_IDS.map(id => routePrice(route, id)).join("|");
   if (hit && hit.bucket === bucket && hit.price === price) return hit.perClass;
   const perClass = routeDemand(route, { side: side, ms: ms }).perClass;
   demandCache.set(key, { bucket, price, perClass });
