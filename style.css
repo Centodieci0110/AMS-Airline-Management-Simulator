@@ -475,7 +475,7 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 
 .hub-tier { font-size: 0.85rem; font-weight: normal; opacity: 0.7; }
 
-#auth-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+#auth-cover, #catch-up-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
               padding: 1rem; text-align: center; background: #14181d; color: #e6e6e6; font-size: 1.2rem; }
 
 /* ---------- Schedules ---------- */
@@ -541,7 +541,8 @@ body.dark .sch-cal { --cal-bg: #161a1f; --cal-line: #3a4048; }
 .picker-airport { padding-left: 1.8rem; }
 .picker-note { padding: 0.6rem 0.4rem; color: #888; font-size: 0.9rem; }
 
-#auth-cover { flex-direction: column; gap: 1rem; }
+#auth-cover, #catch-up-cover { flex-direction: column; gap: 1rem; }
+#catch-up-cover progress { width: min(320px, 80vw); }
 
 .sch-cell.depart { background: #3a7d44; }
 .sch-cell.bad { outline: 2px solid #ff6b6b; }

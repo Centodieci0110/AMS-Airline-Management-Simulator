@@ -45,8 +45,15 @@ function realTimeNote(gameMinutes) {
   return ` · ${formatDuration(gameMinutes / gameSpeed)} real time`;
 }
 
+// Looking a route up by its id happens thousands of times per second, so there is an index.
+// It is made again when routes are opened or closed.
+let routeIndex = { list: null, length: 0, byId: new Map() };
 function getRoute(plane) {
-  return state.routes.find(r => r.id === plane.routeId);
+  if (!plane.routeId) return undefined;
+  if (routeIndex.list !== state.routes || routeIndex.length !== state.routes.length) {
+    routeIndex = { list: state.routes, length: state.routes.length, byId: new Map(state.routes.map(r => [r.id, r])) };
+  }
+  return routeIndex.byId.get(plane.routeId);
 }
 
 // Which end of its route the plane is at: "a", "b", or null (not at either end)
@@ -323,46 +330,102 @@ function tickPlane(plane, minutes) {
   }
 }
 
-// Moves the whole game forward by this many game milliseconds.
+// True while the game is being moved forward. render() does nothing then: the screen is drawn once
+// afterwards. Drawing it for every departure froze the game after a night away with many schedules.
+let advancing = false;
+
 // Long jumps (fast speeds, or time spent away) are split into steps, so that
 // landings, turnarounds and fuel price changes happen at the right moments.
-function advanceGame(ms) {
-  if (ms <= 0) return;
-  const stepMs = Math.max(60000, ms / 5000);
-  while (ms > 0) {
-    const step = Math.min(stepMs, ms);
-    state.clockMs += step;
-    state.planes.forEach(plane => tickPlane(plane, step / 60000));
-    tickDemand(step / 60000);   // passengers turning up, awareness, connections (demand.js)
-    runSchedules();
-    updateFuelPrice();
-    processDeliveries();
-    processContracts();
-    chargeHubCosts();
-    ms -= step;
-  }
+function stepSizeFor(ms) {
+  return Math.max(60000, ms / 5000);
 }
 
-function tick() {
-  lastTickTime = performance.now();
+// Moves the whole game forward by this many game milliseconds.
+// With budgetMs it stops after about that much real time, so the page keeps responding.
+// Returns the game milliseconds that are still left to play.
+function advanceGame(ms, stepMs = stepSizeFor(ms), budgetMs = Infinity) {
+  if (ms <= 0) return 0;
+  const startedAt = performance.now();
+  advancing = true;
+  try {
+    while (ms > 0) {
+      const step = Math.min(stepMs, ms);
+      state.clockMs += step;
+      state.planes.forEach(plane => tickPlane(plane, step / 60000));
+      tickDemand(step / 60000);   // passengers turning up, awareness, connections (demand.js)
+      runSchedules();
+      updateFuelPrice();
+      processDeliveries();
+      processContracts();
+      chargeHubCosts();
+      ms -= step;
+      if (performance.now() - startedAt > budgetMs) break;
+    }
+  } finally {
+    advancing = false;
+  }
+  return ms;
+}
 
-  // The game follows real time (times the game speed, which is 1 in the released game)
+// ---------- Ticks, and catching up after time away ----------
+const TICK_BUDGET_MS = 150;            // how long one piece of catching up may keep the page busy
+const CATCH_UP_FROM_MS = 5000;         // further behind than this: show the "catching up" cover
+const CATCH_UP_SAVE_MS = 5000;         // save this often meanwhile, so a reload goes on where it was
+let catchUp = null;                    // while catching up: { totalMs, stepMs, savedAt }
+
+// Runs every second
+function tick() {
+  if (!catchUp) playToNow();   // while catching up, playToNow calls itself
+}
+
+function playToNow() {
+  lastTickTime = performance.now();
   const now = Date.now();
-  const realElapsedMs = now - state.lastRealMs;
-  state.lastRealMs = now;
-  if (DEV_MODE) {
-    advanceGame(realElapsedMs * gameSpeed);
-  } else {
-    // In the released game the game clock always equals the real date and time.
-    // If it fell behind (the game was closed, the tab slept, or the clock was stuck),
-    // it catches up to now, playing out everything that happened in between.
-    // It can never run ahead of real time, which stops fast-forwarding by editing
-    // gameSpeed, lastRealMs or clockMs.
-    if (state.clockMs > now) state.clockMs = now;
-    advanceGame(now - state.clockMs);
+
+  // In the released game the game clock always equals the real date and time.
+  // If it fell behind (the game was closed, the tab slept, or the clock was stuck),
+  // it catches up to now, playing out everything that happened in between.
+  // It can never run ahead of real time, which stops fast-forwarding by editing
+  // gameSpeed, lastRealMs or clockMs.
+  // With the dev tools the game follows the real time that has passed, times the game speed.
+  if (!DEV_MODE && state.clockMs > now) state.clockMs = now;
+  const behindMs = DEV_MODE ? (now - state.lastRealMs) * gameSpeed : now - state.clockMs;
+
+  const fast = DEV_MODE && gameSpeed > 1;
+  const left = advanceGame(behindMs, catchUp ? catchUp.stepMs : stepSizeFor(behindMs), TICK_BUDGET_MS);
+  // What is left is played next time. At the fast dev speeds it is skipped instead:
+  // a computer that can't keep up would only fall further and further behind.
+  state.lastRealMs = fast ? now : now - left;
+
+  if (left > CATCH_UP_FROM_MS && !fast) {
+    if (!catchUp) catchUp = { totalMs: behindMs, stepMs: stepSizeFor(behindMs), savedAt: now };
+    showCatchUp(1 - left / catchUp.totalMs);
+    if (now - catchUp.savedAt > CATCH_UP_SAVE_MS) {
+      catchUp.savedAt = now;
+      saveGame();
+    }
+    setTimeout(playToNow, 0);   // the page can draw and react in between
+    return;
+  }
+
+  if (catchUp) {
+    catchUp = null;
+    document.getElementById("catch-up-cover").remove();
   }
   render();
   saveGame();
+}
+
+// Covers the page while the time away is played out. share = 0 to 1, how much is done
+function showCatchUp(share) {
+  let cover = document.getElementById("catch-up-cover");
+  if (!cover) {
+    cover = document.createElement("div");
+    cover.id = "catch-up-cover";
+    cover.innerHTML = "<div>Catching up on your flights…</div><progress max='1'></progress>";
+    document.body.appendChild(cover);
+  }
+  cover.querySelector("progress").value = Math.max(0, share);
 }
 
 // ---------- Airports and routes ----------

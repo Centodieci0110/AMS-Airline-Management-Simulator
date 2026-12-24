@@ -79,6 +79,11 @@ function buildDevBar() {
     button.textContent = jump.label;
     button.title = jump.title;
     button.addEventListener("click", () => {
+      if (gameSpeed === 1) {   // like time away: in pieces, with the progress bar
+        state.lastRealMs -= jump.ms;
+        tick();
+        return;
+      }
       advanceGame(jump.ms);
       render();
       saveGame();

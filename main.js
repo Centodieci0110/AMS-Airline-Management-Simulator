@@ -94,6 +94,7 @@ authReady.then(async user => {
       saveGame();
       cloudSaveNow();   // the first cloud save takes over the game on this device
     }
+    tick();   // right away, so the time away is played out before anything can be clicked
   } catch (error) {
     const cover = document.getElementById("auth-cover");
     if (cover) cover.textContent = "The game could not start: " + error.message;

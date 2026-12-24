@@ -323,6 +323,7 @@ function buildRouteForm() {
 }
 
 function render() {
+  if (advancing) return;   // the screen is drawn once, after the game has moved forward (logic.js)
   updateUsedMarket();
   document.getElementById("money").textContent = formatBalance(state.money);
   document.getElementById("clock").textContent =

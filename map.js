@@ -259,10 +259,17 @@ function updateMapFlights() {
 }
 
 function startMapAnimation() {
+  let nextAt = 0;
   function frame() {
+    requestAnimationFrame(frame);
+    const start = performance.now();
+    if (catchUp || start < nextAt) return;   // the map is covered while the game catches up (logic.js)
     updateMapFlights();
     updateFlightInfo(Math.min(performance.now() - lastTickTime, CONFIG.tickMs * 1.5) / 60000 * gameSpeed);
-    requestAnimationFrame(frame);
+    // With hundreds of planes on a slow computer the map moves in fewer, bigger steps,
+    // so there is always time left for clicks
+    const cost = performance.now() - start;
+    nextAt = cost > 8 ? start + cost * 4 : 0;
   }
   requestAnimationFrame(frame);
   trimAllPlaneIcons();
