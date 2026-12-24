@@ -227,6 +227,32 @@ function downloadSave() {
   link.click();
 }
 
+// ---------- The old address ----------
+// Saves in the browser stay behind at the old address, so the newest one goes to the cloud before the
+// player is sent to the new address. If that fails, the player stays here and nothing is lost.
+async function moveToNewAddress(cloudResult) {
+  const localText = localStorage.getItem(SAVE_KEY);
+  if (localText && cloudResult !== "cloud") {   // "cloud" means the cloud already had the newest save
+    if (!savedAtOf(localText)) {
+      showSaveUnreadable();
+      return;
+    }
+    showCover("The game has a new address. Saving your airline first…", []);
+    resetting = true;   // the game is not loaded here, so saveGame must never write its empty game over the save
+    gameReady = true;   // allows cloudSaveNow
+    await cloudSaveNow();
+    if (!lastCloudOkMs) {
+      showCover("The game has moved to airlinemanagementsimulator.com, but your airline could not be copied to your " +
+                "account yet. Please try again before you go there.", [
+        ["Try again", () => location.reload()],
+        ["Download my save", downloadSave],
+      ]);
+      return;
+    }
+  }
+  location.replace(NEW_ADDRESS);
+}
+
 // ---------- The cloud line in Settings ----------
 function setCloudStatus() {
   const el = document.getElementById("cloud-status");
