@@ -1,0 +1,10 @@
+# Files in this folder that Cloudflare does not put on the website
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+wrangler.jsonc
+firestore.rules
+*.md
