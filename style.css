@@ -95,6 +95,7 @@ body.dark .icon-btn.active { background: #1c1c1c; border-color: #2c2c2c; }
 #sidebar { --label-size: 0.85rem; --icon-size: calc(var(--label-size) * 1.5); }
 .icon-btn .icon {
   flex: 0 0 var(--icon-size);
+  min-width: 0;   /* emojis are a bit wider than their box; keep every label lined up */
   height: var(--icon-size);
   display: flex;
   align-items: center;
