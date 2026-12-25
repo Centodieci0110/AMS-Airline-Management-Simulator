@@ -1,7 +1,8 @@
 // ---------- All your routes on the map ----------
 // Every route you fly (opened routes and the flights in your schedules) is drawn as a thin
-// gray dashed line. Settings can switch the lines off. Clicking a line opens a small window
-// with the aircraft that fly it, how often, and the demand.
+// gray dashed line. Clicking a line opens a small window with the aircraft that fly it,
+// how often, and the demand. Settings can switch the lines off: then only the plane whose
+// flight info card is open shows its flight line (map.js).
 
 let routeLineLayer = null;      // all the route lines, in a group so they can be hidden at once
 const routeLinesDrawn = {};     // route key -> its lines on the map, so only new or closed routes are redrawn
