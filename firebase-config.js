@@ -2,6 +2,11 @@
 // accounts and saves, so nothing that goes wrong there can reach the real players.
 const IS_TEST_SITE = location.hostname.startsWith("test.");
 
+// The game moved from GitHub Pages to its own address. At the old address, the newest save is copied
+// to the cloud and the player is sent on (see moveToNewAddress in cloud.js).
+const NEW_ADDRESS = "https://airlinemanagementsimulator.com/";
+const IS_OLD_ADDRESS = location.hostname.endsWith(".github.io");
+
 const LIVE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDfnuvCwO3Fi3g_vky10aNDeRLlMGFev8c",
   authDomain: "ams-airline-management-sim.firebaseapp.com",

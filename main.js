@@ -78,6 +78,10 @@ authReady.then(async user => {
     SAVE_KEY = "airline-sim-save-" + user.uid;
     adoptOldSave(user);
     const cloudResult = await syncFromCloud(user);   // takes the newest save from the cloud, if there is one
+    if (IS_OLD_ADDRESS) {
+      await moveToNewAddress(cloudResult);
+      return;
+    }
     if (cloudResult === "failed" && !localStorage.getItem(SAVE_KEY)) {
       showCloudUnreachable();
       return;
