@@ -3,7 +3,10 @@
 // Put your own Firebase user id (UID) here. Find it in the Firebase console:
 // Authentication -> Users -> the "User UID" column next to your Google account.
 // Example: const DEV_UIDS = ["AbC123xYz..."];
-const DEV_UIDS = ["jI8mIyINnnQrlJpxlamje6O2h7p2"];   // Meow :3 (owner)
+const DEV_UIDS = [
+  "jI8mIyINnnQrlJpxlamje6O2h7p2",   // Meow :3 (owner)
+  "JY7mKq3D63Q4gC6UowC3LAwlfbV2",   // Meow :3 in the test game (its own Firebase project, so another UID)
+];
 
 // true when the game runs on your own computer (Live Server). After login it also
 // turns true for the accounts in DEV_UIDS (see startGame in main.js).
