@@ -50,6 +50,20 @@ function openFlightInfo(planeId) {
   document.getElementById("flight-info").classList.remove("hidden");
   flightInfoLastDraw = 0;
   updateFlightInfo(0, true);
+  moveMapAboveCard(planeId);
+}
+
+// On a phone the card covers the lower part of the map. If the plane is under it, the map slides
+// so the plane is in the middle of the part you can still see, with its route line around it.
+function moveMapAboveCard(planeId) {
+  const item = mapPlanes[planeId];
+  if (!isPhone() || !item) return;
+  const card = document.getElementById("flight-info").getBoundingClientRect();
+  const plane = item.marker.getElement().getBoundingClientRect();
+  const x = (plane.left + plane.right) / 2, y = (plane.top + plane.bottom) / 2;
+  if (x < card.left || x > card.right || plane.bottom < card.top || plane.top > card.bottom) return;
+  const top = document.getElementById("map").getBoundingClientRect().top;
+  map.panBy([0, y - (top + card.top) / 2]);
 }
 
 function closeFlightInfo() {
@@ -63,8 +77,10 @@ function hookPlaneClick(item, planeId) {
   const el = item.marker.getElement();
   if (!el || el.dataset.clickHooked) return;   // Leaflet reuses the element when the icon changes
   el.dataset.clickHooked = "1";
-  L.DomEvent.disableClickPropagation(el);
-  L.DomEvent.on(el, "click", () => {
+  // Only the click is kept from the map. A finger that lands on a plane can still zoom or move the map.
+  L.DomEvent.on(el, "click", event => {
+    L.DomEvent.stopPropagation(event);
+    if (map.dragging.moved()) return;   // the map was moved, this was not a click on the plane
     const plane = state.planes.find(p => p.id === planeId);
     if (plane && plane.status === "flying") openFlightInfo(planeId);
   });

@@ -3,7 +3,10 @@
 // Put your own Firebase user id (UID) here. Find it in the Firebase console:
 // Authentication -> Users -> the "User UID" column next to your Google account.
 // Example: const DEV_UIDS = ["AbC123xYz..."];
-const DEV_UIDS = ["jI8mIyINnnQrlJpxlamje6O2h7p2"];   // Meow :3 (owner)
+const DEV_UIDS = [
+  "jI8mIyINnnQrlJpxlamje6O2h7p2",   // Meow :3 (owner)
+  "JY7mKq3D63Q4gC6UowC3LAwlfbV2",   // Meow :3 in the test game (its own Firebase project, so another UID)
+];
 
 // true when the game runs on your own computer (Live Server). After login it also
 // turns true for the accounts in DEV_UIDS (see startGame in main.js).
@@ -906,6 +909,17 @@ function marketInfo(model) {
 const STARTER_ROUTES = [];
 
 // ---------- Map look ----------
+// The map background (map.js). OpenFreeMap also has the styles liberty, positron, dark and fiord.
+// In dark mode the map is darkened with a CSS filter (.map-tiles in style.css), so pick a light style here.
+const MAP_BACKGROUND = {
+  style: "https://tiles.openfreemap.org/styles/bright",
+  // This credit must stay on the map: the licence of the map data asks for it
+  credit: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
+          '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> ' +
+          'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  retrySeconds: 30,              // how long to wait before trying again if the background could not load
+};
+
 const MAP_STYLE = {
   planeIcon: "✈️",               // any emoji or text character
   planeSizesPx: [16, 22, 28, 36, 46],   // very small, small, medium, large, very large (the Settings slider): how many pixels an A320-sized plane gets
@@ -921,7 +935,7 @@ const MAP_STYLE = {
   // The part of the route already flown: thin light blue line
   flownLine: { color: "#17237d", weight: 3, opacity: 1 },
 
-  // All your routes (Settings > Map > Show all routes): thinner, fainter gray dashed lines.
+  // All your routes (Settings > Map > Show route lines): thinner, fainter gray dashed lines.
   // Clicking one shows info about the route.
   routeLine: { color: "#868686", weight: 1.5, opacity: 0.7, dashArray: "4 6" },
   routeLineHover: { color: "#b0b0b0", weight: 3, opacity: 1, dashArray: "4 6" },   // under the mouse

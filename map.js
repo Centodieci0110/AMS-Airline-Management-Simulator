@@ -1,21 +1,63 @@
 // ---------- Map ----------
 let map;
+let mapZooming = false;            // true while you zoom. The game's other work waits a moment, so zooming is smooth
+const ZOOM_WAIT_MS = 3000;         // but never longer than this
+
+// True when a job that last ran at lastAt (performance.now()) should wait until the zooming is done
+function waitForZoom(lastAt) {
+  return mapZooming && performance.now() - lastAt < ZOOM_WAIT_MS;
+}
 
 function buildMap() {
-  map = L.map("map", { zoomControl: false, minZoom: 3, worldCopyJump: true })
-    .setView([55, 12], 4);   // centred on northern Europe
-
-  // In dark mode this map is darkened with a CSS filter (see style.css)
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors",
-    maxZoom: 10,
-    className: "map-tiles",
-  }).addTo(map);
+  map = L.map("map", {
+    zoomControl: false, minZoom: 3, maxZoom: 10, worldCopyJump: true,
+    // With fingers the map stays exactly where you let go, instead of jumping to the nearest whole zoom level
+    zoomSnap: window.matchMedia("(pointer: coarse)").matches ? 0 : 1,
+  }).setView([55, 12], 4);   // centred on northern Europe
+  map.on("zoomstart", () => { mapZooming = true; });
+  map.on("zoomend", () => { mapZooming = false; });
+  addMapBackground();
 
   // Clicking the map closes the open panel. Not on a tablet: there the page is next to the map.
   map.on("click", () => {
     closeFlightInfo();
     if (!isTablet()) closePanel();
+  });
+}
+
+// ---------- The map background ----------
+// The land, sea, borders and names come from OpenFreeMap (free, also for commercial games).
+// The planes and lines are drawn by Leaflet on top, so the game also works if the background can't load.
+function addMapBackground() {
+  map.attributionControl.addAttribution(MAP_BACKGROUND.credit);
+  let layer;
+  try {
+    layer = L.maplibreGL({
+      style: MAP_BACKGROUND.style,
+      className: "map-tiles",   // darkened in dark mode (see style.css)
+      attributionControl: { customAttribution: "" },   // the credit is already added above
+      // Phones have up to 3x3 tiny pixels per point. 2x2 looks the same and is less than half the drawing work
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    });
+    layer.addTo(map);
+  } catch (error) {   // for example a browser without WebGL
+    console.warn("The map background could not start:", error);
+    if (layer) map.off(layer.getEvents(), layer);   // or it would give an error at every map move
+    return;
+  }
+
+  const background = layer.getMaplibreMap();
+  let styleLoaded = false;
+  let retryTimer = null;
+  background.on("styledata", () => { styleLoaded = true; });
+  background.on("error", event => {
+    console.warn("Map background:", event.error && event.error.message);
+    // Missing pieces of the map are fetched again when the map moves. If the whole map is missing, try again later.
+    if (styleLoaded || retryTimer) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      background.setStyle(MAP_BACKGROUND.style);
+    }, MAP_BACKGROUND.retrySeconds * 1000);
   });
 }
 
@@ -152,18 +194,33 @@ function removeFlightLines(flight) {
   map.removeLayer(flight.flown);
 }
 
+// A plane's flight line is on the map when Settings shows the route lines, or when its flight info card is open
+function flightLinesVisible(plane) {
+  return state.settings.showRoutes !== false || plane.id === flightInfoPlaneId;
+}
+
+function showFlightLines(flight, show) {
+  if (!show) {
+    removeFlightLines(flight);
+    return;
+  }
+  // The planned line goes first so the flown line lies on top of it. After landing only the flown line is left.
+  if (!flight.landed && !map.hasLayer(flight.planned)) flight.planned.addTo(map);
+  if (!map.hasLayer(flight.flown)) flight.flown.addTo(map);
+}
+
 function startMapFlight(item, plane) {
   removeFlightLines(item.flight);   // remove the line left over from the last flight
 
   const [from, to] = routeEnds(plane);
   const style = flightStyle(plane);
   const line = flightLine(plane) || { points: [from, to], km: [0, 1] };
-  // Draw the planned line first so the flown line lies on top of it
+  // showFlightLines puts these on the map.
   // Not clickable, so a click goes through to the route line underneath
-  const planned = L.polyline(line.points, { ...style.planned, interactive: false }).addTo(map);
-  const flown = L.polyline([from, from], { ...style.flown, interactive: false }).addTo(map);
+  const planned = L.polyline(line.points, { ...style.planned, interactive: false });
+  const flown = L.polyline([from, from], { ...style.flown, interactive: false });
 
-  item.flight = { from, to, line, planned, flown, routeId: plane.routeId };
+  item.flight = { from, to, line, planned, flown, routeId: plane.routeId, landed: false };
   item.angle = headingOnLine(line, pointOnLine(line, 0));
   plane.heading = item.angle;   // saved, so the plane still faces this way after landing and after a reload
   item.marker.setZIndexOffset(1000);   // flying planes are drawn above parked ones
@@ -177,6 +234,7 @@ function endMapFlight(item) {
   if (MAP_STYLE.keepRouteAfterLanding) {
     flight.flown.setLatLngs(flight.line.points);   // the whole route in blue
     map.removeLayer(flight.planned);
+    flight.landed = true;
   } else {
     removeFlightLines(flight);
     item.flight = null;
@@ -224,7 +282,7 @@ function updateMapFlights() {
       const line = item.flight.line;
       const spot = pointOnLine(line, progress);
       position = spot.position;
-      item.flight.flown.setLatLngs(flownPart(line, spot));
+      if (flightLinesVisible(plane)) item.flight.flown.setLatLngs(flownPart(line, spot));
       // The icon turns as it follows the curve
       item.angle = headingOnLine(line, spot);
       plane.heading = item.angle;   // saved, so the plane faces this way after landing
@@ -240,6 +298,8 @@ function updateMapFlights() {
       }
       stackIndex = parked[airportId(plane)].indexOf(plane.id);
     }
+
+    if (item.flight) showFlightLines(item.flight, flightLinesVisible(plane));
 
     item.marker.setLatLng(position);
     // Only flying planes can be clicked, so parked ones don't cover the route lines at airports
@@ -258,18 +318,31 @@ function updateMapFlights() {
   });
 }
 
+// How long the planes can wait before they have moved far enough to see (a quarter of a pixel).
+// Zoomed out, a plane needs many seconds to cross one pixel, so drawing every frame would be wasted work.
+const PLANE_REDRAW_MAX_MS = 250;
+function planeRedrawMs() {
+  const kmPerPixel = 40075 / (256 * 2 ** map.getZoom()) / 3;   // far north a pixel is about 3x fewer km than at the equator
+  const kmPerMs = 1000 / 3600000 * gameSpeed;                  // about 1000 km/h
+  return Math.min(PLANE_REDRAW_MAX_MS, kmPerPixel / 4 / kmPerMs);
+}
+
 function startMapAnimation() {
   let nextAt = 0;
+  let lastAt = 0;
+  map.on("zoomend", () => { nextAt = 0; });   // put the planes on their exact pixels again right away
   function frame() {
     requestAnimationFrame(frame);
     const start = performance.now();
     if (catchUp || start < nextAt) return;   // the map is covered while the game catches up (logic.js)
+    if (waitForZoom(lastAt)) return;
+    lastAt = start;
     updateMapFlights();
     updateFlightInfo(Math.min(performance.now() - lastTickTime, CONFIG.tickMs * 1.5) / 60000 * gameSpeed);
     // With hundreds of planes on a slow computer the map moves in fewer, bigger steps,
     // so there is always time left for clicks
     const cost = performance.now() - start;
-    nextAt = cost > 8 ? start + cost * 4 : 0;
+    nextAt = start + Math.max(planeRedrawMs(), cost > 8 ? cost * 4 : 0);
   }
   requestAnimationFrame(frame);
   trimAllPlaneIcons();

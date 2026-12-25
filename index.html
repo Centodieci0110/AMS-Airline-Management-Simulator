@@ -11,6 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="images/favicon/favicon-192.png">
   <link rel="apple-touch-icon" href="images/favicon/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <link rel="stylesheet" href="libs/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
   <!-- Layouts for other screens, must come after style.css -->
   <link rel="stylesheet" href="phone.css">
@@ -39,13 +40,13 @@
     <button class="icon-btn" data-panel="route-info" title="Route info"><span class="icon">📊</span><span class="label">Route info</span></button>
     <button class="icon-btn" data-panel="hubs" title="Hubs"><span class="icon">🏢</span><span class="label">Hubs</span></button>
     <button class="icon-btn" data-panel="shop" title="Shop"><span class="icon">🛒</span><span class="label">Shop</span></button>
-    <button class="icon-btn" data-panel="fuel" title="Fuel"><span class="icon">⛽</span><span class="label">Fuel</span></button>
-    <button class="icon-btn" data-panel="finance" title="Finance"><span class="icon">💰</span><span class="label">Finance</span></button>
+    <button class="icon-btn" data-panel="fuel" title="Fuel"><span class="icon"><img src="images/icons/fuel.png" alt=""></span><span class="label">Fuel</span></button>
+    <button class="icon-btn" data-panel="finance" title="Finance"><span class="icon"><img src="images/icons/finance.png" alt=""></span><span class="label">Finance</span></button>
     <button class="icon-btn" data-panel="maintenance" title="Maintenance"><span class="icon">🔧</span><span class="label">Maintenance</span></button>
     <button class="icon-btn" data-panel="log" title="Flight log"><span class="icon">📋</span><span class="label">Flight log</span></button>
-    <button class="icon-btn" data-panel="support" title="Support"><span class="icon">💬</span><span class="label">Support</span></button>
+    <button class="icon-btn" data-panel="support" title="Support"><span class="icon"><img src="images/icons/support.png" alt=""></span><span class="label">Support</span></button>
     <button class="icon-btn" data-panel="bugs" title="Error reporting"><span class="icon">🐞</span><span class="label">Error reporting</span></button>
-    <button class="icon-btn" data-panel="settings" title="Settings"><span class="icon">⚙️</span><span class="label">Settings</span></button>
+    <button class="icon-btn" data-panel="settings" title="Settings"><span class="icon"><img src="images/icons/settings.png" alt=""></span><span class="label">Settings</span></button>
   </nav>
 
   <aside id="panel" class="hidden">
@@ -254,9 +255,10 @@
       <p>Plane icon size: <strong id="plane-size-label"></strong></p>
       <input id="plane-size" type="range" min="0" max="4" step="1" value="2">
       <div class="theme-row">
-        <span>Show all routes (click a line for info)</span>
+        <span>Show route lines</span>
         <label class="switch"><input id="show-routes" type="checkbox"><span class="switch-track"></span></label>
       </div>
+      <p class="hint">On: click a line for info about the route. Off: only the planes are shown. Click a flying plane to see its route.</p>
       <h3>Account</h3>
       <p>Logged in as <strong id="account-name"></strong></p>
       <button id="logout">Log out</button>
@@ -300,6 +302,9 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <!-- Draws the map background (map.js). MapLibre 5.24.2 and its Leaflet plugin 0.1.4 -->
+  <script src="libs/maplibre/maplibre-gl.js"></script>
+  <script src="libs/maplibre/leaflet-maplibre-gl.js"></script>
   <script src="airports_europe.js"></script>
   <script src="airports_africa.js"></script>
   <script src="airports_asia.js"></script>

@@ -40,6 +40,7 @@ function startAppCheck() {
 if (IS_TEST_SITE) {
   document.title = "TEST: " + document.title;
   const badge = document.createElement("div");
+  badge.id = "test-badge";   // moved down on phones (phone.css)
   badge.textContent = "TEST GAME";
   badge.style.cssText = "position:fixed; top:0; left:50%; transform:translateX(-50%); z-index:100000; " +
     "padding:2px 12px; border-radius:0 0 8px 8px; background:#e08a00; color:#000; " +

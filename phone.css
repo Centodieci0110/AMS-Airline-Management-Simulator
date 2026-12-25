@@ -22,7 +22,9 @@
     background: #000000;
   }
   #topbar .money { font-size: 1.1rem; }
-  #clock { font-size: 0.9rem; }
+  /* The full date on one line and the time under it */
+  #clock { display: block; font-size: 0.8rem; line-height: 1.25; text-align: right; white-space: pre; font-variant-numeric: tabular-nums; }
+  #test-badge { top: var(--phone-top-h) !important; }   /* under the top bar, so it doesn't cover the money or the date */
 
   /* ----- Bottom bar: the left icon bar, laid flat. Swipe it left and right to see every page. ----- */
   #sidebar {
