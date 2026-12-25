@@ -180,18 +180,33 @@ function removeFlightLines(flight) {
   map.removeLayer(flight.flown);
 }
 
+// A plane's flight line is on the map when Settings shows the route lines, or when its flight info card is open
+function flightLinesVisible(plane) {
+  return state.settings.showRoutes !== false || plane.id === flightInfoPlaneId;
+}
+
+function showFlightLines(flight, show) {
+  if (!show) {
+    removeFlightLines(flight);
+    return;
+  }
+  // The planned line goes first so the flown line lies on top of it. After landing only the flown line is left.
+  if (!flight.landed && !map.hasLayer(flight.planned)) flight.planned.addTo(map);
+  if (!map.hasLayer(flight.flown)) flight.flown.addTo(map);
+}
+
 function startMapFlight(item, plane) {
   removeFlightLines(item.flight);   // remove the line left over from the last flight
 
   const [from, to] = routeEnds(plane);
   const style = flightStyle(plane);
   const line = flightLine(plane) || { points: [from, to], km: [0, 1] };
-  // Draw the planned line first so the flown line lies on top of it
+  // showFlightLines puts these on the map.
   // Not clickable, so a click goes through to the route line underneath
-  const planned = L.polyline(line.points, { ...style.planned, interactive: false }).addTo(map);
-  const flown = L.polyline([from, from], { ...style.flown, interactive: false }).addTo(map);
+  const planned = L.polyline(line.points, { ...style.planned, interactive: false });
+  const flown = L.polyline([from, from], { ...style.flown, interactive: false });
 
-  item.flight = { from, to, line, planned, flown, routeId: plane.routeId };
+  item.flight = { from, to, line, planned, flown, routeId: plane.routeId, landed: false };
   item.angle = headingOnLine(line, pointOnLine(line, 0));
   plane.heading = item.angle;   // saved, so the plane still faces this way after landing and after a reload
   item.marker.setZIndexOffset(1000);   // flying planes are drawn above parked ones
@@ -205,6 +220,7 @@ function endMapFlight(item) {
   if (MAP_STYLE.keepRouteAfterLanding) {
     flight.flown.setLatLngs(flight.line.points);   // the whole route in blue
     map.removeLayer(flight.planned);
+    flight.landed = true;
   } else {
     removeFlightLines(flight);
     item.flight = null;
@@ -252,7 +268,7 @@ function updateMapFlights() {
       const line = item.flight.line;
       const spot = pointOnLine(line, progress);
       position = spot.position;
-      item.flight.flown.setLatLngs(flownPart(line, spot));
+      if (flightLinesVisible(plane)) item.flight.flown.setLatLngs(flownPart(line, spot));
       // The icon turns as it follows the curve
       item.angle = headingOnLine(line, spot);
       plane.heading = item.angle;   // saved, so the plane faces this way after landing
@@ -268,6 +284,8 @@ function updateMapFlights() {
       }
       stackIndex = parked[airportId(plane)].indexOf(plane.id);
     }
+
+    if (item.flight) showFlightLines(item.flight, flightLinesVisible(plane));
 
     item.marker.setLatLng(position);
     // Only flying planes can be clicked, so parked ones don't cover the route lines at airports

@@ -935,7 +935,7 @@ const MAP_STYLE = {
   // The part of the route already flown: thin light blue line
   flownLine: { color: "#17237d", weight: 3, opacity: 1 },
 
-  // All your routes (Settings > Map > Show all routes): thinner, fainter gray dashed lines.
+  // All your routes (Settings > Map > Show route lines): thinner, fainter gray dashed lines.
   // Clicking one shows info about the route.
   routeLine: { color: "#868686", weight: 1.5, opacity: 0.7, dashArray: "4 6" },
   routeLineHover: { color: "#b0b0b0", weight: 3, opacity: 1, dashArray: "4 6" },   // under the mouse
