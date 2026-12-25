@@ -327,26 +327,39 @@ function render() {
   updateUsedMarket();
   document.getElementById("money").textContent = formatBalance(state.money);
   document.getElementById("clock").textContent =
-    isPhone() ? formatClockShort(state.clockMs) : formatClock(state.clockMs);
+    isPhone() ? formatClockPhone(state.clockMs) : formatClock(state.clockMs);
 
-  state.planes.forEach(renderPlane);
-
-  renderPages();
   updateRouteLines();
-
-  updateShopButtons();
+  renderOpenPage();
+  renderRouteDialog();     // these two are windows, which can be open without a page
   renderUsedListings();
-    updateShop(false);
-    renderFuelPanel();
-    renderFinancePanel();
-    renderMaintenance();
-    renderDelivery();
-    renderOrders();
-    renderHubs();
-    if (openPanel === "airline") renderAirlinePage();
+}
 
-  document.getElementById("log").innerHTML =
-    state.log.map(line => `<li>${line}</li>`).join("");
+// Draws only the page that is open. With many aircraft, drawing the hidden pages every second
+// too made the map stutter on phones. showPanel() draws a page when it is opened.
+function renderOpenPage() {
+  if (openPanel === "fleet") {
+    state.planes.forEach(plane => { if (planeUI[plane.id]) renderFleetCard(plane, planeUI[plane.id].card); });
+    renderFleetModels();
+    renderOrders();
+  }
+  if (openPanel === "routes") {
+    state.planes.forEach(plane => { if (planeUI[plane.id]) renderRouteRow(plane, planeUI[plane.id].row); });
+    document.getElementById("routes-empty").classList.toggle("hidden", state.planes.some(p => getRoute(p)));
+  }
+  if (openPanel === "shop") {
+    updateShopButtons();
+    updateShop(false);
+    renderDelivery();
+  }
+  if (openPanel === "hubs") renderHubs();
+  if (openPanel === "fuel") renderFuelPanel();
+  if (openPanel === "finance") renderFinancePanel();
+  if (openPanel === "maintenance") renderMaintenance();
+  if (openPanel === "airline") renderAirlinePage();
+  if (openPanel === "log") {
+    document.getElementById("log").innerHTML = state.log.map(line => `<li>${line}</li>`).join("");
+  }
 }
 
 // ---------- Icon bar and panels ----------
@@ -363,9 +376,7 @@ function showPanel(name) {
     button.classList.toggle("active", button.dataset.panel === openPanel);
   });
   updatePhonePanel();   // phone.js
-  if (openPanel === "airline") renderAirlinePage();
-  if (openPanel === "fuel") renderFuelPanel();
-  if (openPanel === "maintenance") renderMaintenance();
+  renderOpenPage();
   if (typeof onSupportPanelOpened === "function") onSupportPanelOpened(openPanel);
   if (typeof onNewsPanelOpened === "function") onNewsPanelOpened(openPanel);
 }

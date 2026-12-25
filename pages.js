@@ -515,20 +515,6 @@ function renderRouteRow(plane, row) {
   row.ground.disabled = plane.status === "flying";
 }
 
-function renderPlane(plane) {
-  const ui = planeUI[plane.id];
-  if (!ui) return;
-  renderRouteRow(plane, ui.row);
-  renderFleetCard(plane, ui.card);
-}
-
-// Called from render() after all planes
-function renderPages() {
-  renderFleetModels();
-  document.getElementById("routes-empty").classList.toggle("hidden", state.planes.some(p => getRoute(p)));
-  renderRouteDialog();
-}
-
 // ---------- The New Route dialog ----------
 function setNewRouteAirport(inputId, airport) {
   const input = document.getElementById(inputId);
