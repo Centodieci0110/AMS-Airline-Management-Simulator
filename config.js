@@ -906,6 +906,17 @@ function marketInfo(model) {
 const STARTER_ROUTES = [];
 
 // ---------- Map look ----------
+// The map background (map.js). OpenFreeMap also has the styles liberty, positron, dark and fiord.
+// In dark mode the map is darkened with a CSS filter (.map-tiles in style.css), so pick a light style here.
+const MAP_BACKGROUND = {
+  style: "https://tiles.openfreemap.org/styles/bright",
+  // This credit must stay on the map: the licence of the map data asks for it
+  credit: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
+          '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> ' +
+          'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  retrySeconds: 30,              // how long to wait before trying again if the background could not load
+};
+
 const MAP_STYLE = {
   planeIcon: "✈️",               // any emoji or text character
   planeSizesPx: [16, 22, 28, 36, 46],   // very small, small, medium, large, very large (the Settings slider): how many pixels an A320-sized plane gets
