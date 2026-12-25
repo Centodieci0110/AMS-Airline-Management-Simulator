@@ -2,20 +2,48 @@
 let map;
 
 function buildMap() {
-  map = L.map("map", { zoomControl: false, minZoom: 3, worldCopyJump: true })
+  map = L.map("map", { zoomControl: false, minZoom: 3, maxZoom: 10, worldCopyJump: true })
     .setView([55, 12], 4);   // centred on northern Europe
-
-  // In dark mode this map is darkened with a CSS filter (see style.css)
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors",
-    maxZoom: 10,
-    className: "map-tiles",
-  }).addTo(map);
+  addMapBackground();
 
   // Clicking the map closes the open panel. Not on a tablet: there the page is next to the map.
   map.on("click", () => {
     closeFlightInfo();
     if (!isTablet()) closePanel();
+  });
+}
+
+// ---------- The map background ----------
+// The land, sea, borders and names come from OpenFreeMap (free, also for commercial games).
+// The planes and lines are drawn by Leaflet on top, so the game also works if the background can't load.
+function addMapBackground() {
+  map.attributionControl.addAttribution(MAP_BACKGROUND.credit);
+  let layer;
+  try {
+    layer = L.maplibreGL({
+      style: MAP_BACKGROUND.style,
+      className: "map-tiles",   // darkened in dark mode (see style.css)
+      attributionControl: { customAttribution: "" },   // the credit is already added above
+    });
+    layer.addTo(map);
+  } catch (error) {   // for example a browser without WebGL
+    console.warn("The map background could not start:", error);
+    if (layer) map.off(layer.getEvents(), layer);   // or it would give an error at every map move
+    return;
+  }
+
+  const background = layer.getMaplibreMap();
+  let styleLoaded = false;
+  let retryTimer = null;
+  background.on("styledata", () => { styleLoaded = true; });
+  background.on("error", event => {
+    console.warn("Map background:", event.error && event.error.message);
+    // Missing pieces of the map are fetched again when the map moves. If the whole map is missing, try again later.
+    if (styleLoaded || retryTimer) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      background.setStyle(MAP_BACKGROUND.style);
+    }, MAP_BACKGROUND.retrySeconds * 1000);
   });
 }
 
