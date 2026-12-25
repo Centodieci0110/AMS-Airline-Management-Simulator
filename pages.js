@@ -123,15 +123,58 @@ function toggleGround(plane) {
   render();
 }
 
+// ---------- Drawing only the cards you can see ----------
+// With hundreds of aircraft most cards are far outside the screen. Those wait: a card is drawn again
+// just before it scrolls into view.
+const cardDraw = new Map();       // card element -> the function that draws it
+const cardsNearScreen = new Set();
+const cardWatcher = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) {
+      cardsNearScreen.delete(entry.target);
+      return;
+    }
+    cardsNearScreen.add(entry.target);
+    const draw = cardDraw.get(entry.target);
+    if (draw) draw();
+  });
+}, { root: document.getElementById("panel"), rootMargin: "800px 0px" });
+
+function watchCard(root, draw) {
+  cardDraw.set(root, draw);
+  cardWatcher.observe(root);
+}
+
+function unwatchCard(root) {
+  cardDraw.delete(root);
+  cardsNearScreen.delete(root);
+  cardWatcher.unobserve(root);
+}
+
+// Shows or hides a card. Returns true if its contents must be drawn now:
+// it is near the screen, has just appeared, or was never drawn.
+function showCard(root, visible) {
+  const appeared = visible && root.classList.contains("hidden");
+  root.classList.toggle("hidden", !visible);
+  if (!visible) return false;
+  const first = !root.dataset.drawn;
+  root.dataset.drawn = "1";
+  return appeared || first || cardsNearScreen.has(root);
+}
+
 // ---------- Building the pages ----------
 function buildPlaneElement(plane) {
-  planeUI[plane.id] = { row: buildRouteRow(plane), card: buildFleetCard(plane) };
+  const ui = planeUI[plane.id] = { row: buildRouteRow(plane), card: buildFleetCard(plane) };
+  watchCard(ui.row.root, () => renderRouteRow(plane, ui.row));
+  watchCard(ui.card.root, () => renderFleetCard(plane, ui.card));
   buildMaintenanceRow(plane);
 }
 
 function removePlaneUI(planeId) {
   const ui = planeUI[planeId];
   if (ui) {
+    unwatchCard(ui.row.root);
+    unwatchCard(ui.card.root);
     ui.row.root.remove();
     ui.card.root.remove();
     delete planeUI[planeId];
@@ -400,8 +443,8 @@ function renderFleetModels() {
     const c = counts[model.id];
     els.root.classList.toggle("hidden", !c);
     if (!c) return;
-    els.count.textContent = `${c.total} aircraft`;
-    els.status.textContent = `${c.flying} flying · ${c.parked} on the ground · ${c.service} in maintenance`;
+    setTextIfChanged(els.count, `${c.total} aircraft`);
+    setTextIfChanged(els.status, `${c.flying} flying · ${c.parked} on the ground · ${c.service} in maintenance`);
   });
 
   document.getElementById("fleet-empty").classList.toggle("hidden", state.planes.length > 0);
@@ -420,8 +463,7 @@ function renderFleetModels() {
 function renderFleetCard(plane, card) {
   const model = modelOf(plane);
   const visible = Boolean(model) && fleetModelId === model.id;
-  card.root.classList.toggle("hidden", !visible);
-  if (!visible) return;
+  if (!showCard(card.root, visible)) return;
 
   const m = plane.maint;
   const spec = maintSpec(plane);
@@ -429,40 +471,38 @@ function renderFleetCard(plane, card) {
   const idle = plane.status === "idle";
   const percent = key => `${key.toUpperCase()} ${Math.round(checkProgress(plane, key) * 100)}%`;
 
-  card.reg.textContent = plane.name;
-  card.status.textContent = planeStatusText(plane) || `Parked at ${airportLabel(here)}`;
+  setTextIfChanged(card.reg, plane.name);
+  setTextIfChanged(card.status, planeStatusText(plane) || `Parked at ${airportLabel(here)}`);
 
   showRouteInSelect(card.select, getRoute(plane));
   const scheduled = scheduleFlies(plane);
   card.select.disabled = !idle || scheduled;
 
   const f = card.fields;
-  f.location.textContent = plane.status === "flying" ? "In the air" : airportLabel(here);
-  f.age.textContent = formatAge(state.clockMs - plane.deliveredAt);
-  f.delivered.textContent = new Date(plane.deliveredAt).toLocaleDateString("en-GB", {
+  setTextIfChanged(f.location, plane.status === "flying" ? "In the air" : airportLabel(here));
+  setTextIfChanged(f.age, formatAge(state.clockMs - plane.deliveredAt));
+  setTextIfChanged(f.delivered, new Date(plane.deliveredAt).toLocaleDateString("en-GB", {
     day: "numeric", month: "short", year: "numeric",
-  });
-  f.hours.textContent = `${Math.floor(m.hours).toLocaleString()} h`;
-  f.cycles.textContent =
-    `${m.cycles.toLocaleString()} / ${spec.cycleLimit.toLocaleString()} (${Math.round(lifeFraction(plane) * 100)}%)`;
-  f.wear.textContent = `${m.wear.toFixed(1)}%`;
-  f.checks.textContent = `${percent("a")} · ${percent("c")} · ${percent("d")}`;
-  f.nextCheck.textContent = nextCheckText(plane);
-  f.ratings.textContent = `${spec.maintRating}/10 · ${spec.repairRating}/10`;
-  f.seats.textContent = seatText(plane);
+  }));
+  setTextIfChanged(f.hours, `${Math.floor(m.hours).toLocaleString()} h`);
+  setTextIfChanged(f.cycles, `${m.cycles.toLocaleString()} / ${spec.cycleLimit.toLocaleString()} (${Math.round(lifeFraction(plane) * 100)}%)`);
+  setTextIfChanged(f.wear, `${m.wear.toFixed(1)}%`);
+  setTextIfChanged(f.checks, `${percent("a")} · ${percent("c")} · ${percent("d")}`);
+  setTextIfChanged(f.nextCheck, nextCheckText(plane));
+  setTextIfChanged(f.ratings, `${spec.maintRating}/10 · ${spec.repairRating}/10`);
+  setTextIfChanged(f.seats, seatText(plane));
   setTextIfChanged(f.engines, engineText(plane));
-  f.etops.textContent = etopsLabel(plane.modelId);
-  f.value.textContent = `$${sellValue(plane).toLocaleString()}`;
+  setTextIfChanged(f.etops, etopsLabel(plane.modelId));
 
   card.ferry.disabled = !idle || scheduled;
   const scheduleLabel = !plane.schedule ? "Schedule" : (plane.schedule.enabled ? "Schedule: on" : "Schedule: paused");
-  if (card.schedule.textContent !== scheduleLabel) card.schedule.textContent = scheduleLabel;
+  if (card.schedule.textContent !== scheduleLabel) setTextIfChanged(card.schedule, scheduleLabel);
   // Leases and loans
   const contract = contractOf(plane);
   const leased = Boolean(contract && contract.type === "lease");
   const financed = Boolean(contract && contract.type === "loan");
   setTextIfChanged(f.ownership, contractText(plane));
-  if (leased) setTextIfChanged(f.value, `$${sellValue(plane).toLocaleString()} (the leasing company's)`);
+  setTextIfChanged(f.value, `$${sellValue(plane).toLocaleString()}${leased ? " (the leasing company's)" : ""}`);
 
   card.sell.classList.toggle("hidden", leased);
   card.sell.disabled = plane.status === "flying";
@@ -487,8 +527,7 @@ function renderFleetCard(plane, card) {
 function renderRouteRow(plane, row) {
   const route = getRoute(plane);
   const show = Boolean(route) || plane.status === "flying";
-  row.root.classList.toggle("hidden", !show);
-  if (!show) return;
+  if (!showCard(row.root, show)) return;
 
   const leg = currentLeg(plane);
   let codes = "";
@@ -501,17 +540,17 @@ function renderRouteRow(plane, row) {
     minutes = flightProfile(plane, AIRPORT_BY_ID[route.aId], AIRPORT_BY_ID[route.bId], route.distanceKm).block;
   }
 
-  row.reg.textContent = plane.name;
-  row.demand.textContent = route ? `Demand ${demandByClass(route)}` : "Ferry flight";
-  row.wear.textContent = `${plane.maint.wear.toFixed(1)}% wear - ${nextCheckText(plane)}`;
-  row.codes.textContent = codes;
-  row.time.textContent = formatHM(minutes);
-  row.status.textContent = planeStatusText(plane);
+  setTextIfChanged(row.reg, plane.name);
+  setTextIfChanged(row.demand, route ? `Demand ${demandByClass(route)}` : "Ferry flight");
+  setTextIfChanged(row.wear, `${plane.maint.wear.toFixed(1)}% wear - ${nextCheckText(plane)}`);
+  setTextIfChanged(row.codes, codes);
+  setTextIfChanged(row.time, formatHM(minutes));
+  setTextIfChanged(row.status, planeStatusText(plane));
 
   const dep = departState(plane);
-  row.depart.textContent = dep.label;
+  setTextIfChanged(row.depart, dep.label);
   row.depart.disabled = !dep.enabled;
-  row.ground.textContent = plane.grounded ? "Unground" : "Ground";
+  setTextIfChanged(row.ground, plane.grounded ? "Unground" : "Ground");
   row.ground.disabled = plane.status === "flying";
 }
 

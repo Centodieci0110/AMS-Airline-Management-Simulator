@@ -416,9 +416,14 @@ function playToNow() {
     catchUp = null;
     document.getElementById("catch-up-cover").remove();
   }
-  render();
-  saveGame();
+  if (!document.hidden) render();   // nobody is looking at a hidden tab
+  autoSave();
 }
+
+// Draws the newest numbers as soon as the tab is looked at again
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && gameReady && !catchUp) tick();
+});
 
 // Covers the page while the time away is played out. share = 0 to 1, how much is done
 function showCatchUp(share) {
@@ -582,8 +587,11 @@ function flightEconomics(plane, actual) {
   return { passengers, income, fuelKg, fuel, fee, profit: income - fuel - fee };
 }
 
+const MODEL_BY_ID = {};
+PLANE_MODELS.forEach(model => { MODEL_BY_ID[model.id] = MODEL_BY_ID[model.id] || model; });
+
 function modelOf(plane) {
-  return PLANE_MODELS.find(m => m.id === plane.modelId) ||
+  return MODEL_BY_ID[plane.modelId] ||
          PLANE_MODELS.find(m => m.name === plane.modelName) ||
          PLANE_MODELS.find(m => plane.name.startsWith(m.name));
 }

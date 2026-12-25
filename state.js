@@ -83,11 +83,29 @@ function saveText() {
   return JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), state: saved });
 }
 
+let saveSoon = false;      // true after the player did something, so it is saved at the next tick
+let lastSaveAt = 0;
+const AUTO_SAVE_MS = 10000;
+
+// Called every second. Writing the whole game takes time with a big airline, so it is only saved
+// right after you did something, and otherwise every 10 seconds. Nothing is lost in between:
+// the game plays out the time since the last save when it is opened again.
+function autoSave() {
+  if (saveSoon || performance.now() - lastSaveAt > AUTO_SAVE_MS) saveGame();
+  else verifyLedger();
+}
+["click", "change", "keyup", "pointerup"].forEach(type => document.addEventListener(type, event => {
+  if (event.target.closest && event.target.closest("#map")) return;   // moving the map changes nothing
+  saveSoon = true;
+}, true));
+
 function saveGame() {
   if (!gameReady || resetting || saveBlocked) return;
   verifyLedger();
   try {
     localStorage.setItem(SAVE_KEY, saveText());
+    lastSaveAt = performance.now();
+    saveSoon = false;
   } catch (error) {
     console.error("Could not save:", error);
   }

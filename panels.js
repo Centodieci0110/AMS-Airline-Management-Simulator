@@ -221,7 +221,7 @@ function renderFinancePanel() {
   const f = state.finance;
   const operating = f.income - f.fuel - f.fees - f.checks - f.repairs - f.hubs - f.leaseRent - f.interest - f.leaseFees - (f.compensation || 0);
 
-  document.getElementById("finance-summary").innerHTML = `
+  setHtmlIfChanged(document.getElementById("finance-summary"), `
     <span>Money</span><span>${formatBalance(state.money)}</span>
     <span>Ticket revenue</span><span>$${f.income.toLocaleString()}</span>
     <span>Landing fees</span><span>-$${f.fees.toLocaleString()}</span>
@@ -233,7 +233,7 @@ function renderFinancePanel() {
     <span>Loan interest</span><span>-$${f.interest.toLocaleString()}</span>
     <span>Lease and loan fees</span><span>-$${f.leaseFees.toLocaleString()}</span>
     <span>Delay compensation</span><span>-$${(f.compensation || 0).toLocaleString()}</span>
-    <span>Operating profit</span><span class="${operating < 0 ? "row-bad" : "row-good"}">${formatMoney(operating)}</span>`;
+    <span>Operating profit</span><span class="${operating < 0 ? "row-bad" : "row-good"}">${formatMoney(operating)}</span>`);
 
   renderContractsPanel();
 
@@ -242,7 +242,7 @@ function renderFinancePanel() {
     .filter(row => row.route)
     .sort((x, y) => (y.stats.income - y.stats.costs) - (x.stats.income - x.stats.costs));
 
-  document.getElementById("finance-routes").innerHTML = rows.length === 0
+  setHtmlIfChanged(document.getElementById("finance-routes"), rows.length === 0
     ? "<p>No flights completed yet.</p>"
     : rows.map(({ route, stats }) => {
         const profit = stats.income - stats.costs;
@@ -253,7 +253,7 @@ function renderFinancePanel() {
           <span class="${profit < 0 ? "row-bad" : "row-good"}">${formatMoney(profit)}</span>
           (${formatMoney(Math.round(profit / stats.flights))} per flight)
         </div>`;
-      }).join("");
+      }).join(""));
 }
 
 // ---------- Settings panel ----------

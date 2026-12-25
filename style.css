@@ -561,6 +561,10 @@ body:not(.dark) .sch-cell.demand line { stroke: #111827; }
 .ac-specs select { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
 #panel { overflow-x: hidden; }
 
+/* Cards outside the screen cost the browser no work. The size is a guess until a card has been seen once. */
+.aircraft-card, .route-row, .maint-row { content-visibility: auto; contain-intrinsic-size: auto 300px; }
+.route-row { contain-intrinsic-size: auto 110px; }
+
 /* Must stay last: hidden things stay hidden whatever else is set on them */
 .hidden { display: none !important; }
 /* ---------- Payment chooser (buy, loan or lease) ---------- */

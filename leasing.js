@@ -112,8 +112,18 @@ function netWorth() {
 }
 
 // How much more the bank will lend right now
+let knownBorrowingRoom = null;   // set while many prices are worked out in one go
 function borrowingRoom() {
+  if (knownBorrowingRoom !== null) return knownBorrowingRoom;
   return Math.max(0, Math.floor(CONFIG.loan.borrowFactor * netWorth() - loanBalanceTotal()));
+}
+
+// Runs work that asks for borrowingRoom() many times, and counts up the airline's worth only once.
+// The work must not change any money or planes.
+function withBorrowingRoom(work) {
+  knownBorrowingRoom = null;
+  knownBorrowingRoom = borrowingRoom();
+  try { work(); } finally { knownBorrowingRoom = null; }
 }
 
 // ---------- Quotes: what a lease or loan would cost ----------
@@ -778,5 +788,5 @@ function renderContractsPanel() {
     }
     return `<div class="finance-route"><strong>${name}</strong><br>${line}${warning}</div>`;
   }).join("");
-  box.innerHTML = html;
+  setHtmlIfChanged(box, html);
 }
