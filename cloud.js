@@ -279,8 +279,7 @@ function buildCloudUi() {
 
 // Phone locked, app switched or tab closed: copy to the cloud right away
 function saveOnLeave() {
-  if (!cloudDoc || saveBlocked) return;
-  saveGame();
+  saveGame();   // on this device, also when the cloud can't be reached
   cloudSaveNow();
 }
 document.addEventListener("visibilitychange", () => {

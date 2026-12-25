@@ -303,10 +303,12 @@ function buildMaintenanceRow(plane) {
 
   document.getElementById("maintenance").appendChild(root);
   maintEls[plane.id] = els;
+  watchCard(root, () => renderMaintenanceRow(plane, els));   // pages.js
 }
 
 function removeMaintenanceRow(planeId) {
   if (!maintEls[planeId]) return;
+  unwatchCard(maintEls[planeId].root);
   maintEls[planeId].root.remove();
   delete maintEls[planeId];
 }
@@ -315,40 +317,41 @@ function renderMaintenance() {
   if (openPanel !== "maintenance") return;   // showPanel draws it when it is opened
   state.planes.forEach(plane => {
     const els = maintEls[plane.id];
-    if (!els) return;
-
-    const m = plane.maint;
-    const spec = maintSpec(plane);
-    els.name.textContent = `${plane.name} · ${plane.modelName}`;
-
-    if (plane.status === "maintenance" && m.job) {
-      const remaining = Math.max(0, m.job.minutesLeft);
-      const partsLeft = (m.job.waitMinutes || 0) - (m.job.totalMinutes - m.job.minutesLeft);
-      const waiting = partsLeft > 0 ? ` (waiting ${formatDuration(partsLeft)} for parts)` : "";
-      els.state.textContent = `${m.job.label}${waiting}: back in service at ` +
-        `${formatStamp(state.clockMs + remaining * 60000)} (in ${formatDuration(remaining)}${realTimeNote(remaining)})`;
-      els.job.value = 100 - (m.job.minutesLeft / m.job.totalMinutes) * 100;
-    } else {
-      const grounded = groundedReason(plane);
-      els.state.textContent = grounded ? `Grounded: ${grounded}` : "In service";
-      els.job.value = 0;
-    }
-
-    ["a", "c", "d"].forEach(key => {
-      const progress = checkProgress(plane, key);
-      els.checks[key].line.textContent = checkText(plane, key);
-      els.checks[key].line.className = progress >= 1 ? "due" : "";
-      els.checks[key].bar.value = Math.min(120, progress * 100);
-      els.buttons[key].textContent =
-        `${key.toUpperCase()} check ($${checkCost(plane, key).toLocaleString()}, ${formatDuration(checkMinutes(plane, key))})`;
-      els.buttons[key].disabled = plane.status !== "idle";
-    });
-
-    els.seatButton.disabled = plane.status !== "idle";
-
-    els.info.textContent =
-      `Wear ${Math.round(m.wear)}% · cycles ${m.cycles.toLocaleString()} / ${spec.cycleLimit.toLocaleString()} ` +
-      `(${Math.round(lifeFraction(plane) * 100)}% of life) · maintenance rating ${spec.maintRating}/10 · ` +
-      `repair cost rating ${spec.repairRating}/10 · age cost factor ×${ageFactor(plane).toFixed(2)}`;
+    if (els && showCard(els.root, true)) renderMaintenanceRow(plane, els);
   });
+}
+
+function renderMaintenanceRow(plane, els) {
+  const m = plane.maint;
+  const spec = maintSpec(plane);
+  setTextIfChanged(els.name, `${plane.name} · ${plane.modelName}`);
+
+  if (plane.status === "maintenance" && m.job) {
+    const remaining = Math.max(0, m.job.minutesLeft);
+    const partsLeft = (m.job.waitMinutes || 0) - (m.job.totalMinutes - m.job.minutesLeft);
+    const waiting = partsLeft > 0 ? ` (waiting ${formatDuration(partsLeft)} for parts)` : "";
+    setTextIfChanged(els.state, `${m.job.label}${waiting}: back in service at ` +
+      `${formatStamp(state.clockMs + remaining * 60000)} (in ${formatDuration(remaining)}${realTimeNote(remaining)})`);
+    els.job.value = 100 - (m.job.minutesLeft / m.job.totalMinutes) * 100;
+  } else {
+    const grounded = groundedReason(plane);
+    setTextIfChanged(els.state, grounded ? `Grounded: ${grounded}` : "In service");
+    els.job.value = 0;
+  }
+
+  ["a", "c", "d"].forEach(key => {
+    const progress = checkProgress(plane, key);
+    setTextIfChanged(els.checks[key].line, checkText(plane, key));
+    els.checks[key].line.className = progress >= 1 ? "due" : "";
+    els.checks[key].bar.value = Math.min(120, progress * 100);
+    setTextIfChanged(els.buttons[key], `${key.toUpperCase()} check ($${checkCost(plane, key).toLocaleString()}, ${formatDuration(checkMinutes(plane, key))})`);
+    els.buttons[key].disabled = plane.status !== "idle";
+  });
+
+  els.seatButton.disabled = plane.status !== "idle";
+
+  setTextIfChanged(els.info,
+    `Wear ${Math.round(m.wear)}% · cycles ${m.cycles.toLocaleString()} / ${spec.cycleLimit.toLocaleString()} ` +
+    `(${Math.round(lifeFraction(plane) * 100)}% of life) · maintenance rating ${spec.maintRating}/10 · ` +
+    `repair cost rating ${spec.repairRating}/10 · age cost factor ×${ageFactor(plane).toFixed(2)}`);
 }

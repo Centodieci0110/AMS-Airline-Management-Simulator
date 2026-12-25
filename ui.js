@@ -159,8 +159,8 @@ function updateShop(reorder) {
     const open = isShopGroupOpen(manufacturer);
     group.box.classList.toggle("hidden", count === 0);
     group.body.classList.toggle("hidden", !open);
-    group.header.textContent = `${open ? "▾" : "▸"} ${manufacturer} (${
-      filtered ? `${count} of ${totalPer[manufacturer]}` : count})`;
+    setTextIfChanged(group.header, `${open ? "▾" : "▸"} ${manufacturer} (${
+      filtered ? `${count} of ${totalPer[manufacturer]}` : count})`);
   });
   document.getElementById("shop-count").textContent =
     `${shown} of ${PLANE_MODELS.length} aircraft`;
@@ -325,7 +325,7 @@ function buildRouteForm() {
 function render() {
   if (advancing) return;   // the screen is drawn once, after the game has moved forward (logic.js)
   updateUsedMarket();
-  document.getElementById("money").textContent = formatBalance(state.money);
+  setTextIfChanged(document.getElementById("money"), formatBalance(state.money));
   document.getElementById("clock").textContent =
     isPhone() ? formatClockPhone(state.clockMs) : formatClock(state.clockMs);
 
@@ -348,8 +348,10 @@ function renderOpenPage() {
     document.getElementById("routes-empty").classList.toggle("hidden", state.planes.some(p => getRoute(p)));
   }
   if (openPanel === "shop") {
-    updateShopButtons();
-    updateShop(false);
+    withBorrowingRoom(() => {
+      updateShopButtons();
+      updateShop(false);
+    });
     renderDelivery();
   }
   if (openPanel === "hubs") renderHubs();
@@ -358,7 +360,7 @@ function renderOpenPage() {
   if (openPanel === "maintenance") renderMaintenance();
   if (openPanel === "airline") renderAirlinePage();
   if (openPanel === "log") {
-    document.getElementById("log").innerHTML = state.log.map(line => `<li>${line}</li>`).join("");
+    setHtmlIfChanged(document.getElementById("log"), state.log.map(line => `<li>${line}</li>`).join(""));
   }
 }
 
@@ -535,16 +537,16 @@ function renderOrders() {
   if (!box) return;
   const orders = [...state.orders].sort((a, b) => a.deliverAtMs - b.deliverAtMs);
   box.classList.toggle("hidden", orders.length === 0);
-  if (orders.length === 0) { box.innerHTML = ""; return; }
+  if (orders.length === 0) { setHtmlIfChanged(box, ""); return; }
 
-  box.innerHTML = "<h3>On order</h3>" + orders.map(order => {
+  setHtmlIfChanged(box, "<h3>On order</h3>" + orders.map(order => {
     const model = PLANE_MODELS.find(m => m.id === order.modelId);
     const minutesLeft = Math.max(0, (order.deliverAtMs - state.clockMs) / 60000);
     return `<div class="order-row">
       <strong>${model.name}</strong> (${order.kind}) to ${airportLabel(AIRPORT_BY_ID[order.airportId])}<br>
       Arrives ${formatStamp(order.deliverAtMs)} (in ${formatDuration(minutesLeft)}${realTimeNote(minutesLeft)})
     </div>`;
-  }).join("");
+  }).join(""));
 }
 
 // The balance: "$1,234" or "-$1,234"

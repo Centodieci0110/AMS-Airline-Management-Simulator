@@ -262,13 +262,13 @@ function updateMapFlights() {
     (parked[key] = parked[key] || []).push(plane.id);
   });
 
+  const zoom = map.getZoom();
   state.planes.forEach(plane => {
-
-
     const item = mapPlanes[plane.id] || (mapPlanes[plane.id] = createMapPlane(plane));
     const [from, to] = routeEnds(plane);
     let position = from;
     let stackIndex = 0;
+    let flownTo = null;   // where on its line a flying plane is
 
     if (plane.status === "flying") {
       if (!item.wasFlying) {
@@ -282,7 +282,7 @@ function updateMapFlights() {
       const line = item.flight.line;
       const spot = pointOnLine(line, progress);
       position = spot.position;
-      if (flightLinesVisible(plane)) item.flight.flown.setLatLngs(flownPart(line, spot));
+      flownTo = spot;
       // The icon turns as it follows the curve
       item.angle = headingOnLine(line, spot);
       plane.heading = item.angle;   // saved, so the plane faces this way after landing
@@ -301,6 +301,16 @@ function updateMapFlights() {
 
     if (item.flight) showFlightLines(item.flight, flightLinesVisible(plane));
 
+    // Most planes have not moved far enough to see since the last time: leave those alone
+    const point = map.project(L.latLng(position));
+    const look = [zoom, plane.status === "flying", plane.id === flightInfoPlaneId, flightLinesVisible(plane),
+                  stackIndex, Math.round(item.angle)].join();
+    const old = item.drawn;
+    if (old && old.look === look && old.flight === item.flight &&
+        Math.abs(old.x - point.x) < 0.2 && Math.abs(old.y - point.y) < 0.2) return;
+    item.drawn = { look, flight: item.flight, x: point.x, y: point.y };
+
+    if (flownTo && flightLinesVisible(plane)) item.flight.flown.setLatLngs(flownPart(item.flight.line, flownTo));
     item.marker.setLatLng(position);
     // Only flying planes can be clicked, so parked ones don't cover the route lines at airports
     const markerEl = item.marker.getElement();
@@ -309,7 +319,6 @@ function updateMapFlights() {
 
     // Leaflet puts markers on whole pixels. At low zoom that makes slow planes
     // jump and shake, so the remaining fraction of a pixel is added back here.
-    const point = map.project(L.latLng(position));
     const fx = point.x - Math.round(point.x);
     const fy = point.y - Math.round(point.y);
     const offset = stackIndex * MAP_STYLE.parkedStackOffsetPx;
@@ -336,6 +345,7 @@ function startMapAnimation() {
     const start = performance.now();
     if (catchUp || start < nextAt) return;   // the map is covered while the game catches up (logic.js)
     if (waitForZoom(lastAt)) return;
+    if (openPanel && isPhone()) return;   // the page covers the whole map
     lastAt = start;
     updateMapFlights();
     updateFlightInfo(Math.min(performance.now() - lastTickTime, CONFIG.tickMs * 1.5) / 60000 * gameSpeed);
@@ -439,6 +449,7 @@ function applyPlaneSize() {
   Object.values(mapPlanes).forEach(item => {
     item.marker.setIcon(makePlaneIcon(item.modelId));
     item.el = item.marker.getElement().querySelector(".plane-icon");
+    item.drawn = null;   // the new icon still has to be turned the right way
     hookPlaneClick(item, item.planeId);
   });
 }

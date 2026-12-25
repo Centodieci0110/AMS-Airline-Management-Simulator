@@ -145,6 +145,12 @@ function setTextIfChanged(element, text) {
   if (element.textContent !== text) element.textContent = text;   // keeps buttons clickable
 }
 
+function setHtmlIfChanged(element, html) {
+  if (element.lastHtml === html) return;
+  element.lastHtml = html;
+  element.innerHTML = html;
+}
+
 function buildHubCard(id) {
   const root = document.createElement("div");
   root.className = "aircraft-card";
