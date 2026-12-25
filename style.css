@@ -735,3 +735,49 @@ body.dark .fi-type, body.dark .fi-city, body.dark .fi-row span { color: #9aa3ad;
 body.dark .fi-bar { background: #3a4048; }
 body.dark .fi-row { border-bottom-color: #2e343c; }
 body.dark .fi-phase { color: #5aa2ff; }
+
+/* ---------- Tutorial for new players (tutorial.js) ---------- */
+#tutorial-ring {
+  position: fixed;
+  z-index: 160;   /* above the windows and the airport picker, below the pop-up messages */
+  box-sizing: border-box;
+  border: 3px solid #2f8cff;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);   /* dims the rest of the page */
+  pointer-events: none;                           /* clicks go through to the button */
+  animation: tutorial-pulse 1.4s ease-in-out infinite;
+}
+#tutorial-ring.no-dim { box-shadow: none; }
+#tutorial-ring.hidden, #tutorial-card.hidden { display: none; }
+@keyframes tutorial-pulse { 50% { border-color: #a8d0ff; } }
+@media (prefers-reduced-motion: reduce) { #tutorial-ring { animation: none; } }
+#tutorial-card {
+  position: fixed;
+  z-index: 170;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 0.8rem 1rem;
+  border: 2px solid #2f8cff;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #111;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+#tutorial-card p { margin: 0.3rem 0 0.6rem; }
+#tutorial-card ul { margin: 0 0 0.7rem; padding-left: 1.1rem; }
+#tutorial-card li { margin-bottom: 0.3rem; }
+.tut-step { font-size: 0.8rem; color: #666; }
+.tut-title { font-size: 1.15rem; }
+.tut-name { display: block; margin-bottom: 0.7rem; }
+.tut-name input { display: block; width: 100%; box-sizing: border-box; margin-top: 0.25rem; padding: 0.45rem; font-size: 16px; }
+.tut-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tut-buttons button { min-height: 40px; padding: 0.3rem 0.8rem; font-size: 0.95rem; border: 2px solid #bbb; border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
+.tut-buttons .tut-main { border-color: #1c6fd6; background: #1c6fd6; color: #ffffff; }
+body.dark #tutorial-card { background: #1c2026; color: #e6e6e6; }
+body.dark .tut-step { color: #9aa3ad; }
+body.dark .tut-buttons button:not(.tut-main) { border-color: #5a626c; }

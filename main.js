@@ -11,6 +11,7 @@ if (!loaded) {
   // New game: add the starter routes and a free starting plane
   STARTER_ROUTES.forEach(([a, b]) => state.routes.push(makeRoute(a, b)));
   state.planes.push(createPlane(PLANE_MODELS.find(m => m.id === "A20N")));
+  startNewGameTutorial();   // tutorial.js
 }
 gameReady = true;   // from here on the game may be saved
 
@@ -64,6 +65,7 @@ if (typeof L !== "undefined") {   // skip the map if Leaflet could not load
 
 if (DEV_MODE) buildDevBar();   // dev.js
 render();
+buildTutorial();   // tutorial.js
 setInterval(tick, CONFIG.tickMs);
 return true;
 }

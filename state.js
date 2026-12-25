@@ -26,6 +26,7 @@ const state = {
   stats: { flights: 0, ferryFlights: 0, passengers: 0 },   // counted when each flight lands
   punctuality: { days: {} },   // on-time flights per day (delays.js)
   awareness: {},             // how well known your airline is at each airport, 0 to 1 (demand.js)
+  tutorial: null,            // how far a new player is in the tutorial (tutorial.js)
 };
 
 // How fast the game runs compared to real time. 1 = real time. 0 = paused.
@@ -133,6 +134,7 @@ function loadGame() {
     loadAirlineProfile(saved);
     loadAwareness(saved);
     loadPunctuality(saved);   // delays.js
+    loadTutorial(saved);      // tutorial.js
     
     // Routes: rebuild them from the airport codes, keep the saved ticket prices
     state.routes = saved.routes

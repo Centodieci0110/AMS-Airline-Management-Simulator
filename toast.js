@@ -42,5 +42,8 @@ function showToast(type, title, detail) {
   setTimeout(() => toast.remove(), CONFIG.toastHoldMs + CONFIG.toastFadeMs);
 }
 
-function toastSuccess(title, detail) { showToast("success", title, detail); }
+function toastSuccess(title, detail) {
+  if (isTutorialOpen()) return;   // it would cover the tutorial card on a phone; errors are always shown
+  showToast("success", title, detail);
+}
 function toastError(title, detail) { showToast("error", title, detail); }

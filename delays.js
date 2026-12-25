@@ -41,7 +41,8 @@ function rollDelay(plane, from) {
 
 // Called by startFlight (logic.js) for every departure
 function applyDepartureDelay(plane, from) {
-  const delay = rollDelay(plane, from);
+  // A new player's very first flight always leaves on time (tutorial.js)
+  const delay = isTutorialFlight(plane) ? { minutes: 0, reason: "" } : rollDelay(plane, from);
   plane.flightDelay = delay.minutes;
   plane.flightDelayReason = delay.reason;
   plane.flightStartMs = state.clockMs;   // when it was meant to leave the gate (for flights flown by hand)
