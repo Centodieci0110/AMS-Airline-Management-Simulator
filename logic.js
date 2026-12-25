@@ -8,10 +8,12 @@ function formatClock(ms) {
   });
 }
 
-// The shorter clock for phones: "Tue 22 Dec, 14:35"
-function formatClockShort(ms) {
-  const day = new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  return `${day.replace(",", "")}, ${formatTimeOnly(ms)}`;
+// The clock for phones, on two lines so it always fits: "Tue 22 Dec 2026" and "14:35:07"
+function formatClockPhone(ms) {
+  const date = new Date(ms);
+  const day = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const time = date.toLocaleTimeString("en-GB", { hour12: false });
+  return `${day.replace(",", "")}\n${time}`;
 }
 
 // "14:35"
@@ -375,7 +377,9 @@ let catchUp = null;                    // while catching up: { totalMs, stepMs, 
 
 // Runs every second
 function tick() {
-  if (!catchUp) playToNow();   // while catching up, playToNow calls itself
+  if (catchUp) return;   // while catching up, playToNow calls itself
+  if (gameSpeed === 1 && waitForZoom(lastTickTime)) return;   // the next tick makes up for it (map.js)
+  playToNow();
 }
 
 function playToNow() {

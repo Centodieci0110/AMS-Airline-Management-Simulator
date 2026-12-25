@@ -77,8 +77,10 @@ function hookPlaneClick(item, planeId) {
   const el = item.marker.getElement();
   if (!el || el.dataset.clickHooked) return;   // Leaflet reuses the element when the icon changes
   el.dataset.clickHooked = "1";
-  L.DomEvent.disableClickPropagation(el);
-  L.DomEvent.on(el, "click", () => {
+  // Only the click is kept from the map. A finger that lands on a plane can still zoom or move the map.
+  L.DomEvent.on(el, "click", event => {
+    L.DomEvent.stopPropagation(event);
+    if (map.dragging.moved()) return;   // the map was moved, this was not a click on the plane
     const plane = state.planes.find(p => p.id === planeId);
     if (plane && plane.status === "flying") openFlightInfo(planeId);
   });

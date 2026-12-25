@@ -1,9 +1,21 @@
 // ---------- Map ----------
 let map;
+let mapZooming = false;            // true while you zoom. The game's other work waits a moment, so zooming is smooth
+const ZOOM_WAIT_MS = 3000;         // but never longer than this
+
+// True when a job that last ran at lastAt (performance.now()) should wait until the zooming is done
+function waitForZoom(lastAt) {
+  return mapZooming && performance.now() - lastAt < ZOOM_WAIT_MS;
+}
 
 function buildMap() {
-  map = L.map("map", { zoomControl: false, minZoom: 3, maxZoom: 10, worldCopyJump: true })
-    .setView([55, 12], 4);   // centred on northern Europe
+  map = L.map("map", {
+    zoomControl: false, minZoom: 3, maxZoom: 10, worldCopyJump: true,
+    // With fingers the map stays exactly where you let go, instead of jumping to the nearest whole zoom level
+    zoomSnap: window.matchMedia("(pointer: coarse)").matches ? 0 : 1,
+  }).setView([55, 12], 4);   // centred on northern Europe
+  map.on("zoomstart", () => { mapZooming = true; });
+  map.on("zoomend", () => { mapZooming = false; });
   addMapBackground();
 
   // Clicking the map closes the open panel. Not on a tablet: there the page is next to the map.
@@ -24,6 +36,8 @@ function addMapBackground() {
       style: MAP_BACKGROUND.style,
       className: "map-tiles",   // darkened in dark mode (see style.css)
       attributionControl: { customAttribution: "" },   // the credit is already added above
+      // Phones have up to 3x3 tiny pixels per point. 2x2 looks the same and is less than half the drawing work
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     });
     layer.addTo(map);
   } catch (error) {   // for example a browser without WebGL
@@ -304,18 +318,31 @@ function updateMapFlights() {
   });
 }
 
+// How long the planes can wait before they have moved far enough to see (a quarter of a pixel).
+// Zoomed out, a plane needs many seconds to cross one pixel, so drawing every frame would be wasted work.
+const PLANE_REDRAW_MAX_MS = 250;
+function planeRedrawMs() {
+  const kmPerPixel = 40075 / (256 * 2 ** map.getZoom()) / 3;   // far north a pixel is about 3x fewer km than at the equator
+  const kmPerMs = 1000 / 3600000 * gameSpeed;                  // about 1000 km/h
+  return Math.min(PLANE_REDRAW_MAX_MS, kmPerPixel / 4 / kmPerMs);
+}
+
 function startMapAnimation() {
   let nextAt = 0;
+  let lastAt = 0;
+  map.on("zoomend", () => { nextAt = 0; });   // put the planes on their exact pixels again right away
   function frame() {
     requestAnimationFrame(frame);
     const start = performance.now();
     if (catchUp || start < nextAt) return;   // the map is covered while the game catches up (logic.js)
+    if (waitForZoom(lastAt)) return;
+    lastAt = start;
     updateMapFlights();
     updateFlightInfo(Math.min(performance.now() - lastTickTime, CONFIG.tickMs * 1.5) / 60000 * gameSpeed);
     // With hundreds of planes on a slow computer the map moves in fewer, bigger steps,
     // so there is always time left for clicks
     const cost = performance.now() - start;
-    nextAt = cost > 8 ? start + cost * 4 : 0;
+    nextAt = start + Math.max(planeRedrawMs(), cost > 8 ? cost * 4 : 0);
   }
   requestAnimationFrame(frame);
   trimAllPlaneIcons();
