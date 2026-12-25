@@ -14,12 +14,11 @@ const LIVE_FIREBASE_CONFIG = {
   appId: "1:320463706479:web:b212c55d3436c93e81709a",
 };
 
-// Filled in when the test project exists. Until then the test game only shows "Login is not set up yet".
 const TEST_FIREBASE_CONFIG = {
-  apiKey: "PASTE",
-  authDomain: "PASTE",
-  projectId: "PASTE",
-  appId: "PASTE",
+  apiKey: "AIzaSyDBKSDgQxGca6cUnDFw1cz65tlsHkOM8vA",
+  authDomain: "ams-staging-54163.firebaseapp.com",
+  projectId: "ams-staging-54163",
+  appId: "1:308585472874:web:8f206e00dad3407ac6bb13",
 };
 
 const FIREBASE_CONFIG = IS_TEST_SITE ? TEST_FIREBASE_CONFIG : LIVE_FIREBASE_CONFIG;
