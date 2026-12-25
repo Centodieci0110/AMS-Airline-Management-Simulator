@@ -3,9 +3,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // The developer's account (the same UID as DEV_UIDS in config.js)
+    // The developer's accounts in the real and the test game (the same UIDs as DEV_UIDS in config.js)
     function isDev() {
-      return request.auth != null && request.auth.uid in ["jI8mIyINnnQrlJpxlamje6O2h7p2"];
+      return request.auth != null && request.auth.uid in ["jI8mIyINnnQrlJpxlamje6O2h7p2", "JY7mKq3D63Q4gC6UowC3LAwlfbV2"];
     }
 
     // Game saves: each player can only read and write their own save
