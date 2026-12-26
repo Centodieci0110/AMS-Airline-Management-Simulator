@@ -2,10 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Airline Sim</title>
+  <!-- Browser tab icon (all sizes made from the big AMS picture) -->
+  <link rel="icon" type="image/png" sizes="16x16" href="images/favicon/favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="images/favicon/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="images/favicon/favicon-192.png">
+  <link rel="apple-touch-icon" href="images/favicon/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <link rel="stylesheet" href="libs/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
+  <!-- Layouts for other screens, must come after style.css -->
+  <link rel="stylesheet" href="phone.css">
+  <link rel="stylesheet" href="tablet.css">
+  <link rel="stylesheet" href="wide.css">
 </head>
 <body class="dark">
   <div id="auth-cover">Loading…</div>
@@ -19,30 +30,70 @@
   </header>
 
   <!-- Icon bar -->
+  <!-- On phones this is the bar at the bottom that you swipe (phone.css). The Map button is only for phones. -->
   <nav id="sidebar">
-    <button class="icon-btn" data-panel="fleet" title="Fleet">✈️</button>
-    <button class="icon-btn" data-panel="Routes" title="Routes">images/icons/AMS Routes icon dark mode.png</button>
-    <button class="icon-btn" data-panel="hubs" title="Hubs">🏢</button>
-    <button class="icon-btn" data-panel="shop" title="Shop">🛒</button>
-    <button class="icon-btn" data-panel="fuel" title="Fuel">⛽</button>
-    <button class="icon-btn" data-panel="finance" title="Finance">💰</button>
-    <button class="icon-btn" data-panel="maintenance" title="Maintenance">🔧</button>
-    <button class="icon-btn" data-panel="log" title="Flight log">📋</button>
-    <button class="icon-btn" data-panel="settings" title="Settings">⚙️</button>
+    <button class="icon-btn" id="phone-map" title="Map"><span class="icon">🗺️</span><span class="label">Map</span></button>
+    <button class="icon-btn" data-panel="airline" title="Airline"><span class="icon">🏠</span><span class="label">Airline</span></button>
+    <button class="icon-btn" data-panel="news" title="News"><span class="icon">📰</span><span class="label">News</span></button>
+    <button class="icon-btn" data-panel="fleet" title="Fleet"><span class="icon">✈️</span><span class="label">Fleet</span></button>
+    <button class="icon-btn" data-panel="routes" title="Routes"><span class="icon"><img src="images/icons/routes.png" alt=""></span><span class="label">Routes</span></button>
+    <button class="icon-btn" data-panel="route-info" title="Route info"><span class="icon">📊</span><span class="label">Route info</span></button>
+    <button class="icon-btn" data-panel="hubs" title="Hubs"><span class="icon">🏢</span><span class="label">Hubs</span></button>
+    <button class="icon-btn" data-panel="shop" title="Shop"><span class="icon">🛒</span><span class="label">Shop</span></button>
+    <button class="icon-btn" data-panel="fuel" title="Fuel"><span class="icon"><img src="images/icons/fuel.png" alt=""></span><span class="label">Fuel</span></button>
+    <button class="icon-btn" data-panel="finance" title="Finance"><span class="icon"><img src="images/icons/finance.png" alt=""></span><span class="label">Finance</span></button>
+    <button class="icon-btn" data-panel="maintenance" title="Maintenance"><span class="icon">🔧</span><span class="label">Maintenance</span></button>
+    <button class="icon-btn" data-panel="log" title="Flight log"><span class="icon">📋</span><span class="label">Flight log</span></button>
+    <button class="icon-btn" data-panel="support" title="Support"><span class="icon"><img src="images/icons/support.png" alt=""></span><span class="label">Support</span></button>
+    <button class="icon-btn" data-panel="bugs" title="Error reporting"><span class="icon">🐞</span><span class="label">Error reporting</span></button>
+    <button class="icon-btn" data-panel="settings" title="Settings"><span class="icon"><img src="images/icons/settings.png" alt=""></span><span class="label">Settings</span></button>
   </nav>
 
   <aside id="panel" class="hidden">
+    <div id="panel-head"><strong id="panel-title"></strong><button id="panel-close" title="Close and show the map" aria-label="Close">✕</button></div>
+    <section id="panel-airline" class="panel-section">
+      <h2 id="airline-title">My airline</h2>
+      <div class="airline-name-row">
+        <label for="airline-name">Airline name</label>
+        <input id="airline-name" maxlength="40" placeholder="Give your airline a name">
+      </div>
+      <p class="hint">This is your airline's profile. Later, other players will be able to look at it too.</p>
+      <div id="airline-overview"></div>
+    </section>
+
+    <section id="panel-news" class="panel-section">
+      <h2>News</h2>
+      <p class="hint">News, updates and fixes from the developer. You can comment on every post.</p>
+      <div id="news-admin" class="hidden">
+        <p class="center"><button id="news-new" class="big-btn">✏️ New post</button></p>
+        <div id="news-editor" class="news-editor hidden">
+          <h3 id="news-editor-heading">New post</h3>
+          <label class="dialog-row">Title<input id="news-editor-title" maxlength="120" placeholder="What is the post about?"></label>
+          <div id="news-toolbar" class="news-toolbar"></div>
+          <input id="news-link" class="news-link" placeholder="https:// address for 🔗 a link or 🌐 a picture from the web">
+          <div id="news-editor-body" class="news-body news-editor-body" contenteditable="true"></div>
+          <p class="hint">Select text, then press a button to format it. Add pictures and GIFs with 🖼️, or paste a screenshot with Ctrl+V. Screenshots are shrunk automatically; GIFs can be up to 700 KB.</p>
+          <div class="card-buttons">
+            <button id="news-publish">Publish</button>
+            <button id="news-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <p class="center"><button id="news-refresh" class="back-btn">Refresh</button></p>
+      <div id="news-list"></div>
+    </section>
+
     <section id="panel-fleet" class="panel-section">
       <div id="fleet-models">
         <h2>Fleet</h2>
         <div id="fleet-orders" class="hidden"></div>
         <p id="fleet-empty" class="hint">You have no aircraft yet. Buy one in the Shop.</p>
-        <div id="fleet-model-list"></div>
+        <div id="fleet-model-list" class="card-list"></div>
       </div>
       <div id="fleet-aircraft" class="hidden">
         <button id="fleet-back" class="back-btn">← Fleet</button>
         <h2 id="fleet-aircraft-title"></h2>
-        <div id="fleet-aircraft-list"></div>
+        <div id="fleet-aircraft-list" class="card-list"></div>
       </div>
     </section>
 
@@ -50,7 +101,7 @@
       <h2>Routes</h2>
       <p class="center"><button id="new-route" class="big-btn">New Route</button></p>
       <p id="routes-empty" class="hint">No aircraft are flying routes yet. Press New Route to set one up.</p>
-      <div id="route-rows"></div>
+      <div id="route-rows" class="card-list"></div>
     </section>
 
     <section id="panel-route-info" class="panel-section">
@@ -66,7 +117,7 @@
       <p class="center"><button id="new-hub" class="big-btn">Open new base</button></p>
       <p id="hub-summary" class="hint"></p>
       <p class="hint">New aircraft are delivered to your bases and hubs. Each one has a running cost every day, whether or not planes fly from it. In return you get cheaper landing fees and maintenance checks there, and more passengers on routes that start or end there. A hub costs more than a base and gives more.</p>
-      <div id="hub-list"></div>
+      <div id="hub-list" class="card-list"></div>
     </section>
 
     <section id="panel-shop" class="panel-section">
@@ -90,10 +141,36 @@
 
     <section id="panel-fuel" class="panel-section">
       <h2>Fuel</h2>
-      <p>Price: <strong id="fuel-price"></strong></p>
-      <p id="fuel-trend"></p>
-      <svg id="fuel-chart" class="fuel-chart" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
-      <p class="hint">The price changes once a day, by 0.5% to 3%. Fuel is paid automatically: each flight's fuel cost is taken from its revenue when it lands.</p>
+      <div class="fuel-hero">
+        <span class="fuel-kicker">Jet fuel today</span>
+        <strong id="fuel-price"></strong>
+        <span id="fuel-price-alt" class="fuel-sub"></span>
+        <span id="fuel-change" class="fuel-change"></span>
+      </div>
+
+      <div class="fuel-controls">
+        <div class="seg" id="fuel-range">
+          <button data-days="30">30 days</button>
+          <button data-days="90" class="active">90 days</button>
+          <button data-days="365">1 year</button>
+        </div>
+        <div class="seg" id="fuel-unit">
+          <button data-unit="kg" class="active">per kg</button>
+          <button data-unit="l">per liter</button>
+        </div>
+      </div>
+      <div class="fuel-chart-wrap">
+        <svg id="fuel-chart" class="fuel-chart" role="img" aria-label="Fuel price history"></svg>
+        <div id="fuel-tip" class="fuel-tip" hidden></div>
+      </div>
+      <div class="fuel-stats" id="fuel-stats"></div>
+
+      <h3>Your fuel use</h3>
+      <div class="fuel-stats" id="fuel-use"></div>
+
+      <p class="hint" id="fuel-next"></p>
+      <p class="hint">The price changes once a day at 00:00 UTC, by 0.5% to 3%, and drifts back toward the normal price
+        (the dashed line) over time. Fuel is paid automatically: each flight's fuel cost is taken from its revenue when it lands.</p>
     </section>
 
     <section id="panel-finance" class="panel-section">
@@ -107,13 +184,64 @@
 
     <section id="panel-maintenance" class="panel-section">
       <h2>Maintenance</h2>
-      <p>A check is due after a number of flight hours or flights, whichever comes first. An overdue plane is grounded, and a plane in maintenance can't fly until the work is done.</p>
-      <div id="maintenance"></div>
+      <p>A check is due after a number of flight hours or flights, whichever comes first. An overdue plane is grounded, and a plane in maintenance can't fly until the work is done. The price depends on the size and age of the plane and on how easy its parts are to find. Rare parts cost more and take longer to arrive.</p>
+      <div id="maintenance" class="card-list"></div>
     </section>
 
     <section id="panel-log" class="panel-section">
       <h2>Flight log</h2>
       <ul id="log"></ul>
+    </section>
+
+    <section id="panel-support" class="panel-section">
+      <h2>Support</h2>
+      <p class="hint">Need help, or something on your account that needs fixing? Send a message to the developer. Only you and the developer can read it.</p>
+      <form class="ticket-form">
+        <label class="dialog-row">Subject<input class="ticket-subject" maxlength="100" placeholder="What is it about?"></label>
+        <label class="dialog-row">Message<textarea class="ticket-message ticket-input" maxlength="2000" rows="6" placeholder="Tell us what you need help with"></textarea></label>
+        <p class="center"><button type="submit" class="big-btn ticket-send">Send</button></p>
+      </form>
+      <h3>Your messages</h3>
+      <div id="support-mine"></div>
+      <div id="support-admin" class="ticket-admin hidden">
+        <h3>Inbox from all players (only you see this)</h3>
+        <div class="theme-row">
+          <span>Show closed messages</span>
+          <label class="switch"><input class="ticket-show-closed" type="checkbox"><span class="switch-track"></span></label>
+        </div>
+        <p class="center"><button class="back-btn ticket-refresh">Refresh</button></p>
+        <div class="ticket-admin-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-bugs" class="panel-section">
+      <h2>Error reporting</h2>
+      <p class="hint">Found a bug, a glitch or something that doesn't work? Tell the developer here. Only you and the developer can read your reports. Your browser and screen size are added to help find the problem.</p>
+      <form class="ticket-form">
+        <label class="dialog-row">Type
+          <select class="ticket-category">
+            <option>Bug</option>
+            <option>Glitch</option>
+            <option>Display problem</option>
+            <option>Performance</option>
+            <option>Other issue</option>
+          </select>
+        </label>
+        <label class="dialog-row">Subject<input class="ticket-subject" maxlength="100" placeholder="A short title for the problem"></label>
+        <label class="dialog-row">What happened?<textarea class="ticket-message ticket-input" maxlength="2000" rows="6" placeholder="What did you do, what did you expect, and what happened instead?"></textarea></label>
+        <p class="center"><button type="submit" class="big-btn ticket-send">Send report</button></p>
+      </form>
+      <h3>Your reports</h3>
+      <div id="bugs-mine"></div>
+      <div id="bugs-admin" class="ticket-admin hidden">
+        <h3>All reports from players (only you see this)</h3>
+        <div class="theme-row">
+          <span>Show closed reports</span>
+          <label class="switch"><input class="ticket-show-closed" type="checkbox"><span class="switch-track"></span></label>
+        </div>
+        <p class="center"><button class="back-btn ticket-refresh">Refresh</button></p>
+        <div class="ticket-admin-list"></div>
+      </div>
     </section>
 
     <section id="panel-settings" class="panel-section">
@@ -127,9 +255,10 @@
       <p>Plane icon size: <strong id="plane-size-label"></strong></p>
       <input id="plane-size" type="range" min="0" max="4" step="1" value="2">
       <div class="theme-row">
-        <span>Show all routes (click a line for info)</span>
+        <span>Show route lines</span>
         <label class="switch"><input id="show-routes" type="checkbox"><span class="switch-track"></span></label>
       </div>
+      <p class="hint">On: click a line for info about the route. Off: only the planes are shown. Click a flying plane to see its route.</p>
       <h3>Account</h3>
       <p>Logged in as <strong id="account-name"></strong></p>
       <button id="logout">Log out</button>
@@ -173,6 +302,9 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <!-- Draws the map background (map.js). MapLibre 5.24.2 and its Leaflet plugin 0.1.4 -->
+  <script src="libs/maplibre/maplibre-gl.js"></script>
+  <script src="libs/maplibre/leaflet-maplibre-gl.js"></script>
   <script src="airports_europe.js"></script>
   <script src="airports_africa.js"></script>
   <script src="airports_asia.js"></script>
@@ -180,26 +312,36 @@
   <script src="airports_south_america.js"></script>
   <script src="airports_oceania.js"></script>
   <script src="config.js"></script>
+  <script src="airport-timezones.js"></script>
   <script src="aircraft-sizes.js"></script>
   <script src="etops.js"></script>
+  <script src="engines.js"></script>
   <script src="toast.js"></script>
   <script src="used-market.js"></script>
   <script src="seating.js"></script>
   <script src="flight-profile.js"></script>
   <script src="hubs.js"></script>
   <script src="schedule.js"></script>
+  <script src="schedule-ui.js"></script>
+  <script src="schedule-edit.js"></script>
+  <script src="demand.js"></script>
+  <script src="delays.js"></script>
   <script src="state.js"></script>
   <script src="logic.js"></script>
   <script src="map.js"></script>
+  <script src="flight-info.js"></script>
   <script src="ui.js"></script>
   <script src="fuel.js"></script>
+  <script src="parts.js"></script>
   <script src="maintenance.js"></script>
   <script src="leasing.js"></script>
   <script src="registrations.js"></script>
   <script src="pages.js"></script>
   <script src="route-info.js"></script>
   <script src="route-lines.js"></script>
+  <script src="airline.js"></script>
   <script src="panels.js"></script>
+  <script src="phone.js"></script>
   <script src="dev.js"></script>   <!-- DEV ONLY: remove together with dev.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -209,6 +351,8 @@
   <script src="firebase-config.js"></script>
   <script src="auth.js"></script>
   <script src="cloud.js"></script>
+  <script src="support.js"></script>
+  <script src="news.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

@@ -1,15 +1,18 @@
 // ---------- Start ----------
+// Returns false if there is a save that can't be opened: then nothing is started or changed
 function startGame(user) {
 if (DEV_UIDS.includes(user.uid)) DEV_MODE = true;   // dev accounts get the dev bar on the live site too
 adoptOldSave(user);
 SAVE_KEY = "airline-sim-save-" + user.uid;   // every account has its own save
 const loaded = loadGame();   // must happen before the page elements are built
+if (!loaded && localStorage.getItem(SAVE_KEY)) return false;
 
 if (!loaded) {
   // New game: add the starter routes and a free starting plane
   STARTER_ROUTES.forEach(([a, b]) => state.routes.push(makeRoute(a, b)));
   state.planes.push(createPlane(PLANE_MODELS.find(m => m.id === "A20N")));
 }
+gameReady = true;   // from here on the game may be saved
 
 repriceUsedMarket();
 buildShop();
@@ -17,11 +20,16 @@ buildRouteForm();
 buildDelivery();
 buildHubs();
 buildSettings();
+buildAirlinePage();
+setupFuelPanel();
 buildRouteLinesSetting();
 buildPages();
 buildRouteInfoPage();
+buildSupportPages();
+buildNewsPage();
 buildSidebar();
-showPanel("fleet");   // start with the fleet panel open
+buildPhoneBar();
+if (!isPhone()) showPanel("fleet");   // start with the fleet panel open (on a phone: with the map)
 state.planes.forEach(buildPlaneElement);
 
 buildResetButton();
@@ -35,6 +43,8 @@ document.getElementById("delete-account").addEventListener("click", async () => 
   resetting = true;   // stops auto-save while we delete
   try {
     await cloudDeleteSave();
+    await deleteMyTickets();   // support messages and bug reports go too
+    await deleteMyNewsComments();   // and comments on news posts
     await firebase.auth().currentUser.delete();
     localStorage.removeItem(SAVE_KEY);
     location.replace("login.html");
@@ -55,6 +65,7 @@ if (typeof L !== "undefined") {   // skip the map if Leaflet could not load
 if (DEV_MODE) buildDevBar();   // dev.js
 render();
 setInterval(tick, CONFIG.tickMs);
+return true;
 }
 
 // The game starts once we know who is logged in. Nobody logged in: go to the login page.
@@ -67,7 +78,18 @@ authReady.then(async user => {
     SAVE_KEY = "airline-sim-save-" + user.uid;
     adoptOldSave(user);
     const cloudResult = await syncFromCloud(user);   // takes the newest save from the cloud, if there is one
-    startGame(user);
+    if (IS_OLD_ADDRESS) {
+      await moveToNewAddress(cloudResult);
+      return;
+    }
+    if (cloudResult === "failed" && !localStorage.getItem(SAVE_KEY)) {
+      showCloudUnreachable();
+      return;
+    }
+    if (!startGame(user)) {
+      showSaveUnreadable();
+      return;
+    }
     document.getElementById("auth-cover").remove();
     buildCloudUi();
     if (cloudResult === "failed") {
@@ -76,6 +98,7 @@ authReady.then(async user => {
       saveGame();
       cloudSaveNow();   // the first cloud save takes over the game on this device
     }
+    tick();   // right away, so the time away is played out before anything can be clicked
   } catch (error) {
     const cover = document.getElementById("auth-cover");
     if (cover) cover.textContent = "The game could not start: " + error.message;

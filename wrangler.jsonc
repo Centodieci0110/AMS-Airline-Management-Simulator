@@ -1,0 +1,23 @@
+{
+  // Tells Cloudflare how to put the game online. The game has no build step: the files are uploaded as they are.
+  // .assetsignore lists the files that stay off the website.
+
+  // The real game (deploy command: npx wrangler deploy)
+  "name": "airlinemanagementsimulator",
+  "compatibility_date": "2026-12-24",
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "airlinemanagementsimulator.com", "custom_domain": true }],
+  "workers_dev": false,      // no second address: browser saves belong to one address
+  "preview_urls": false,
+
+  "env": {
+    // The private test game (deploy command: npx wrangler deploy --env test)
+    "test": {
+      "name": "airlinemanagementsimulator-test",
+      "assets": { "directory": "." },
+      "routes": [{ "pattern": "test.airlinemanagementsimulator.com", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false
+    }
+  }
+}

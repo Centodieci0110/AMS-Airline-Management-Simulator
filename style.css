@@ -25,7 +25,6 @@ input[type="number"] { width: 5rem; }
 /* ---------- Layout: full-screen map with an icon bar ---------- */
 /* Width of the left icon bar. Change this one number to make it wider or narrower. */
 :root { --sidebar-w: 180px; }
-@media (max-width: 600px) { :root { --sidebar-w: 64px; } }
 #map {
   position: fixed;
   inset: 0;
@@ -63,41 +62,53 @@ input[type="number"] { width: 5rem; }
   padding-right: 8px;
   gap: 0.5rem;
   padding-top: 0.75rem;
-  background: rgba(0, 0, 0, 0.75);
+  overflow-y: auto;   /* so every button can be reached in a low window */
+  background: #ffffff;
+  border-right: 1px solid #e2e2e2;
   z-index: 10;
 }
 .icon-btn {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  height: 48px;
+  height: 40px;
+  flex: none;
   padding: 0 0.5rem;
-  color: white;
+  color: #000000;
+  border: 1px solid transparent;
   text-align: left;
   white-space: nowrap;
-  border: none;
   border-radius: 10px;
   background: transparent;
   cursor: pointer;
 }
-.icon-btn:hover { background: rgba(255, 255, 255, 0.15); }
-.icon-btn.active { background: rgba(255, 255, 255, 0.3); }
+.icon-btn:hover { background: #f3f3f3; }
+.icon-btn.active { background: #ebebeb; border-color: #dcdcdc; }
+.icon-btn.active .label { font-weight: bold; }
+/* Dark mode: pitch black bar, white text, slightly lighter rounded box on the open page */
+body.dark #sidebar { background: #000000; border-right-color: #1f1f1f; }
+body.dark .icon-btn { color: #ffffff; }
+body.dark .icon-btn:hover { background: #121212; }
+body.dark .icon-btn.active { background: #1c1c1c; border-color: #2c2c2c; }
 /* The icon: an emoji now, or your own picture (<img>) later */
+/* Label text size, and the icon 1.5 times as tall as the text */
+#sidebar { --label-size: 0.85rem; --icon-size: calc(var(--label-size) * 1.5); }
 .icon-btn .icon {
-  flex: 0 0 32px;
-  height: 32px;
+  flex: 0 0 var(--icon-size);
+  min-width: 0;   /* emojis are a bit wider than their box; keep every label lined up */
+  height: var(--icon-size);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: calc(var(--icon-size) * 0.85);
+  line-height: 1;
 }
-.icon-btn .icon img { width: 32px; height: 32px; object-fit: contain; }
-.icon-btn .label { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; }
-/* Phones: icons only, so the map keeps its space */
-@media (max-width: 600px) {
-  .icon-btn { justify-content: center; padding: 0; }
-  .icon-btn .label { display: none; }
-}
+.icon-btn .icon img { width: var(--icon-size); height: var(--icon-size); object-fit: contain; }
+/* Own icons are drawn white. In light mode they are flipped to black so they stand out on the white bar. */
+body:not(.dark) .icon-btn .icon img { filter: invert(1); }
+.icon-btn .label { font-size: var(--label-size); overflow: hidden; text-overflow: ellipsis; }
+/* The Map button is only for phones, see phone.css */
+#phone-map { display: none; }
 
 #panel {
   position: fixed;
@@ -147,7 +158,37 @@ input[type="number"] { width: 5rem; }
 
 /* ---------- Fuel and finance ---------- */
 .panel-section h3 { margin: 1rem 0 0.4rem; }
-.fuel-chart { width: 100%; height: 80px; background: #f1f5f9; border-radius: 6px; }
+.fuel-hero { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.8rem; margin-bottom: 0.8rem;
+             border: 3px solid #bbb; border-radius: 14px; background: #e6e6e6; text-align: center; }
+.fuel-hero strong { font-size: 2rem; line-height: 1.15; }
+.fuel-kicker { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #666; }
+.fuel-sub { font-size: 0.85rem; color: #666; }
+.fuel-change { font-size: 0.95rem; font-weight: bold; }
+.fuel-up { color: #c62828; }     /* fuel getting pricier is bad for you */
+.fuel-down { color: #1a7f37; }
+.fuel-controls { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+.seg { display: inline-flex; border: 2px solid #bbb; border-radius: 10px; overflow: hidden; }
+.seg button { border: none; background: transparent; padding: 0.3rem 0.7rem; font-size: 0.85rem; cursor: pointer; color: inherit; }
+.seg button + button { border-left: 2px solid #bbb; }
+.seg button.active { background: #2b7de9; color: white; }
+.fuel-chart-wrap { position: relative; }
+.fuel-chart { display: block; width: 100%; height: 240px; background: #f1f5f9; border-radius: 10px; touch-action: pan-y; cursor: crosshair; }
+.fc-grid { stroke: #d5dbe2; stroke-width: 1; }
+.fc-axis, .fc-tick { stroke: #9aa3ad; stroke-width: 1; }
+.fc-label { fill: #666; font-size: 11px; font-family: inherit; }
+.fc-normal { stroke: #9aa3ad; stroke-width: 1; stroke-dasharray: 4 4; }
+.fc-line { fill: none; stroke: #2b7de9; stroke-width: 2; stroke-linejoin: round; }
+.fc-area { fill: #2b7de9; fill-opacity: 0.12; }
+.fc-dot { fill: #2b7de9; stroke: #f1f5f9; stroke-width: 2; }
+.fc-cross { stroke: #6b7682; stroke-width: 1; }
+.fuel-tip { position: absolute; pointer-events: none; padding: 0.35rem 0.6rem; border-radius: 8px; font-size: 0.8rem; white-space: nowrap;
+            background: #ffffff; border: 1px solid #bbb; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+.fuel-tip strong { font-size: 0.95rem; }
+.fuel-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.6rem 0; }
+.fuel-tile { display: flex; flex-direction: column; align-items: center; padding: 0.5rem 0.3rem; border: 2px solid #bbb; border-radius: 12px; text-align: center; }
+.fuel-tile span { font-size: 0.75rem; color: #666; }
+.fuel-tile strong { font-size: 1.1rem; }
+@media (max-width: 480px) { .fuel-stats { grid-template-columns: repeat(2, 1fr); } }
 #fuel-amount { width: 7rem; }
 .finance-route { border-bottom: 1px solid #ddd; padding: 0.4rem 0; font-size: 0.9rem; }
 .row-good { color: #1a7f37; }
@@ -215,6 +256,13 @@ input[type="number"] { width: 5rem; }
 .maint-row .due { color: #c62828; font-weight: bold; }
 .m-buttons { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; }
 .m-buttons button { font-size: 0.85rem; padding: 0.35rem 0.5rem; }
+/* Parts availability: green = easy to find, red = rare */
+.parts-level { font-weight: bold; }
+span.parts-level.parts-1, span.parts-level.parts-2 { color: #2e7d32; }
+span.parts-level.parts-3 { color: #55702a; }
+span.parts-level.parts-4 { color: #a15c00; }
+span.parts-level.parts-5 { color: #c43e00; }
+span.parts-level.parts-6 { color: #c62828; }
 .maint-line { font-size: 0.85rem; color: #555; }
 
 /* ---------- Pages: a centered, scrollable page ---------- */
@@ -232,6 +280,18 @@ input[type="number"] { width: 5rem; }
 .center { text-align: center; }
 .big-btn { padding: 0.5rem 1.5rem; font-size: 1.2rem; border: 3px solid #bbb; border-radius: 14px; background: white; cursor: pointer; }
 .back-btn { padding: 0.3rem 0.8rem; font-size: 1rem; border: 2px solid #bbb; border-radius: 10px; background: white; cursor: pointer; }
+
+/* The X in the top right corner of every page. The title next to it is only for phones. */
+#panel-title { display: none; }
+#panel-close { position: absolute; top: 0.8rem; right: 0.8rem; width: 40px; height: 40px; padding: 0; z-index: 2;
+               border: 2px solid #bbb; border-radius: 10px; background: white; color: inherit; cursor: pointer; }
+body.dark #panel-close { background: #2a2f36; border-color: #5a626c; }
+
+/* ---------- Lists of cards ----------
+   As many cards next to each other as fit, each at least --card-min wide. On a normal page that is one. */
+.card-list, .shop-group-body { display: grid; gap: 0.65rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 320px)), 1fr)); }
+#route-rows { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, var(--card-min, 0px))), 1fr)); }
+.card-list > div, .shop-group-body > div { margin-bottom: 0; min-width: 0; }
 
 /* ---------- Routes page ---------- */
 .route-row {
@@ -344,13 +404,32 @@ body.dark .picker-box { background: #1c2026; }
 body.dark .plane, body.dark .shop-item, body.dark .route, body.dark .maint-row,
 body.dark .model-card, body.dark .aircraft-card { border-color: #3a4048; }
 body.dark .shop-photo { background: #2a3038; }
-body.dark .fuel-chart { background: #262b33; }
+body.dark .fuel-chart { background: #22272e; }
+body.dark .fuel-hero { background: #2a2f36; border-color: #4a515a; }
+body.dark .fuel-kicker, body.dark .fuel-sub, body.dark .fuel-tile span { color: #9aa3ad; }
+body.dark .fuel-tile, body.dark .seg { border-color: #4a515a; }
+body.dark .seg button + button { border-left-color: #4a515a; }
+body.dark .fc-grid { stroke: #343b44; }
+body.dark .fc-axis, body.dark .fc-tick, body.dark .fc-normal { stroke: #6b7682; }
+body.dark .fc-label { fill: #9aa3ad; }
+body.dark .fc-line { stroke: #5aa2ff; }
+body.dark .fc-area { fill: #5aa2ff; fill-opacity: 0.15; }
+body.dark .fc-dot { fill: #5aa2ff; stroke: #22272e; }
+body.dark .fc-cross { stroke: #9aa3ad; }
+body.dark .fuel-tip { background: #1c2026; border-color: #4a515a; }
+body.dark .fuel-up { color: #ff6b6b; }
+body.dark .fuel-down { color: #4cd37a; }
 
 body.dark .shop-sub, body.dark .specs span:nth-child(odd), body.dark .hint { color: #9aa3ad; }
 body.dark #shop-count, body.dark .estimate, body.dark .maint-line, body.dark .model-status { color: #aab2bb; }
 body.dark .rr-status, body.dark .ac-status { color: #c2c9d0; }
 body.dark .row-good { color: #4cd37a; }
 body.dark .row-bad, body.dark .maint-row .due { color: #ff6b6b; }
+body.dark span.parts-level.parts-1, body.dark span.parts-level.parts-2 { color: #6fcf7f; }
+body.dark span.parts-level.parts-3 { color: #b8d67a; }
+body.dark span.parts-level.parts-4 { color: #ffc266; }
+body.dark span.parts-level.parts-5 { color: #ff9a5c; }
+body.dark span.parts-level.parts-6 { color: #ff6b6b; }
 
 body.dark .finance-route, body.dark .picker-item, body.dark .used-row { border-bottom-color: #3a4048; }
 body.dark .picker-item:hover { background: #2a3340; }
@@ -397,23 +476,60 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 
 .hub-tier { font-size: 0.85rem; font-weight: normal; opacity: 0.7; }
 
-#auth-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+#auth-cover, #catch-up-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
               padding: 1rem; text-align: center; background: #14181d; color: #e6e6e6; font-size: 1.2rem; }
 
 /* ---------- Schedules ---------- */
 #airport-picker { z-index: 150; }   /* so it opens above the schedule dialog */
-.schedule-box { width: min(760px, 96vw); max-height: 90vh; overflow-y: auto; }
-.sch-top { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: center; margin: 0.5rem 0; }
-.sch-days { display: flex; gap: 0.3rem; flex-wrap: wrap; margin: 0.4rem 0; }
-.sch-day { padding: 0.3rem 0.6rem; font-size: 0.9rem; }
+.schedule-box { align-self: flex-start; margin-top: 4vh; width: min(1080px, 96vw); max-height: 90vh; overflow-y: auto; }
+.schedule-box > * { flex: none; }   /* the calendar keeps its height when the list is long */
+.sch-days { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.sch-day { padding: 0.25rem 0.45rem; font-size: 0.85rem; }
 .sch-day.active { background: #2b7de9; border-color: #2b7de9; color: white; }
-.sch-timeline { position: relative; height: 44px; margin-top: 0.8rem; border-radius: 6px; overflow: hidden; background: rgba(128, 128, 128, 0.25); }
-.sch-seg { position: absolute; top: 4px; bottom: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; color: white; font-size: 0.75rem; white-space: nowrap; }
-.seg-flight { background: #2b7de9; }
-.seg-turn { background: #d98a2b; }
-.sch-axis { position: relative; height: 1.1rem; margin-bottom: 0.6rem; font-size: 0.7rem; opacity: 0.7; }
-.sch-axis span { position: absolute; transform: translateX(-50%); }
+.sch-days-line { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.sch-form { margin: 0.6rem 0; padding: 0.6rem; border: 1px solid #2b7de9; border-radius: 8px; }
+.sch-form-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+.sch-form-line:last-child { margin-bottom: 0; }
+
+/* The week calendar: scrolls down through the day and, if there is no room for 7 days, sideways */
+.sch-cal { --cal-bg: #ffffff; --cal-line: #e2e2e2; max-height: min(460px, 50vh); margin-top: 0.6rem; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--cal-line); border-radius: 8px; background: var(--cal-bg); }
+body.dark .sch-cal { --cal-bg: #161a1f; --cal-line: #3a4048; }
+.sch-cal-head, .sch-cal-body { display: grid; grid-template-columns: 46px repeat(7, minmax(112px, 1fr)); min-width: max-content; }
+.sch-cal-head { position: sticky; top: 0; z-index: 2; background: var(--cal-bg); border-bottom: 1px solid var(--cal-line); }
+.sch-cal-head span { padding: 0.3rem; text-align: center; font-weight: bold; }
+.sch-cal-head small { display: block; font-weight: normal; opacity: 0.7; }
+.sch-cal-head .today { color: #2b7de9; }
+.sch-cal-corner, .sch-cal-hours { position: sticky; left: 0; z-index: 1; background: var(--cal-bg); }
+.sch-cal-hours span { display: block; box-sizing: border-box; height: var(--hour); padding: 2px 4px; text-align: right; font-size: 0.7rem; opacity: 0.7; }
+.sch-cal-day { position: relative; height: calc(24 * var(--hour)); border-left: 1px solid var(--cal-line); background: repeating-linear-gradient(to bottom, var(--cal-line) 0 1px, transparent 1px var(--hour)); cursor: copy; }
+.sch-cal-day.today { background-color: rgba(43, 125, 233, 0.07); }
+.sch-block { position: absolute; left: 3px; right: 3px; box-sizing: border-box; padding: 0 4px; overflow: hidden; border-radius: 4px; color: white; font-size: 0.72rem; line-height: 14px; white-space: nowrap; cursor: grab; }
+.sch-block span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.sch-block, .sch-cal-head, .sch-cal-hours { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sch-cal.dragging, .sch-cal.dragging * { cursor: grabbing; }
+.sch-cal.dragging .sch-block.selected { z-index: 1; opacity: 0.85; }
+.sch-block.flight { background: #2b7de9; }
+.sch-block.turn { background: #d98a2b; opacity: 0.55; }
+.sch-block.check { background: #7b5ea7; }
+.sch-block.bad { outline: 2px solid #ff6b6b; outline-offset: -2px; }
+.sch-block.selected { box-shadow: inset 0 0 0 2px #ffd54a; }
+.sch-tools { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.sch-tools button { padding: 0.5rem 0.7rem; }
+.sch-status { margin-left: 0.8rem; font-weight: bold; }
+.for-touch { display: none; }
+@media (pointer: coarse) { .for-mouse { display: none; } .for-touch { display: inline; } }
+#sch-detail .sch-leg { border: 1px solid #ffd54a; border-radius: 8px; padding: 0.5rem; }
+.schedule-box summary { padding: 0.4rem 0; cursor: pointer; }
+.sch-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.4rem 0; font-size: 0.8rem; opacity: 0.85; }
+.sch-legend .key { width: 12px; height: 12px; border-radius: 3px; }
+.sch-legend .key:not(:first-child) { margin-left: 0.6rem; }
+.sch-legend .flight { background: #2b7de9; }
+.sch-legend .turn { background: #d98a2b; }
+.sch-legend .check { background: #7b5ea7; }
 .sch-leg { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.35rem 0; border-bottom: 1px solid rgba(128, 128, 128, 0.3); }
+.sch-leg { padding-left: 0.5rem; }
+.sch-remove-row { margin-left: auto; }
+.sch-check-info { flex-basis: 100%; margin: 0; font-size: 0.85rem; opacity: 0.85; }
 .sch-num { width: 1.5rem; text-align: center; font-weight: bold; }
 .sch-route { min-width: 6.5rem; font-weight: bold; }
 .sch-cell { display: flex; flex-direction: column; padding: 0.25rem 0.55rem; border-radius: 6px; color: white; font-size: 0.85rem; }
@@ -426,11 +542,18 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 .picker-airport { padding-left: 1.8rem; }
 .picker-note { padding: 0.6rem 0.4rem; color: #888; font-size: 0.9rem; }
 
-#auth-cover { flex-direction: column; gap: 1rem; }
+#auth-cover, #catch-up-cover { flex-direction: column; gap: 1rem; }
+#catch-up-cover progress { width: min(320px, 80vw); }
 
 .sch-cell.depart { background: #3a7d44; }
 .sch-cell.bad { outline: 2px solid #ff6b6b; }
-.sch-cell input[type="time"] { width: 6.5rem; padding: 0.15rem; font-size: 0.95rem; }
+.sch-cell.demand { background: rgba(128, 128, 128, 0.25); color: inherit; gap: 0.1rem; }
+.sch-cell.demand rect { fill: #64748b; }
+.sch-cell.demand line { stroke: #f8fafc; stroke-width: 1.5; }
+body:not(.dark) .sch-cell.demand line { stroke: #111827; }
+.sch-cell.demand.busy small { color: #38bdf8; font-weight: bold; }
+.sch-cell.demand.quiet small { color: #f59e0b; }
+.sch-cell input[type="time"] { width: 7.5rem; padding: 0.15rem; font-size: 0.95rem; }
 
 /* Fleet cards: the route dropdown must not make the card wider than the page */
 .ac-specs { grid-template-columns: auto minmax(0, 1fr); }
@@ -455,6 +578,11 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 .demand-table th, .demand-table td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid #ddd; }
 .demand-table td:nth-child(n+2), .demand-table th:nth-child(n+2) { text-align: right; }
 .demand-warning { color: #c0392b; }
+.rd-prices .rd-price { width: 5.5rem; }
+.hourly-chart svg { width: 100%; height: auto; max-height: 90px; display: block; }
+.hc-bar { fill: #64748b; }
+.hc-peak { fill: #38bdf8; }
+.hc-label { font-size: 8px; fill: currentColor; opacity: 0.7; }
 .demand-ok { color: #2e7d32; }
 body.dark .demand-table th, body.dark .demand-table td { border-bottom-color: #3a424b; }
 body.dark .demand-warning { color: #ff8a80; }
@@ -473,3 +601,138 @@ body.dark .demand-none { color: #fbbf24; }
 }
 .shop-group-body { padding-top: 0.5rem; }
 body.dark .shop-group-header { border-color: #3a4048; }
+
+/* ---------- Airline page ---------- */
+.airline-name-row { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.3rem; }
+.airline-name-row label { flex: none; color: #666; }
+.airline-name-row input { flex: 1; min-width: 0; padding: 0.4rem 0.6rem; font-size: 1rem; border: 2px solid #bbb; border-radius: 10px; }
+.al-founded { margin: 0.2rem 0 0.8rem; color: #666; }
+.al-card { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.7rem; margin-bottom: 0.8rem;
+           border: 3px solid #bbb; border-radius: 14px; background: #e6e6e6; text-align: center; }
+.al-card strong { font-size: 1.3rem; }
+.al-kicker { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #666; }
+.al-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.5rem; }
+.al-tile { display: flex; flex-direction: column; align-items: center; padding: 0.6rem 0.3rem;
+           border: 2px solid #bbb; border-radius: 12px; text-align: center; }
+.al-tile strong { font-size: 1.6rem; line-height: 1.1; }
+.al-tile span { font-size: 0.8rem; color: #666; }
+.al-row { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0.1rem; border-bottom: 1px solid #ddd; font-size: 0.9rem; }
+.al-row .hint { text-align: right; }
+.al-badge { display: inline-block; padding: 0.05rem 0.45rem; margin-left: 0.3rem; border-radius: 8px; font-size: 0.75rem; color: white; background: #6b7682; }
+.al-badge.al-hub { background: #2b7de9; }
+@media (max-width: 480px) { .al-tiles { grid-template-columns: repeat(2, 1fr); } }
+
+body.dark .airline-name-row label, body.dark .al-founded, body.dark .al-kicker, body.dark .al-tile span { color: #9aa3ad; }
+body.dark .airline-name-row input { background: #2a2f36; border-color: #5a626c; color: #eee; }
+body.dark .al-card { background: #2a2f36; border-color: #4a515a; }
+body.dark .al-tile { border-color: #4a515a; background: #22272e; }
+body.dark .al-row { border-bottom-color: #3a4048; }
+
+/* ---------- Support and Error reporting ---------- */
+.ticket-input, .ticket-form .dialog-row textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.2rem; padding: 0.4rem; font-size: 1rem; font-family: inherit; resize: vertical; }
+.ticket-form .dialog-row input, .ticket-form .dialog-row select { cursor: text; }
+.ticket-form .dialog-row select { cursor: pointer; }
+.ticket-card { border: 1px solid #ccc; border-radius: 10px; padding: 0.6rem 0.8rem; margin-bottom: 0.7rem; }
+.ticket-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.ticket-status { font-size: 0.8rem; padding: 0.1rem 0.5rem; border-radius: 8px; white-space: nowrap; background: #ddd; }
+.status-open { background: #f3d27a; color: #333; }
+.status-answered { background: #7bc77f; color: #111; }
+.status-closed { background: #aaa; color: #111; }
+.ticket-meta { font-size: 0.8rem; color: #666; margin-top: 0.15rem; }
+.ticket-info { word-break: break-all; }
+.ticket-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.4rem 0; }
+.ticket-reply { border-left: 3px solid #2b7de9; padding-left: 0.6rem; margin-top: 0.4rem; }
+.ticket-card .ticket-input { margin-top: 0.5rem; }
+.ticket-admin { border-top: 2px dashed #bbb; margin-top: 1.5rem; padding-top: 0.5rem; }
+body.dark .ticket-card { border-color: #3a4048; }
+body.dark .ticket-meta { color: #9aa3ad; }
+body.dark .ticket-input, body.dark .ticket-form input, body.dark .ticket-form select { background: #2a2f36; border: 1px solid #5a626c; color: #eee; }
+body.dark .ticket-admin { border-top-color: #5a626c; }
+
+/* ---------- News ---------- */
+.news-card { border: 1px solid #ccc; border-radius: 10px; padding: 0.7rem 0.9rem; margin-bottom: 1rem; }
+.news-title { margin: 0; }
+.news-body { margin: 0.6rem 0; line-height: 1.45; overflow-wrap: anywhere; }
+.news-body img { display: block; max-width: 100%; height: auto; border-radius: 6px; margin: 0.5rem 0; }
+.news-body h2, .news-body h3 { margin: 0.6rem 0 0.3rem; }
+.news-body p { margin: 0.4rem 0; }
+.news-body a { color: #2b7de9; }
+.news-comments { border-top: 1px solid #ddd; margin-top: 0.6rem; padding-top: 0.4rem; }
+.news-comments-head { font-weight: bold; font-size: 0.9rem; margin-bottom: 0.3rem; }
+.news-comment { padding: 0.3rem 0; border-bottom: 1px solid #eee; }
+.news-comment .ticket-text { margin: 0.2rem 0; }
+.news-comment-delete { margin-left: 0.5rem; font-size: 0.75rem; padding: 0.05rem 0.4rem; }
+.news-comment-input { margin-top: 0.5rem; }
+.news-editor { border: 2px dashed #bbb; border-radius: 10px; padding: 0.6rem 0.8rem; margin-bottom: 1rem; }
+.news-editor .dialog-row input, .news-link { display: block; width: 100%; box-sizing: border-box; padding: 0.4rem; font-size: 1rem; margin-top: 0.2rem; }
+.news-toolbar { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.5rem 0 0.3rem; }
+.news-tool { min-width: 2rem; height: 2rem; padding: 0 0.4rem; font-size: 0.95rem; }
+.news-tool.tool-bold { font-weight: bold; }
+.news-tool.tool-italic { font-style: italic; }
+.news-tool.tool-underline { text-decoration: underline; }
+.news-tool.tool-strike { text-decoration: line-through; }
+.news-swatch { min-width: 1.4rem; width: 1.4rem; height: 1.4rem; padding: 0; margin-top: 0.3rem; border: 1px solid #888; border-radius: 50%; }
+.news-color { width: 2.4rem; padding: 0.1rem; }
+.news-editor-body { min-height: 10rem; max-height: 60vh; overflow-y: auto; border: 1px solid #aaa; border-radius: 6px; padding: 0.5rem; background: #fff; cursor: text; }
+.news-editor-body:focus { outline: 2px solid #2b7de9; }
+.icon-btn.has-news .icon { position: relative; }
+.icon-btn.has-news .icon::after { content: ""; position: absolute; top: -2px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #e53935; }
+body.dark .news-card { border-color: #3a4048; }
+body.dark .news-comments { border-top-color: #3a4048; }
+body.dark .news-comment { border-bottom-color: #2c3138; }
+body.dark .news-editor { border-color: #5a626c; }
+body.dark .news-editor-body, body.dark .news-editor input, body.dark .news-link { background: #2a2f36; border: 1px solid #5a626c; color: #eee; }
+body.dark .news-body a { color: #6aa8ff; }
+
+/* Engine picker in the order dialog */
+.cabin-box { overflow-y: auto; }
+.engine-chooser { margin: 0.6rem 0; padding-top: 0.5rem; border-top: 1px solid rgba(128, 128, 128, 0.3); }
+.engine-option { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.4rem 0; cursor: pointer; }
+.engine-option input { margin-top: 0.2rem; }
+
+/* ---------- Flight info card (click a flying plane, see flight-info.js) ---------- */
+/* Planes are not clickable by default; flying ones are. The ::after makes small icons easier to hit. */
+.plane-marker.plane-clickable { pointer-events: auto; cursor: pointer; }
+.plane-marker.plane-clickable::after { content: ""; position: absolute; inset: -8px; }
+.plane-marker.plane-selected .plane-icon { filter: drop-shadow(0 0 4px #ffd400) drop-shadow(0 0 2px #ffd400); }
+
+#flight-info {
+  position: fixed;
+  top: 60px;
+  left: calc(var(--sidebar-w) + 12px);
+  width: 300px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.8rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.97);
+  color: #111;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  z-index: 7;
+  font-size: 0.9rem;
+}
+#flight-info.hidden { display: none; }
+.fi-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.fi-reg { font-size: 1.25rem; font-weight: bold; }
+.fi-type { color: #666; }
+#fi-close { padding: 0.15rem 0.5rem; font-size: 0.9rem; cursor: pointer; }
+.fi-route { display: flex; align-items: center; justify-content: space-between; margin: 0.7rem 0 0.4rem; }
+.fi-end { min-width: 0; }
+.fi-right { text-align: right; }
+.fi-code { font-size: 1.7rem; font-weight: bold; letter-spacing: 0.03em; }
+.fi-city { color: #666; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.fi-arrow { font-size: 1.3rem; color: #888; }
+.fi-bar { height: 6px; border-radius: 3px; background: #ddd; overflow: hidden; }
+#fi-bar-fill { height: 100%; width: 0; background: #2f8cff; }
+.fi-phase { margin: 0.5rem 0; font-weight: bold; text-align: center; color: #1c6fd6; }
+.fi-rows { display: grid; gap: 0.25rem; }
+.fi-row { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0; border-bottom: 1px solid #eee; }
+.fi-row span { color: #666; }
+.fi-row strong { font-weight: 600; text-align: right; }
+
+body.dark #flight-info { background: rgba(28, 32, 38, 0.97); color: #e6e6e6; }
+body.dark .fi-type, body.dark .fi-city, body.dark .fi-row span { color: #9aa3ad; }
+body.dark .fi-bar { background: #3a4048; }
+body.dark .fi-row { border-bottom-color: #2e343c; }
+body.dark .fi-phase { color: #5aa2ff; }

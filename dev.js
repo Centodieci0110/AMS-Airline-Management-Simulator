@@ -21,12 +21,22 @@ function buildDevBar() {
       background: rgba(0, 0, 0, 0.75); color: white; font-size: 0.85rem; }
     #dev-bar button { padding: 4px 8px; font-size: 0.85rem; border: none; border-radius: 4px;
       background: #444; color: white; cursor: pointer; }
-    #dev-bar button.active { background: #2b7de9; }`;
+    #dev-bar button.active { background: #2b7de9; }
+    #dev-toggle { display: none; }
+    /* Phones and tablets: only a small DEV button. Tap it to open or close the tools. */
+    @media ${PHONE_QUERY}, ${TABLET_QUERY} {
+      #dev-bar { bottom: calc(var(--phone-bar-h) + 8px); left: calc(var(--sidebar-w) + 8px + env(safe-area-inset-left)); transform: none;
+        flex-wrap: wrap; max-width: calc(100vw - var(--sidebar-w) - 32px); }
+      #dev-bar button { min-height: 32px; min-width: 36px; }
+      #dev-bar #dev-toggle { display: block; }
+      #dev-bar span, #dev-bar:not(.open) button:not(#dev-toggle) { display: none; }
+    }`;
   document.head.appendChild(style);
 
   const bar = document.createElement("div");
   bar.id = "dev-bar";
-  bar.innerHTML = "<span>DEV</span>";
+  bar.innerHTML = "<span>DEV</span><button id='dev-toggle'>DEV</button>";
+  bar.querySelector("#dev-toggle").addEventListener("click", () => bar.classList.toggle("open"));
 
   const buttons = SPEEDS.map(speed => {
     const button = document.createElement("button");
@@ -69,6 +79,11 @@ function buildDevBar() {
     button.textContent = jump.label;
     button.title = jump.title;
     button.addEventListener("click", () => {
+      if (gameSpeed === 1) {   // like time away: in pieces, with the progress bar
+        state.lastRealMs -= jump.ms;
+        tick();
+        return;
+      }
       advanceGame(jump.ms);
       render();
       saveGame();

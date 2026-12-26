@@ -1,0 +1,165 @@
+/* ---------- Phone layout ----------
+   The first part only applies on phones (upright, or held sideways).
+   The same rule is in phone.js (PHONE_QUERY): change both together.
+   The part at the end applies on phones and tablets. Tablets have more in tablet.css. */
+@media (max-width: 700px), (max-height: 500px) {
+  :root {
+    --sidebar-w: 0px;
+    --phone-top-h: calc(44px + env(safe-area-inset-top));
+    --phone-bar-h: calc(56px + env(safe-area-inset-bottom));   /* the inset keeps it clear of the iPhone home line */
+  }
+
+  /* The map fills everything between the top bar and the bottom bar */
+  #map { top: var(--phone-top-h); bottom: var(--phone-bar-h); }
+
+  #topbar {
+    height: var(--phone-top-h);
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
+    justify-content: space-between;
+    gap: 0.75rem;
+    white-space: nowrap;
+    background: #000000;
+  }
+  #topbar .money { font-size: 1.1rem; }
+  /* The full date on one line and the time under it */
+  #clock { display: block; font-size: 0.8rem; line-height: 1.25; text-align: right; white-space: pre; font-variant-numeric: tabular-nums; }
+  #test-badge { top: var(--phone-top-h) !important; }   /* under the top bar, so it doesn't cover the money or the date */
+
+  /* ----- Bottom bar: the left icon bar, laid flat. Swipe it left and right to see every page. ----- */
+  #sidebar {
+    --label-size: 0.75rem;
+    --icon-size: 22px;
+    top: auto;
+    right: 0;
+    width: auto;
+    height: var(--phone-bar-h);
+    flex-direction: row;
+    gap: 4px;
+    padding: 4px calc(6px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) 0;
+    border-right: none;
+    border-top: 1px solid #e2e2e2;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;   /* a swipe on the bar must not go back a page in the browser */
+    scrollbar-width: none;
+    z-index: 12;
+  }
+  #sidebar::-webkit-scrollbar { display: none; }
+  body.dark #sidebar { border-top-color: #1f1f1f; }
+  .icon-btn { flex-direction: column; justify-content: center; gap: 3px; height: auto; min-width: 72px; padding: 0 6px; }
+  .icon-btn .icon { flex-basis: auto; }
+
+  /* A fade at the right edge, showing that there is more to swipe to */
+  #sidebar::after {
+    content: "";
+    order: 3;
+    flex: 0 0 28px;
+    position: sticky;
+    right: calc(-6px - env(safe-area-inset-right));
+    margin: -4px 0;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), #ffffff);
+    pointer-events: none;
+  }
+  body.dark #sidebar::after { background: linear-gradient(to right, rgba(0, 0, 0, 0), #000000); }
+
+  /* Fleet, Routes and Shop come first. The rest follow in the same order as on a computer. */
+  #sidebar .icon-btn { order: 2; }
+  #sidebar [data-panel="fleet"], #sidebar [data-panel="routes"], #sidebar [data-panel="shop"] { order: 1; }
+
+  /* Map stays at the left while the other buttons slide under it */
+  #sidebar #phone-map {
+    display: flex;
+    order: 0;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    margin: -4px 0;
+    padding-left: calc(6px + env(safe-area-inset-left));
+    border: none;
+    border-right: 1px solid #dcdcdc;
+    border-radius: 0;
+    background: #ffffff;
+  }
+  #sidebar #phone-map.active { background: #ebebeb; }
+  body.dark #sidebar #phone-map { background: #000000; border-right-color: #2c2c2c; }
+  body.dark #sidebar #phone-map.active { background: #1c1c1c; }
+
+  /* ----- Pages: full screen ----- */
+  #panel {
+    top: var(--phone-top-h);
+    bottom: var(--phone-bar-h);
+    width: 100%;
+    border: none;
+    padding: 0 calc(12px + env(safe-area-inset-right)) 64px calc(12px + env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  /* ----- Windows (new route, schedule, seating ...) ----- */
+  .picker-box, .cabin-box, .schedule-box {
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+  .schedule-box { margin-top: 12px; }
+  .demand-table { font-size: 0.85rem; }
+  .demand-table th, .demand-table td { padding: 0.25rem; }
+  .rd-prices td:nth-child(2) { white-space: nowrap; }
+  .rd-prices .rd-price { width: 4.2rem; box-sizing: border-box; }
+
+  /* ----- Flight card: at the bottom of the map, hidden while a page is open ----- */
+  #flight-info {
+    top: auto;
+    bottom: calc(var(--phone-bar-h) + 8px);
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    width: auto;
+    max-height: 50vh;
+    z-index: 21;   /* above the DEV button */
+  }
+  body.panel-open #flight-info { display: none; }
+}
+
+/* ---------- Phones and tablets: made for fingers ---------- */
+@media (max-width: 700px), (max-height: 500px), (pointer: coarse) {
+  /* ----- Pages: the title bar and the X stay in view ----- */
+  #panel-head {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 -12px 12px;
+    padding: 4px 6px 4px 12px;
+    background: white;
+    border-bottom: 1px solid #ddd;
+  }
+  body.dark #panel-head { background: #1c2026; border-bottom-color: #3a4048; }
+  #panel-title { display: block; font-size: 1.15rem; }
+  #panel-close { position: static; width: 44px; height: 40px; }
+  /* The title bar already says which page this is. The airline page keeps its heading: it is your airline's name. */
+  .panel-section > h2:not(#airline-title), #fleet-models > h2 { display: none; }
+  .panel-section h2 { font-size: 1.5rem; }
+
+  /* The iPhone zooms in on boxes with text smaller than 16 px when you tap them */
+  input, select, textarea, .sch-cell input, .sch-cell input[type="time"] { font-size: 16px; }
+
+  /* ----- Windows: the title and the X stay in view ----- */
+  .picker-box, .cabin-box, .schedule-box {
+    padding: 0 12px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .picker-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 -12px 8px;
+    padding: 8px 8px 8px 12px;
+    background: white;
+  }
+  body.dark .picker-head { background: #1c2026; }
+  .picker-head button { flex: none; min-width: 44px; min-height: 40px; }
+  .picker-item { min-height: 44px; }
+  #fi-close { min-width: 44px; min-height: 40px; }
+}

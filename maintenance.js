@@ -24,17 +24,31 @@ function ensureMaint(plane) {
   if (!plane.maint) plane.maint = newMaintenance();
 }
 
+// How much maintenance costs for this model compared with an A320, from its real size
+function maintSizeFactor(model) {
+  const a320 = AIRCRAFT_SIZE_M["A320"];
+  const own = AIRCRAFT_SIZE_M[model.id] || a320;
+  return Math.pow((own.wingspanM * own.lengthM) / (a320.wingspanM * a320.lengthM), MAINTENANCE_COSTS.sizeExponent);
+}
+
+// A bill with the price of the parts changed by how hard they are to find
+function withPartsPrice(cost, partsShare, parts) {
+  return cost * (1 - partsShare + partsShare * parts.costFactor);
+}
+
 // The maintenance numbers of a plane's model, with defaults for anything not filled in
 function maintSpec(plane) {
   const model = modelOf(plane) || {};
   const defaults = MAINTENANCE_DEFAULTS[model.category] || MAINTENANCE_DEFAULTS["Narrowbody"];
-  const price = referencePrice(model) || plane.price || 100000;
+  const sizeFactor = maintSizeFactor(model);
+  const parts = partsSpec(model);
 
   const spec = {
     cycleLimit: model.pressurizationCycleLimit || defaults.cycleLimit,
     maintRating: model.maintenanceRating || 5,
     repairRating: model.repairCostRating || 5,
-    price: price,
+    sizeFactor: sizeFactor,
+    parts: parts,
     checks: {},
   };
 
@@ -45,8 +59,9 @@ function maintSpec(plane) {
     spec.checks[key] = {
       intervalHours: own ? (hours || 0) : defaults[key].hours,
       intervalFlights: own ? (flights || 0) : defaults[key].flights,
-      cost: model[`${key}CheckCost`] || Math.round(price * defaults[key].cost),
-      downtimeHours: model[`${key}CheckDowntimeHours`] || defaults[key].downtime,
+      cost: withPartsPrice(model[`${key}CheckCost`] || MAINTENANCE_COSTS[key].cost * sizeFactor,
+                           MAINTENANCE_COSTS[key].partsShare, parts),
+      downtimeHours: (model[`${key}CheckDowntimeHours`] || defaults[key].downtime) * parts.checkTime,
     };
   });
   return spec;
@@ -73,7 +88,8 @@ function checkProgress(plane, key) {
 }
 
 function checkCost(plane, key) {
-  return Math.round(maintSpec(plane).checks[key].cost * ageFactor(plane) * hubMaintFactor(plane));
+  return Math.round(maintSpec(plane).checks[key].cost * ageFactor(plane) * hubMaintFactor(plane) *
+                    engineMaintFactor(plane));
 }
 
 // Game minutes the plane is out of service for a check
@@ -116,7 +132,7 @@ function checkText(plane, key) {
     parts.push(`${Math.floor(since.hours).toLocaleString()} / ${spec.intervalHours.toLocaleString()} h`);
   }
   if (spec.intervalFlights) {
-    parts.push(`${since.flights.toLocaleString()} / ${spec.intervalFlights.toLocaleString()} flights`);
+    parts.push(`${Math.floor(since.flights).toLocaleString()} / ${spec.intervalFlights.toLocaleString()} flights`);
   }
   const progress = checkProgress(plane, key);
   let flag = "";
@@ -161,15 +177,24 @@ function startRepair(plane, spec) {
     roll -= k.chance;
   }
 
-  const cost = Math.round(spec.price * kind.costFraction * ratingFactor(spec.repairRating) * ageFactor(plane));
-  const minutes = kind.downtimeHours * 60 * (0.8 + Math.random() * 0.4);
+  const cost = Math.round(withPartsPrice(kind.cost * spec.sizeFactor, MAINTENANCE_COSTS.repairPartsShare, spec.parts) *
+                          ratingFactor(spec.repairRating) * ageFactor(plane) * engineMaintFactor(plane));
+  // First the plane waits for the parts, then the work starts
+  const waitMinutes = randomBetween(...spec.parts.repairWaitH) * 60 * kind.partsWait;
+  const minutes = waitMinutes + kind.downtimeHours * 60 * (0.8 + Math.random() * 0.4);
 
   changeMoney(-cost);   // a repair has to be paid, even if the money runs out
   state.finance.repairs += cost;
   plane.status = "maintenance";
-  plane.maint.job = { label: `${kind.name} repair`, totalMinutes: minutes, minutesLeft: minutes };
+  plane.maint.job = {
+    label: `${kind.name} repair`,
+    totalMinutes: minutes,
+    minutesLeft: minutes,
+    waitMinutes: waitMinutes,
+  };
   addLog(`Fault found on ${plane.name}: ${kind.name} repair, $${cost.toLocaleString()}, ` +
-         `out of service for ${formatDuration(minutes)}`);
+         `out of service for ${formatDuration(minutes)}` +
+         (waitMinutes >= 60 ? ` (${formatDuration(waitMinutes)} of it waiting for parts)` : ""));
 }
 
 // Called after every landing: counts the flight, adds wear, and may find a fault
@@ -187,7 +212,7 @@ function recordLanding(plane, hours) {
   });
 
   const overdue = ["a", "c", "d"].some(key => checkProgress(plane, key) >= 1);
-  const chance = CONFIG.failurePerFlight * factor * (0.5 + m.wear / 25) *
+  const chance = CONFIG.failurePerFlight * factor * engineMaintFactor(plane) * (0.5 + m.wear / 25) *
                  (overdue ? CONFIG.overdueFailureFactor : 1);
   if (Math.random() < Math.min(chance, 0.5)) startRepair(plane, spec);
 }
@@ -229,6 +254,8 @@ function buildMaintenanceRow(plane) {
   root.className = "maint-row";
   root.innerHTML = `
     <h3></h3>
+    <p class="m-parts">Parts availability: ${partsBadge(modelOf(plane) || {})}
+      (${partsEffectText(modelOf(plane) || {})})</p>
     <p class="m-state"></p>
     <progress class="m-job" max="100" value="0"></progress>
     <div class="m-checks"></div>
@@ -269,6 +296,11 @@ function buildMaintenanceRow(plane) {
   root.querySelector(".m-buttons").appendChild(seatButton);
   els.seatButton = seatButton;
 
+  const planButton = document.createElement("button");
+  planButton.textContent = "Plan in schedule";
+  planButton.addEventListener("click", () => openScheduleDialog(plane));
+  root.querySelector(".m-buttons").appendChild(planButton);
+
   document.getElementById("maintenance").appendChild(root);
   maintEls[plane.id] = els;
 }
@@ -280,6 +312,7 @@ function removeMaintenanceRow(planeId) {
 }
 
 function renderMaintenance() {
+  if (openPanel !== "maintenance") return;   // showPanel draws it when it is opened
   state.planes.forEach(plane => {
     const els = maintEls[plane.id];
     if (!els) return;
@@ -290,7 +323,9 @@ function renderMaintenance() {
 
     if (plane.status === "maintenance" && m.job) {
       const remaining = Math.max(0, m.job.minutesLeft);
-      els.state.textContent = `${m.job.label}: back in service at ` +
+      const partsLeft = (m.job.waitMinutes || 0) - (m.job.totalMinutes - m.job.minutesLeft);
+      const waiting = partsLeft > 0 ? ` (waiting ${formatDuration(partsLeft)} for parts)` : "";
+      els.state.textContent = `${m.job.label}${waiting}: back in service at ` +
         `${formatStamp(state.clockMs + remaining * 60000)} (in ${formatDuration(remaining)}${realTimeNote(remaining)})`;
       els.job.value = 100 - (m.job.minutesLeft / m.job.totalMinutes) * 100;
     } else {

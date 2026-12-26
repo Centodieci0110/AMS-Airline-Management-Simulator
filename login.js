@@ -115,6 +115,7 @@ if (typeof firebase === "undefined") {
   const stop = auth.onAuthStateChanged(user => {
     stop();
     if (user) goToGame();
+    else if (IS_OLD_ADDRESS) location.replace(NEW_ADDRESS);   // nothing to save here first
   });
 
   $("tab-login").addEventListener("click", () => { mode = "login"; refresh(); });

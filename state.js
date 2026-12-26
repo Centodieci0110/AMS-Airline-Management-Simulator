@@ -8,7 +8,7 @@ const state = {
   registrations: {},                              // how many registrations each format has handed out
   planes: [],
   routes: [],
-  finance: { income: 0, fuel: 0, fees: 0, fuelBought: 0, upgrades: 0, checks: 0, repairs: 0, hubs: 0, leaseRent: 0, interest: 0, leaseFees: 0, byRoute: {} },
+  finance: { income: 0, fuel: 0, fees: 0, fuelBought: 0, upgrades: 0, checks: 0, repairs: 0, hubs: 0, leaseRent: 0, interest: 0, leaseFees: 0, compensation: 0, byRoute: {} },
     fuel: {
     price: CONFIG.fuelBasePricePerKg,      // current market price, $ per kg
     history: [CONFIG.fuelBasePricePerKg],
@@ -22,6 +22,10 @@ const state = {
   contracts: [],             // leases and loans (leasing.js)
   nextContractId: 1,
   settings: { planeSize: 2, theme: "dark", showRoutes: true },
+  airline: { name: "", foundedMs: Date.now() },   // the airline's name and when it started (airline.js)
+  stats: { flights: 0, ferryFlights: 0, passengers: 0 },   // counted when each flight lands
+  punctuality: { days: {} },   // on-time flights per day (delays.js)
+  awareness: {},             // how well known your airline is at each airport, 0 to 1 (demand.js)
 };
 
 // How fast the game runs compared to real time. 1 = real time. 0 = paused.
@@ -54,12 +58,36 @@ function verifyLedger() {
 let SAVE_KEY = "airline-sim-save";   // main.js adds the account id, so every account has its own save
 const SAVE_VERSION = 3;   // raise this number whenever the saved data format changes
 let resetting = false;    // stops auto-save from re-saving while we reset
+let gameReady = false;    // true once the game is loaded: before that there is nothing real to save
+
+// What is saved of each route. Everything else is worked out again by makeRoute() when the game loads.
+const ROUTE_SAVED = ["aId", "bId", "fareVersion", "ticketPrice", "prices", "priceRef", "priceRefs", "conn", "transfer"];
+
+function savedRoute(route) {
+  const saved = {};
+  ROUTE_SAVED.forEach(key => { if (route[key] !== undefined) saved[key] = route[key]; });
+  saved.waiting = { a: roundedValues(route.waiting.a), b: roundedValues(route.waiting.b) };
+  return saved;
+}
+
+// { economy: 29.378929172 } becomes { economy: 29.379 }
+function roundedValues(values) {
+  const rounded = {};
+  Object.keys(values).forEach(key => { rounded[key] = Math.round(values[key] * 1000) / 1000; });
+  return rounded;
+}
+
+// The whole game as text, ready to save
+function saveText() {
+  const saved = Object.assign({}, state, { routes: state.routes.map(savedRoute) });
+  return JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), state: saved });
+}
 
 function saveGame() {
-  if (resetting || saveBlocked) return;
+  if (!gameReady || resetting || saveBlocked) return;
   verifyLedger();
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), state: state }));
+    localStorage.setItem(SAVE_KEY, saveText());
   } catch (error) {
     console.error("Could not save:", error);
   }
@@ -102,6 +130,9 @@ function loadGame() {
     state.hubDay = saved.hubDay ?? null;
     if (!state.hubs[state.deliveryAirportId]) state.deliveryAirportId = Object.keys(state.hubs)[0];
     state.settings = Object.assign(state.settings, saved.settings);
+    loadAirlineProfile(saved);
+    loadAwareness(saved);
+    loadPunctuality(saved);   // delays.js
     
     // Routes: rebuild them from the airport codes, keep the saved ticket prices
     state.routes = saved.routes
@@ -109,7 +140,18 @@ function loadGame() {
       .map(r => {
         const route = makeRoute(r.aId, r.bId);
         if (r.ticketPrice >= 1) route.ticketPrice = r.ticketPrice;
+        // Prices per class. Old saves had one price: the other classes follow it, as they did before.
+        route.prices = (r.prices && CLASS_IDS.every(id => r.prices[id] >= 1))
+          ? Object.assign({}, r.prices)
+          : CLASS_IDS.reduce((o, id) => { o[id] = classTicketPrice(route.ticketPrice, id); return o; }, {});
+        // Saves from before FARE_CURVE: keep how far each price is from normal, at the new normal prices
+        if (r.fareVersion !== FARE_VERSION) {
+          const scale = route.basePrice / oldNormalTicketPrice(route.distanceKm);
+          CLASS_IDS.forEach(id => { route.prices[id] = Math.max(1, Math.round(route.prices[id] * scale)); });
+        }
+        route.ticketPrice = route.prices.economy;
         if (r.waiting && typeof r.waiting.a === "object") route.waiting = r.waiting;   // old saves had one number per end
+        loadRouteDemand(route, r);   // price mood and connecting passengers (demand.js)
         return route;
       });
 
@@ -118,6 +160,7 @@ function loadGame() {
       ensureMaint(plane);
       ensureRegistration(plane);
       ensureSeating(plane);
+      upgradeSchedule(plane);   // schedules from before the weekly calendar (schedule.js)
       if (!plane.deliveredAt) plane.deliveredAt = state.clockMs;
       const route = state.routes.find(r => r.id === plane.routeId);
 

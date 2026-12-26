@@ -51,7 +51,9 @@ function buildShop() {
         <span>Range</span><span>${model.rangeKm.toLocaleString()} km</span>
         <span>Min. runway</span><span>${model.minRunwayM.toLocaleString()} m</span>
         <span>ETOPS</span><span>${etopsLabel(model.id)}</span>
+        <span>Engines</span><span>${engineChoiceText(model.id)}</span>
         <span>Fuel burn</span><span>${model.fuelBurnKgPerHour.toLocaleString()} kg/h</span>
+        <span>Parts availability</span><span title="${partsEffectText(model)}">${partsBadge(model)}</span>
       </div>
       <div class="shop-buttons"></div>`;
 
@@ -321,27 +323,43 @@ function buildRouteForm() {
 }
 
 function render() {
+  if (advancing) return;   // the screen is drawn once, after the game has moved forward (logic.js)
   updateUsedMarket();
   document.getElementById("money").textContent = formatBalance(state.money);
-  document.getElementById("clock").textContent = formatClock(state.clockMs);
+  document.getElementById("clock").textContent =
+    isPhone() ? formatClockPhone(state.clockMs) : formatClock(state.clockMs);
 
-  state.planes.forEach(renderPlane);
-
-  renderPages();
   updateRouteLines();
-
-  updateShopButtons();
+  renderOpenPage();
+  renderRouteDialog();     // these two are windows, which can be open without a page
   renderUsedListings();
-    updateShop(false);
-    renderFuelPanel();
-    renderFinancePanel();
-    renderMaintenance();
-    renderDelivery();
-    renderOrders();
-    renderHubs();
+}
 
-  document.getElementById("log").innerHTML =
-    state.log.map(line => `<li>${line}</li>`).join("");
+// Draws only the page that is open. With many aircraft, drawing the hidden pages every second
+// too made the map stutter on phones. showPanel() draws a page when it is opened.
+function renderOpenPage() {
+  if (openPanel === "fleet") {
+    state.planes.forEach(plane => { if (planeUI[plane.id]) renderFleetCard(plane, planeUI[plane.id].card); });
+    renderFleetModels();
+    renderOrders();
+  }
+  if (openPanel === "routes") {
+    state.planes.forEach(plane => { if (planeUI[plane.id]) renderRouteRow(plane, planeUI[plane.id].row); });
+    document.getElementById("routes-empty").classList.toggle("hidden", state.planes.some(p => getRoute(p)));
+  }
+  if (openPanel === "shop") {
+    updateShopButtons();
+    updateShop(false);
+    renderDelivery();
+  }
+  if (openPanel === "hubs") renderHubs();
+  if (openPanel === "fuel") renderFuelPanel();
+  if (openPanel === "finance") renderFinancePanel();
+  if (openPanel === "maintenance") renderMaintenance();
+  if (openPanel === "airline") renderAirlinePage();
+  if (openPanel === "log") {
+    document.getElementById("log").innerHTML = state.log.map(line => `<li>${line}</li>`).join("");
+  }
 }
 
 // ---------- Icon bar and panels ----------
@@ -357,12 +375,22 @@ function showPanel(name) {
   document.querySelectorAll(".icon-btn").forEach(button => {
     button.classList.toggle("active", button.dataset.panel === openPanel);
   });
+  updatePhonePanel();   // phone.js
+  renderOpenPage();
+  if (typeof onSupportPanelOpened === "function") onSupportPanelOpened(openPanel);
+  if (typeof onNewsPanelOpened === "function") onNewsPanelOpened(openPanel);
+}
+
+// Closes the open page, so the whole map is visible
+function closePanel() {
+  if (openPanel) showPanel(openPanel);
 }
 
 function buildSidebar() {
-  document.querySelectorAll(".icon-btn").forEach(button => {
+  document.querySelectorAll(".icon-btn[data-panel]").forEach(button => {
     button.addEventListener("click", () => showPanel(button.dataset.panel));
   });
+  document.getElementById("panel-close").addEventListener("click", closePanel);
 }
 
 // ---------- Shop buttons ----------
@@ -444,6 +472,7 @@ function openUsedDeal(model, listing) {
   const deal = { kind: "used", value: listing.price, ageYears: listing.ageYears };
   openDealDialog(`Used ${model.name}`,
     `${listing.ageYears} years old · ${listing.cycles.toLocaleString()} cycles · ` +
+    `${findEngine(model.id, listing.engineId).name} engines · ` +
     `delivery ${formatDeliveryRange(CONFIG.deliveryHours.used)}. It keeps its current seating.`,
     deal,
     choice => {
@@ -490,6 +519,7 @@ function renderUsedListings() {
       <div>
         <strong>$${listing.price.toLocaleString()}</strong>
         <div class="shop-sub">${listing.ageYears} years · ${listing.cycles.toLocaleString()} cycles (${worn}% of life)</div>
+        <div class="shop-sub">Engines: ${findEngine(model.id, listing.engineId).name}</div>
       </div>
       <button>Buy or lease</button>`;
     const button = row.querySelector("button");

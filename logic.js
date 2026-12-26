@@ -8,6 +8,14 @@ function formatClock(ms) {
   });
 }
 
+// The clock for phones, on two lines so it always fits: "Tue 22 Dec 2026" and "14:35:07"
+function formatClockPhone(ms) {
+  const date = new Date(ms);
+  const day = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const time = date.toLocaleTimeString("en-GB", { hour12: false });
+  return `${day.replace(",", "")}\n${time}`;
+}
+
 // "14:35"
 function formatTimeOnly(ms) {
   return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -39,8 +47,15 @@ function realTimeNote(gameMinutes) {
   return ` · ${formatDuration(gameMinutes / gameSpeed)} real time`;
 }
 
+// Looking a route up by its id happens thousands of times per second, so there is an index.
+// It is made again when routes are opened or closed.
+let routeIndex = { list: null, length: 0, byId: new Map() };
 function getRoute(plane) {
-  return state.routes.find(r => r.id === plane.routeId);
+  if (!plane.routeId) return undefined;
+  if (routeIndex.list !== state.routes || routeIndex.length !== state.routes.length) {
+    routeIndex = { list: state.routes, length: state.routes.length, byId: new Map(state.routes.map(r => [r.id, r])) };
+  }
+  return routeIndex.byId.get(plane.routeId);
 }
 
 // Which end of its route the plane is at: "a", "b", or null (not at either end)
@@ -96,47 +111,12 @@ function toCity(plane) {
 
 function flightDurationMinutes(plane) {
   const leg = currentLeg(plane);
-  return leg ? flightProfile(plane, leg.from, leg.to, leg.distanceKm).block : 0;
+  // Time held at the gate (delays.js) comes first
+  return leg ? flightProfile(plane, leg.from, leg.to, leg.distanceKm).block + (plane.flightDelay || 0) : 0;
 }
 
-// Passengers per day, each way, between two airports at the base price.
-// Sizes run from 1 (tiny) to 10 (huge). 1 to 1 gives less than one a day, so none.
-function baseDemandPerDay(sizeA, sizeB) {
-  const a = sizeA || 1;
-  const b = sizeB || 1;
-  return CONFIG.maxDemandPerDay * Math.pow((a * b) / 100, CONFIG.demandSteepness);
-}
-
-// Passengers per day each way at the current ticket price
-function demandPerDay(route) {
-  return route.demand * hubDemandFactor(route) * Math.pow(route.basePrice / route.ticketPrice, 1.5);
-}
-
-// The passengers waiting at the start of a route, per class
-function startWaiting(totalPerDay) {
-  const waiting = {};
-  DEMAND_CLASSES.forEach(c => { waiting[c.id] = totalPerDay * c.share; });
-  return waiting;
-}
-
-// Passengers keep arriving at both ends of a route, in each class
-function accrueDemand(route, minutes) {
-  const perDay = demandPerDay(route);
-  DEMAND_CLASSES.forEach(c => {
-    const rate = perDay * c.share;
-    const cap = rate * CONFIG.demandPoolDays;
-    ["a", "b"].forEach(side => {
-      route.waiting[side][c.id] = Math.min(cap, route.waiting[side][c.id] + (rate / 1440) * minutes);
-    });
-  });
-}
-
-// "<1", "7.5" or "1,735"
-function formatDemand(perDay) {
-  if (perDay < 1) return "<1";
-  if (perDay < 10) return perDay.toFixed(1);
-  return Math.round(perDay).toLocaleString();
-}
+// Demand (airport sizes, seasons, time of day, awareness, prices, connections) is in demand.js
+const FARE_VERSION = 2;   // 2 = normal prices from FARE_CURVE
 
 function addLog(text) {
   state.log.unshift(`[${formatStamp(state.clockMs)}] ${text}`);
@@ -149,6 +129,8 @@ function createPlane(model, options) {
   const airportId = AIRPORT_BY_ID[options.airportId] ? options.airportId : state.deliveryAirportId;
   const id = state.nextPlaneId++;
   const registration = issueRegistration(AIRPORT_BY_ID[airportId].country);
+  // The engine changes fuel burn, range and the runway it needs (see engines.js)
+  const specs = engineSpecs(model, options.engineId);
   const plane = {
     id: id,
     name: registration,
@@ -158,9 +140,10 @@ function createPlane(model, options) {
     grounded: false,
     speedKmh: model.speedKmh,
     seats: model.seats,
-    rangeKm: model.rangeKm,          // optional specs (undefined = no limit)
-    minRunwayM: model.minRunwayM,
-    fuelBurnKgPerHour: model.fuelBurnKgPerHour,
+    rangeKm: specs.rangeKm,          // optional specs (undefined = no limit)
+    minRunwayM: specs.minRunwayM,
+    fuelBurnKgPerHour: specs.fuelBurnKgPerHour,
+    engineId: specs.engine.id,
     modelId: model.id,
     price: options.price || model.price,   // what it cost
     maint: newMaintenance(),
@@ -226,18 +209,28 @@ function startFlight(plane, ferryToId) {
     plane.flightPassengers = 0;      // ferry flights carry nobody
     plane.flightPax = null;
     plane.flightTicketPrice = 0;
+    plane.flightPrices = null;
+    plane.flightDiscount = 0;
+    plane.flightOnward = null;
   } else {
-    // Board the passengers who are waiting at this airport
+    // Board the passengers who are waiting at this airport (demand.js)
     const side = routeSide(plane);
-    const seated = seatPassengers(plane.seatConfig, leg.route.waiting[side]);
-    CLASS_IDS.forEach(id => { leg.route.waiting[side][id] = seated.left[id]; });
-    plane.flightPax = seated.pax;
-    plane.flightPassengers = CLASS_IDS.reduce((sum, id) => sum + seated.pax[id], 0);
-    plane.flightTicketPrice = leg.route.ticketPrice;   // the price on the day of departure
+    const plan = boardingPlan(plane, leg.route, side, true);
+    plane.flightPax = plan.pax;
+    plane.flightPassengers = CLASS_IDS.reduce((sum, id) => sum + plan.pax[id], 0);
+    plane.flightPrices = routePrices(leg.route);       // the prices on the day of departure
+    plane.flightTicketPrice = 0;
+    plane.flightDiscount = plan.discount;              // connecting passengers pay a bit less
+    plane.flightOnward = plan.onward;                  // passengers who change planes at the other end
+    // People at both ends see your plane: your airline becomes better known
+    gainAwareness(leg.from.id, plane.seats);
+    gainAwareness(leg.to.id, plane.seats);
   }
 
   plane.status = "flying";
   plane.minutesFlown = 0;
+  applyDepartureDelay(plane, leg.from);   // maybe held at the gate for a while (delays.js)
+  plane.flightSched = null;   // a timetable flight gets its printed times from runSchedules (schedule.js)
   addLog(`${plane.name} departed ${airportLabel(leg.from)} for ${airportLabel(leg.to)}` +
          `${plane.ferryToId ? " (ferry flight, no passengers)" : ""} (${needed.toLocaleString()} kg fuel)`);
   render();
@@ -276,18 +269,26 @@ function land(plane) {
   state.finance.income += flight.income;
   state.finance.fuel += flight.fuel;
   state.finance.fees += flight.fee;
+  recordFuelUse(plane.flightFuelKg || flight.fuelKg || 0, flight.fuel);
 
   if (leg.route) {
+    state.stats.flights += 1;
+    state.stats.passengers += flight.passengers || 0;
     const stats = state.finance.byRoute[leg.route.id] ||
                   (state.finance.byRoute[leg.route.id] = { flights: 0, income: 0, costs: 0 });
     stats.flights += 1;
     stats.income += flight.income;
     stats.costs += flight.fuel + flight.fee;
 
-    addLog(`${plane.name} landed in ${airportLabel(leg.to)}: ${flight.passengers}/${plane.seats} pax, ` +
+    deliverConnections(plane, leg.from.id, leg.to.id);   // passengers changing planes here (demand.js)
+    const block = flightProfile(plane, leg.from, leg.to, leg.distanceKm).block;
+    const late = recordArrival(plane, leg, block, flight.passengers || 0);   // on time or late (delays.js)
+    addLog(`${plane.name} landed in ${airportLabel(leg.to)}${late > DELAY_SETTINGS.onTimeMinutes ? ` ${formatHM(late)} late` : ""}: ` +
+           `${flight.passengers}/${plane.seats} pax, ` +
            `${formatMoney(flight.profit)} (income $${flight.income.toLocaleString()}, ` +
            `fuel used $${flight.fuel.toLocaleString()}, fee $${flight.fee.toLocaleString()})`);
   } else {
+    state.stats.ferryFlights += 1;
     addLog(`${plane.name} landed in ${airportLabel(leg.to)} (ferry flight): ${formatMoney(flight.profit)} ` +
            `(fuel used $${flight.fuel.toLocaleString()}, fee $${flight.fee.toLocaleString()})`);
   }
@@ -298,9 +299,16 @@ function land(plane) {
   plane.flightFuelCost = 0;
   plane.flightPassengers = 0;
   plane.flightPax = null;
+  plane.flightPrices = null;
+  plane.flightDiscount = 0;
+  plane.flightOnward = null;
+  plane.flightSched = null;
+  plane.flightDelay = 0;
+  plane.flightDelayReason = "";
   plane.status = "turnaround";
   plane.turnaroundLeft = CONFIG.turnaroundMinutes;
-  if (leg.route) scheduleLanded(plane, leg);   // a scheduled flight: next leg, scheduled turnaround
+  // A plane that flies a schedule is ready after the shortest turnaround, then waits for its departure time
+  if (scheduleFlies(plane)) plane.turnaroundLeft = Math.min(plane.turnaroundLeft, CONFIG.minTurnaroundMinutes);
   plane.minutesFlown = 0;
   recordLanding(plane, flightProfile(plane, leg.from, leg.to, leg.distanceKm).airborne / 60);
 }
@@ -324,46 +332,104 @@ function tickPlane(plane, minutes) {
   }
 }
 
-// Moves the whole game forward by this many game milliseconds.
+// True while the game is being moved forward. render() does nothing then: the screen is drawn once
+// afterwards. Drawing it for every departure froze the game after a night away with many schedules.
+let advancing = false;
+
 // Long jumps (fast speeds, or time spent away) are split into steps, so that
 // landings, turnarounds and fuel price changes happen at the right moments.
-function advanceGame(ms) {
-  if (ms <= 0) return;
-  const stepMs = Math.max(60000, ms / 5000);
-  while (ms > 0) {
-    const step = Math.min(stepMs, ms);
-    state.clockMs += step;
-    state.planes.forEach(plane => tickPlane(plane, step / 60000));
-    state.routes.forEach(route => accrueDemand(route, step / 60000));
-    runSchedules();
-    updateFuelPrice();
-    processDeliveries();
-    processContracts();
-    chargeHubCosts();
-    ms -= step;
-  }
+function stepSizeFor(ms) {
+  return Math.max(60000, ms / 5000);
 }
 
-function tick() {
-  lastTickTime = performance.now();
+// Moves the whole game forward by this many game milliseconds.
+// With budgetMs it stops after about that much real time, so the page keeps responding.
+// Returns the game milliseconds that are still left to play.
+function advanceGame(ms, stepMs = stepSizeFor(ms), budgetMs = Infinity) {
+  if (ms <= 0) return 0;
+  const startedAt = performance.now();
+  advancing = true;
+  try {
+    while (ms > 0) {
+      const step = Math.min(stepMs, ms);
+      state.clockMs += step;
+      state.planes.forEach(plane => tickPlane(plane, step / 60000));
+      tickDemand(step / 60000);   // passengers turning up, awareness, connections (demand.js)
+      runSchedules();
+      updateFuelPrice();
+      processDeliveries();
+      processContracts();
+      chargeHubCosts();
+      ms -= step;
+      if (performance.now() - startedAt > budgetMs) break;
+    }
+  } finally {
+    advancing = false;
+  }
+  return ms;
+}
 
-  // The game follows real time (times the game speed, which is 1 in the released game)
+// ---------- Ticks, and catching up after time away ----------
+const TICK_BUDGET_MS = 150;            // how long one piece of catching up may keep the page busy
+const CATCH_UP_FROM_MS = 5000;         // further behind than this: show the "catching up" cover
+const CATCH_UP_SAVE_MS = 5000;         // save this often meanwhile, so a reload goes on where it was
+let catchUp = null;                    // while catching up: { totalMs, stepMs, savedAt }
+
+// Runs every second
+function tick() {
+  if (catchUp) return;   // while catching up, playToNow calls itself
+  if (gameSpeed === 1 && waitForZoom(lastTickTime)) return;   // the next tick makes up for it (map.js)
+  playToNow();
+}
+
+function playToNow() {
+  lastTickTime = performance.now();
   const now = Date.now();
-  const realElapsedMs = now - state.lastRealMs;
-  state.lastRealMs = now;
-  if (DEV_MODE) {
-    advanceGame(realElapsedMs * gameSpeed);
-  } else {
-    // In the released game the game clock always equals the real date and time.
-    // If it fell behind (the game was closed, the tab slept, or the clock was stuck),
-    // it catches up to now, playing out everything that happened in between.
-    // It can never run ahead of real time, which stops fast-forwarding by editing
-    // gameSpeed, lastRealMs or clockMs.
-    if (state.clockMs > now) state.clockMs = now;
-    advanceGame(now - state.clockMs);
+
+  // In the released game the game clock always equals the real date and time.
+  // If it fell behind (the game was closed, the tab slept, or the clock was stuck),
+  // it catches up to now, playing out everything that happened in between.
+  // It can never run ahead of real time, which stops fast-forwarding by editing
+  // gameSpeed, lastRealMs or clockMs.
+  // With the dev tools the game follows the real time that has passed, times the game speed.
+  if (!DEV_MODE && state.clockMs > now) state.clockMs = now;
+  const behindMs = DEV_MODE ? (now - state.lastRealMs) * gameSpeed : now - state.clockMs;
+
+  const fast = DEV_MODE && gameSpeed > 1;
+  const left = advanceGame(behindMs, catchUp ? catchUp.stepMs : stepSizeFor(behindMs), TICK_BUDGET_MS);
+  // What is left is played next time. At the fast dev speeds it is skipped instead:
+  // a computer that can't keep up would only fall further and further behind.
+  state.lastRealMs = fast ? now : now - left;
+
+  if (left > CATCH_UP_FROM_MS && !fast) {
+    if (!catchUp) catchUp = { totalMs: behindMs, stepMs: stepSizeFor(behindMs), savedAt: now };
+    showCatchUp(1 - left / catchUp.totalMs);
+    if (now - catchUp.savedAt > CATCH_UP_SAVE_MS) {
+      catchUp.savedAt = now;
+      saveGame();
+    }
+    setTimeout(playToNow, 0);   // the page can draw and react in between
+    return;
+  }
+
+  if (catchUp) {
+    catchUp = null;
+    document.getElementById("catch-up-cover").remove();
   }
   render();
   saveGame();
+}
+
+// Covers the page while the time away is played out. share = 0 to 1, how much is done
+function showCatchUp(share) {
+  let cover = document.getElementById("catch-up-cover");
+  if (!cover) {
+    cover = document.createElement("div");
+    cover.id = "catch-up-cover";
+    cover.innerHTML = "<div>Catching up on your flights…</div><progress max='1'></progress>";
+    document.body.appendChild(cover);
+  }
+  cover.querySelector("progress").value = Math.max(0, share);
 }
 
 // ---------- Airports and routes ----------
@@ -399,20 +465,24 @@ function makeRoute(idA, idB) {
   const A = AIRPORT_BY_ID[idA];
   const B = AIRPORT_BY_ID[idB];
   const distanceKm = Math.round(haversineKm(A, B));
-  const basePrice = Math.round(40 + 0.1 * distanceKm);
-  const demand = baseDemandPerDay(A.size, B.size);
-  return {
+  const basePrice = normalTicketPrice(distanceKm);   // demand.js
+  const character = routeCharacter(A.id, B.id);
+  const route = {
     id: `${A.id}-${B.id}`,
+    fareVersion: FARE_VERSION,             // prices use FARE_CURVE (config.js)
     aId: A.id,
     bId: B.id,
     a: airportLabel(A),
     b: airportLabel(B),
     distanceKm: distanceKm,
-    demand: demand,                      // passengers per day each way at the base price
+    demand: baseDemandPerDay(A.size, B.size) * character.factor,   // passengers per day each way at the base price
+    classShares: character.shares,       // this route's split over the cabin classes
     basePrice: basePrice,
-    ticketPrice: basePrice,
-    waiting: { a: startWaiting(demand), b: startWaiting(demand) },
+    ticketPrice: basePrice,              // the economy price (the same as prices.economy)
   };
+  route.prices = routePrices(route);     // the price in each cabin class, starting at the normal prices
+  route.waiting = { a: startWaiting(route), b: startWaiting(route) };
+  return route;
 }
 
 // Returns "" if the plane can fly this route, otherwise the reason it can't
@@ -471,7 +541,14 @@ function boardableByClass(plane) {
     CLASS_IDS.forEach(id => { none[id] = 0; });
     return none;
   }
-  return seatPassengers(plane.seatConfig, route.waiting[side]).pax;
+  return boardingPlan(plane, route, side, false).pax;
+}
+
+// How much less than full fares the next flight's connecting passengers pay
+function boardableDiscount(plane) {
+  const route = getRoute(plane);
+  const side = routeSide(plane);
+  return route && side ? boardingPlan(plane, route, side, false).discount : 0;
 }
 
 function boardableNow(plane) {
@@ -484,7 +561,8 @@ function currentFlightActual(plane) {
     fuelCost: plane.flightFuelCost || 0,
     passengers: plane.flightPassengers || 0,
     pax: plane.flightPax || { economy: plane.flightPassengers || 0 },   // flights from older saves were all economy
-    ticketPrice: plane.flightTicketPrice || 0,
+    prices: plane.flightPrices || plane.flightTicketPrice || 0,   // flights from older saves have one economy price
+    discount: plane.flightDiscount || 0,
   };
 }
 
@@ -496,8 +574,9 @@ function flightEconomics(plane, actual) {
   const fuelKg = fuelNeededKg(plane);
   const pax = actual ? actual.pax : boardableByClass(plane);
   const passengers = CLASS_IDS.reduce((sum, id) => sum + (pax[id] || 0), 0);
-  const ticketPrice = actual ? actual.ticketPrice : (leg && leg.route ? leg.route.ticketPrice : 0);
-  const income = paxIncome(pax, ticketPrice);
+  const prices = actual ? actual.prices : (leg && leg.route ? routePrices(leg.route) : 0);
+  const discount = actual ? (actual.discount || 0) : (leg && leg.route ? boardableDiscount(plane) : 0);
+  const income = paxIncome(pax, prices) - discount;
   const fuel = actual ? actual.fuelCost : Math.round(fuelKg * state.fuel.price);
   const fee = leg ? landingFee(plane, leg.to) : 0;
   return { passengers, income, fuelKg, fuel, fee, profit: income - fuel - fee };

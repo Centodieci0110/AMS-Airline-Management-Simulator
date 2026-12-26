@@ -1,0 +1,88 @@
+rules_version = '2';
+// Copy this whole file into Firebase console > Firestore Database > Rules, then press Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The developer's accounts in the real and the test game (the same UIDs as DEV_UIDS in config.js)
+    function isDev() {
+      return request.auth != null && request.auth.uid in ["jI8mIyINnnQrlJpxlamje6O2h7p2", "JY7mKq3D63Q4gC6UowC3LAwlfbV2"];
+    }
+
+    // Game saves: each player can only read and write their own save
+    match /saves/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'savedAt', 'sessionId', 'version'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000
+        && request.resource.data.savedAt is number
+        && request.resource.data.sessionId is string
+        && request.resource.data.version is number;
+    }
+
+    // Support messages and error reports: private between the player and the developer
+    match /tickets/{ticketId} {
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isDev());
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(
+             ["uid", "name", "kind", "category", "subject", "message", "info", "status", "reply", "createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ["support", "bug"]
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.category is string && request.resource.data.category.size() <= 40
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 100
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 2000
+        && request.resource.data.info is string && request.resource.data.info.size() <= 500
+        && request.resource.data.status == "open"
+        && request.resource.data.reply == ""
+        && request.resource.data.createdAt == request.time;
+
+      // Only the developer can reply, close or reopen
+      allow update: if isDev();
+
+      // Players can delete their own (when they delete their account), the developer any
+      allow delete: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isDev());
+    }
+
+    // News posts: everyone who is logged in can read them, only the developer can write them
+    match /news/{postId} {
+      allow read: if request.auth != null;
+      allow create, update: if isDev()
+        && request.resource.data.keys().hasOnly(["title", "html", "createdAt", "updatedAt"])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.html is string && request.resource.data.html.size() <= 200000;
+      allow delete: if isDev();
+    }
+
+    // Pictures in news posts (kept in Firestore because Storage needs the paid plan)
+    match /newsImages/{imageId} {
+      allow read: if request.auth != null;
+      allow create, update: if isDev()
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000;
+      allow delete: if isDev();
+    }
+
+    // Comments on news posts: players can write and delete their own, the developer can delete any
+    match /newsComments/{commentId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(["postId", "uid", "name", "text", "createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.postId is string
+        && exists(/databases/$(database)/documents/news/$(request.resource.data.postId))
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+      allow delete: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isDev());
+    }
+  }
+}

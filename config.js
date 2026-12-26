@@ -3,7 +3,10 @@
 // Put your own Firebase user id (UID) here. Find it in the Firebase console:
 // Authentication -> Users -> the "User UID" column next to your Google account.
 // Example: const DEV_UIDS = ["AbC123xYz..."];
-const DEV_UIDS = ["jI8mIyINnnQrlJpxlamje6O2h7p2"];   // Meow :3 (owner)
+const DEV_UIDS = [
+  "jI8mIyINnnQrlJpxlamje6O2h7p2",   // Meow :3 (owner)
+  "JY7mKq3D63Q4gC6UowC3LAwlfbV2",   // Meow :3 in the test game (its own Firebase project, so another UID)
+];
 
 // true when the game runs on your own computer (Live Server). After login it also
 // turns true for the accounts in DEV_UIDS (see startGame in main.js).
@@ -19,6 +22,7 @@ const CONFIG = {
   // ---------- Schedules ----------
   minTurnaroundMinutes: 40,        // a scheduled turnaround can never be shorter than this
   scheduleTurnaroundMinutes: 45,   // the turnaround a new scheduled flight starts with
+  scheduleCancelHours: 4,          // a plane this many hours behind its timetable cancels the flights it missed
 
   // ---------- Cabin refit (changing the seating of a plane you own) ----------
   refitCostFraction: 0.05,   // changing the whole cabin costs this share of the model's price (less if less is changed)
@@ -41,7 +45,8 @@ const CONFIG = {
   landingFeePerSeat: 6,            // $ per seat on the plane
   maxDemandPerDay: 3000,    // passengers per day each way between two size-10 airports
   demandSteepness: 2.6,     // higher = smaller airports get much less demand
-  demandPoolDays: 2,        // waiting passengers are kept for up to this many days
+  demandVariation: 0.25,    // each route gets up to this much more or less demand than its airport sizes give (0.25 = ±25%)
+  classShareVariation: 0.3, // each route's split over the cabin classes differs by up to this much (0.3 = ±30% of each share)
   resaleFraction: 0.85,      // a plane sells for this share of its purchase price
 
   // ---------- Aircraft market ----------
@@ -108,40 +113,190 @@ const DEMAND_CLASSES = [
   { id: "first",    name: "First",           share: 0.05, seatSpace: 4,   priceFactor: 5   },
 ];
 
+// ---------- Demand (demand.js) ----------
+// Demand per day = airport sizes x route character x distance x air travel growth x season
+//                  x day of week x how well known you are x ticket price x price mood
+//                  x your bases/hubs x reputation, and on top of that connecting passengers.
+// Each factor is a number around 1 (1.2 = 20% more passengers, 0.8 = 20% fewer).
+// Every number below can be changed by hand.
+const DEMAND_SETTINGS = {
+  // ----- Distance -----
+  // Short routes lose travellers to cars, buses and trains; very long routes have fewer travellers
+  shortKm: 300,           // below this the demand starts to drop...
+  shortestKm: 100,        // ...down to shortestFactor at this distance and below
+  shortestFactor: 0.3,
+  longKm: 6000,           // above this the demand slowly drops...
+  longestKm: 15000,       // ...down to longestFactor at this distance
+  longestFactor: 0.6,
+
+  // How the distance changes the cabin class split: [km, times the normal share], straight lines in between.
+  // Almost nobody buys first class on a short flight; long flights sell more premium seats.
+  classByDistance: {
+    economy:  [[0, 1]],
+    premium:  [[500, 0.6], [2500, 1], [8000, 1.2]],
+    business: [[500, 0.6], [3000, 1], [8000, 1.3]],
+    first:    [[1500, 0], [4000, 0.6], [8000, 1.4]],
+  },
+
+  // ----- Air travel growth -----
+  growthPerYear: 0.03,     // +3% passengers every year...
+  growthFromYear: 2027,    // ...counted from 1 January of this year
+
+  // ----- Ticket price -----
+  // Right away: demand x (normal price / your price) ^ this number. Higher = reacts more to price.
+  priceElasticity: { economy: 1.3, premium: 1.0, business: 0.7, first: 0.5 },
+  // Over time: the "price mood" follows your price averaged over about this many days...
+  priceMoodDays: 14,
+  // ...and changes demand by this much per 100% above or below the normal price (economy; other classes care less)
+  priceMoodStrength: 1,
+  priceMoodLimit: 0.3,     // at most 30% fewer or 30% more passengers
+
+  // ----- How well known your airline is (awareness, per airport, 0 to 1) -----
+  awarenessFloor: 0.4,          // an unknown airline still gets 40% of the full demand
+  awarenessGain: 0.035,         // how much one flight with 180 seats teaches people at a size 3 airport
+  awarenessFadePerDay: 0.01,    // 1% of it is forgotten every day (flying keeps it up)
+  brandHalfPassengers: 1000000, // after this many passengers carried your airline is half "famous"...
+  brandShare: 0.5,              // ...which makes you known at this share of the way at every airport
+  oldSaveAwareness: 0.8,        // saves from before awareness existed start at this level where they fly
+
+  // ----- Season (northern hemisphere, the south is turned around) -----
+  // January ... December
+  seasonByMonth: [0.88, 0.90, 0.97, 1.00, 1.03, 1.10, 1.15, 1.13, 1.03, 1.00, 0.92, 1.00],
+  tropicsSeason: 0.5,      // near the equator (within 15°) the seasons count only this much
+  christmasBoost: 0.15,    // 20 December to 4 January
+  easterBoost: 0.10,       // Thursday before to Monday after Easter
+  // Holiday places (LEISURE_AIRPORTS below, or "leisure": 0.5 in the airport files) get busier in
+  // summer and quieter in winter; negative numbers for winter places. 1 = up to 60% swing.
+  leisureSwing: 0.6,
+
+  // ----- Day of week, Sunday first (like JavaScript) -----
+  weekday: {
+    leisure:  [1.12, 0.98, 0.90, 0.93, 1.02, 1.15, 0.90],   // economy and premium economy
+    business: [0.85, 1.18, 1.05, 1.05, 1.12, 1.15, 0.60],   // business and first
+  },
+
+  // ----- Time of day: when passengers turn up at the airport, local time, 00:00 to 23:00 -----
+  hourly: {
+    shortLeisure:  [0.15, 0.08, 0.05, 0.05, 0.10, 0.40, 1.10, 1.50, 1.50, 1.35, 1.25, 1.20,
+                    1.15, 1.15, 1.20, 1.30, 1.45, 1.55, 1.50, 1.35, 1.15, 0.90, 0.60, 0.30],
+    shortBusiness: [0.05, 0.02, 0.02, 0.02, 0.05, 0.40, 1.80, 2.40, 2.00, 1.40, 1.00, 0.80,
+                    0.70, 0.70, 0.80, 1.10, 1.60, 2.10, 2.00, 1.50, 1.00, 0.60, 0.30, 0.10],
+    long:          [0.60, 0.45, 0.30, 0.25, 0.30, 0.50, 0.80, 1.00, 1.10, 1.10, 1.10, 1.10,
+                    1.10, 1.10, 1.10, 1.15, 1.20, 1.30, 1.40, 1.50, 1.50, 1.40, 1.20, 0.90],
+  },
+  longHaulFromKm: 2500,    // from here the long haul pattern starts to mix in...
+  longHaulFullKm: 5000,    // ...and from here it is used alone
+  // Waiting passengers don't wait forever: half of them give up after this many hours
+  giveUpHoursShort: 8,
+  giveUpHoursLong: 16,
+
+  // ----- Connecting passengers through your hubs -----
+  connectionShare: 0.4,    // people prefer nonstop: a connection gets at most 40% of the demand a nonstop would...
+  connectionNonstopPax: 100,  // ...less between big airports, where other airlines fly nonstop: with this many
+                              // passengers per day between the two airports (from their sizes) it is halved
+  fullDetour: 1.1,         // flying via the hub up to 1.1 x the direct distance is fine...
+  maxDetour: 1.4,          // ...at 1.4 x or more nobody wants it
+  throughFareDiscount: 0.15,   // a connecting ticket costs 15% less than two separate tickets
+  minConnectMinutes: { domestic: 45, international: 60, longHaul: 90 },
+  maxConnectHours: 6,      // connecting passengers give up after waiting this long at the hub
+  minConnectingPerDay: 1,  // connecting trips with fewer passengers per day than this are left out...
+  maxConnectingTrips: 2000,   // ...and only this many of the biggest ones count (keeps big networks fast)
+};
+
+// How much of a holiday place each airport is (demand.js). Positive = busy in the local summer,
+// negative = busy in the local winter (ski places, and "winter sun" places like the Canary Islands
+// or the Caribbean). 1 = up to 60% more passengers in high season and 60% fewer in low season.
+// A "leisure" value in the airport files wins over this list. Add or change airports as you like.
+const LEISURE_AIRPORTS = {
+  LEPA: 1.0, LEIB: 1.0, LEMH: 1.0, LEAL: 0.6, LEMG: 0.5, LERS: 0.6, LEGE: 0.7, LGIR: 1.0,
+  LGRP: 1.0, LGKO: 1.0, LGSR: 1.0, LGMK: 1.0, LGKR: 1.0, LGZA: 1.0, LGSA: 0.9, LGKF: 1.0,
+  LGSK: 1.0, LGTS: 0.3, LTAI: 0.9, LTFE: 1.0, LTBS: 1.0, LTFG: 1.0, LCPH: 0.6, LCLK: 0.4,
+  LMML: 0.5, LPFR: 0.8, LDDU: 1.0, LDSP: 1.0, LDZD: 1.0, LDPL: 1.0, LYTV: 1.0, LIEO: 1.0,
+  LIEE: 0.6, LICC: 0.4, LICJ: 0.4, LIBR: 0.6, LFKJ: 0.9, LFKB: 0.9, LFMN: 0.4, LFTH: 0.5,
+  LWOH: 1.0, LATI: 0.5, LBBG: 1.0, LBWN: 1.0, DTTJ: 0.7, DTMB: 0.7, BIKF: 0.3, GCTS: -0.4,
+  GCXO: -0.3, GCLP: -0.4, GCRR: -0.3, GCFV: -0.3, GCHI: -0.3, HEGN: -0.3, HESH: -0.3, GMMX: -0.2,
+  MMUN: -0.4, MMSD: -0.4, MMPR: -0.4, KEYW: -0.4, TNCA: -0.3, TNCC: -0.3, MYNN: -0.3, MYEF: -0.3,
+  TJSJ: -0.2, MDPC: -0.4, MDPP: -0.3, TBPB: -0.4, TFFR: -0.3, TFFF: -0.3, TAPA: -0.4, MKJS: -0.4,
+  MWCR: -0.4, TXKF: -0.3, VRMM: -0.4, VTSP: -0.5, VTSM: -0.4, LOWI: -0.6, LOWS: -0.3, LFLB: -0.8,
+  LFLS: -0.3, EFRO: -0.7, EFKT: -0.9, EFIV: -0.7, ESNQ: -0.4, ENTC: -0.2, KEGE: -0.9, KASE: -0.8,
+  KHDN: -0.8, KJAC: -0.5, KSUN: -0.6, NZQN: -0.4, WADD: -0.3, NFFN: -0.2, NTAA: -0.2,
+};
+
+// The normal economy ticket price for a distance: [km, $] points, straight lines in between.
+// About what an average one-way economy ticket costs: short flights cost more per km than long ones.
+const FARE_CURVE = [
+  [0, 45], [300, 85], [800, 120], [1500, 160], [3000, 250], [6000, 420], [10000, 620], [16000, 900],
+];
+
+// ---------- Delays (delays.js) ----------
+// Each departure can be held at the gate. Every cause is rolled separately; the longest one counts.
+const DELAY_SETTINGS = {
+  groundChance: 0.10,          // ground handling, boarding, baggage: 10% of departures...
+  groundMeanMin: 12,           // ...about 12 minutes on average
+  atcChancePerSize: 0.012,     // air traffic control: more at big airports (size 10 = 12%)
+  atcMeanMin: 18,
+  weatherChance: 0.03,         // weather, anywhere
+  winterWeatherChance: 0.10,   // extra in winter, far from the equator (snow, de-icing)
+  weatherMeanMin: 30,
+  technicalChance: 0.02,       // technical problems: more for planes that need much maintenance and worn planes
+  technicalMeanMin: 60,
+  maxDelayMin: 300,
+  onTimeMinutes: 15,           // landing up to 15 minutes late still counts as on time (as airlines count it)
+  keepDays: 90,                // on-time numbers are kept this many days
+  // Passengers on a flight that lands 3 hours late or more get compensation (like the EU rules):
+  // [up to this many km, $ per passenger]
+  compensation: { minDelayMin: 180, bands: [[1500, 270], [3500, 430], [Infinity, 650]] },
+};
+
 // Used for any maintenance value you have not filled in for a model.
-// hours / flights = check interval, cost = share of the plane's price, downtime = hours out of service.
+// hours / flights = check interval, downtime = hours out of service. The prices are in MAINTENANCE_COSTS below.
 const MAINTENANCE_DEFAULTS = {
   "Turboprop": {
     cycleLimit: 70000,
-    a: { hours: 500,   flights: 600,   cost: 0.015, downtime: 8 },
-    c: { hours: 5000,  flights: 6000,  cost: 0.12,  downtime: 168 },
-    d: { hours: 20000, flights: 24000, cost: 0.35,  downtime: 720 },
+    a: { hours: 500,   flights: 600,   downtime: 8 },
+    c: { hours: 5000,  flights: 6000,  downtime: 168 },
+    d: { hours: 20000, flights: 24000, downtime: 720 },
   },
   "Regional jet": {
     cycleLimit: 60000,
-    a: { hours: 600,   flights: 450,   cost: 0.015, downtime: 8 },
-    c: { hours: 6000,  flights: 4500,  cost: 0.12,  downtime: 168 },
-    d: { hours: 24000, flights: 18000, cost: 0.35,  downtime: 720 },
+    a: { hours: 600,   flights: 450,   downtime: 8 },
+    c: { hours: 6000,  flights: 4500,  downtime: 168 },
+    d: { hours: 24000, flights: 18000, downtime: 720 },
   },
   "Narrowbody": {
     cycleLimit: 60000,
-    a: { hours: 750,   flights: 500,   cost: 0.02,  downtime: 10 },
-    c: { hours: 7500,  flights: 5000,  cost: 0.15,  downtime: 168 },
-    d: { hours: 30000, flights: 20000, cost: 0.38,  downtime: 720 },
+    a: { hours: 750,   flights: 500,   downtime: 10 },
+    c: { hours: 7500,  flights: 5000,  downtime: 168 },
+    d: { hours: 30000, flights: 20000, downtime: 720 },
   },
   "Widebody": {
     cycleLimit: 40000,
-    a: { hours: 800,   flights: 200,   cost: 0.02,  downtime: 16 },
-    c: { hours: 8000,  flights: 2000,  cost: 0.15,  downtime: 336 },
-    d: { hours: 36000, flights: 9000,  cost: 0.38,  downtime: 1080 },
+    a: { hours: 800,   flights: 200,   downtime: 16 },
+    c: { hours: 8000,  flights: 2000,  downtime: 336 },
+    d: { hours: 36000, flights: 9000,  downtime: 1080 },
   },
 };
 
-// The kinds of unscheduled repair. chance = how often, costFraction = share of the plane's price.
+// What maintenance costs, in dollars, for a plane the size of an A320. Bigger planes cost more,
+// smaller ones less (by wingspan x length, from aircraft-sizes.js), whatever the plane is worth.
+// Based on published costs for the ATR 72, A320, A330, 737-800, 777 and 747, raised to today's prices.
+// partsShare: how much of the bill is parts. The rest is labour. Only the parts get
+// more expensive when they are hard to find (see parts.js).
+// To set your own price for one model, add aCheckCost, cCheckCost or dCheckCost to its line in PLANE_MODELS.
+const MAINTENANCE_COSTS = {
+  sizeExponent: 0.9,    // 1 = twice the size costs twice as much, lower = big planes are relatively cheaper
+  a: { cost: 25000,   partsShare: 0.4 },
+  c: { cost: 250000,  partsShare: 0.3 },
+  d: { cost: 2200000, partsShare: 0.4 },
+  repairPartsShare: 0.7,
+};
+
+// The kinds of unscheduled repair. chance = how often, cost = dollars for a plane the size of an A320,
+// partsWait = share of the waiting time for parts (small parts are usually in stock).
 const REPAIR_KINDS = [
-  { name: "minor",    chance: 0.75, costFraction: 0.01, downtimeHours: 2 },
-  { name: "moderate", chance: 0.20, costFraction: 0.04, downtimeHours: 12 },
-  { name: "major",    chance: 0.05, costFraction: 0.15, downtimeHours: 72 },
+  { name: "minor",    chance: 0.75, cost: 8000,   downtimeHours: 2,  partsWait: 0.2 },
+  { name: "moderate", chance: 0.20, cost: 75000,  downtimeHours: 12, partsWait: 0.6 },
+  { name: "major",    chance: 0.05, cost: 600000, downtimeHours: 72, partsWait: 1 },
 ];
 
 // Planes you can buy in the shop
@@ -754,6 +909,17 @@ function marketInfo(model) {
 const STARTER_ROUTES = [];
 
 // ---------- Map look ----------
+// The map background (map.js). OpenFreeMap also has the styles liberty, positron, dark and fiord.
+// In dark mode the map is darkened with a CSS filter (.map-tiles in style.css), so pick a light style here.
+const MAP_BACKGROUND = {
+  style: "https://tiles.openfreemap.org/styles/bright",
+  // This credit must stay on the map: the licence of the map data asks for it
+  credit: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
+          '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> ' +
+          'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  retrySeconds: 30,              // how long to wait before trying again if the background could not load
+};
+
 const MAP_STYLE = {
   planeIcon: "✈️",               // any emoji or text character
   planeSizesPx: [16, 22, 28, 36, 46],   // very small, small, medium, large, very large (the Settings slider): how many pixels an A320-sized plane gets
@@ -769,7 +935,7 @@ const MAP_STYLE = {
   // The part of the route already flown: thin light blue line
   flownLine: { color: "#17237d", weight: 3, opacity: 1 },
 
-  // All your routes (Settings > Map > Show all routes): thinner, fainter gray dashed lines.
+  // All your routes (Settings > Map > Show route lines): thinner, fainter gray dashed lines.
   // Clicking one shows info about the route.
   routeLine: { color: "#868686", weight: 1.5, opacity: 0.7, dashArray: "4 6" },
   routeLineHover: { color: "#b0b0b0", weight: 3, opacity: 1, dashArray: "4 6" },   // under the mouse
@@ -878,11 +1044,12 @@ built(1990, 1999, ["B735"]);
 built(1998, 2020, ["B736"]);
 built(1998, 2020, ["B737"]);
 built(1998, 2020, ["B738"]);
-built(1998, 2020, ["B738"]);
+built(2001, 2005, ["B739"]);
+built(2007, 2019, ["B73A"]);
 
 built(2026, null, ["B37M"]);
 built(2017, null, ["B38M"]);
-built(2021, null, ["B38A"]);
+built(2021, null, ["B3AM"]);
 built(2018, null, ["B39M"]);
 built(2026, null, ["B3XM"]);
 
@@ -891,11 +1058,11 @@ built(1973, 1985, ["B74A"]);
 built(1979, 1982, ["B74B"]);
 built(1976, 1989, ["B74C"]);
 built(1971, 1991, ["B742"]);
-built(1967, 1969, ["B74D"]);
-built(1967, 1969, ["B743"]);
-built(1967, 1969, ["B744"]);
-built(1967, 1969, ["B74E"]);
-built(1967, 1969, ["B748"]);
+built(1971, 1991, ["B74D"]);
+built(1983, 1990, ["B743"]);
+built(1989, 2005, ["B744"]);
+built(1991, 1996, ["B74E"]);
+built(2012, 2017, ["B748"]);
 
 built(1982, 2005, ["B752"]);
 built(1999, 2004, ["B753"]);
@@ -1151,3 +1318,33 @@ const MIN_AIRBORNE_MINUTES = 12;   // the shortest time in the air, so very shor
 const TAXI_SIZE_BASE = 0.4;        // taxi time = base time x (TAXI_SIZE_BASE + TAXI_SIZE_PER_POINT x airport size)
 const TAXI_SIZE_PER_POINT = 0.12;
 const TAXI_FUEL_FACTOR = 0.15;     // taxiing burns this share of the cruise fuel per hour
+// ---------- Flight info card (click a flying plane on the map, see flight-info.js) ----------
+// Cruise altitude in feet per aircraft category. To change one model, add cruiseAltFt to its line in PLANE_MODELS.
+// Short flights do not climb this high: they level off lower (see flightStateAt in flight-profile.js).
+const CRUISE_ALTITUDE_FT = {
+  "Turboprop":    24000,
+  "Regional jet": 35000,
+  "Narrowbody":   36000,
+  "Widebody":     38000,
+};
+const MIN_CRUISE_ALTITUDE_FT = 3000;   // even the shortest hop climbs at least this high
+
+// Climb and descent rates in feet per minute at each altitude, like real airliners fly them.
+// Each line is [altitude in ft, rate in ft/min]; between two lines the rate changes smoothly.
+// Climb: strong near the ground, weaker high up where the air is thin.
+// Descent: about 2,000-2,300 ft/min high up, slower below 10,000 ft (250 knot limit),
+// and about 700-800 ft/min on the final approach (a 3° glide path).
+const CLIMB_RATE_FPM = {
+  "Turboprop":    [[0, 1700], [10000, 1400], [17000, 1100], [24000, 600], [27000, 300]],
+  "Regional jet": [[0, 2800], [10000, 2500], [20000, 2000], [30000, 1400], [35000, 900], [41000, 300]],
+  "Narrowbody":   [[0, 2600], [10000, 2400], [20000, 2000], [30000, 1300], [36000, 800], [41000, 300]],
+  "Widebody":     [[0, 2400], [10000, 2200], [20000, 1800], [30000, 1300], [38000, 700], [43000, 300]],
+};
+const DESCENT_RATE_FPM = {
+  "Turboprop":    [[0, 650], [2000, 700], [3000, 900], [10000, 1300], [27000, 1600]],
+  "Regional jet": [[0, 750], [2000, 800], [3000, 1100], [10000, 1500], [12000, 2000], [43000, 2300]],
+  "Narrowbody":   [[0, 750], [2000, 800], [3000, 1100], [10000, 1500], [12000, 2000], [43000, 2300]],
+  "Widebody":     [[0, 750], [2000, 800], [3000, 1100], [10000, 1500], [12000, 2000], [43000, 2300]],
+};
+const ROTATE_SPEED_SHARE = 0.3;        // the plane lifts off (and touches down) at this share of its cruise speed
+const TAXI_SPEED_KMH = 30;             // shown while taxiing (about 16 knots)

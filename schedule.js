@@ -1,17 +1,19 @@
-// ---------- Schedules: planes that fly a repeating rotation on their own ----------
+// ---------- Schedules: planes that fly a weekly timetable on their own ----------
 // plane.schedule = {
-//   base: "ENGM",                 where the rotation starts and ends
-//   startMinute: 420,             first departure, in minutes after midnight (420 = 07:00)
-//   days: [true x 7],             operating days, index 0 = Sunday (like JavaScript's getDay)
-//   legs: [{ to: "ENZV", turnaround: 45 }, ...]   each flight starts where the one before ended
-//   enabled, index (the next leg), cycleStartMs (when the current rotation starts), problem
+//   flights: [{ id, from: "ENGM", to: "ENZV", time: 420, days: [7 x true/false] }, ...]
+//       time = departure in minutes after midnight (420 = 07:00),
+//       days = the weekdays it is flown, index 0 = Sunday (like JavaScript's getDay)
+//   checks: [{ id, key: "a", time, day, at: 0.9 }           every week, when 90% of the interval is used
+//            { id, key: "c", time, date: "2027-01-14" }]    once, on this date
+//       nextMs = the next moment to look at this check
+//   enabled, problem
+//   nextId, nextMs: the next flight, and when it is planned to leave
 // }
+// The window where the player edits all this is in schedule-ui.js.
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];   // Monday first
 const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-function legFrom(schedule, i) {
-  return i === 0 ? schedule.base : schedule.legs[i - 1].to;
-}
+const DAY_MIN = 1440;
+const WEEK_MIN = 7 * DAY_MIN;
 
 // ---------- Timetable times: whole 5 minutes, like airline timetables ----------
 const SCHEDULE_STEP = 5;
@@ -27,93 +29,192 @@ function scheduledBlock(block) {
   return minutes;
 }
 
-// Schedules saved before there were departure times: work the times out from the old turnarounds
-function upgradeSchedule(plane, schedule) {
-  if (schedule.legs.every(leg => leg.time !== undefined)) return;
-  let clock = schedule.startMinute;
-  schedule.legs.forEach((leg, i) => {
-    const from = legFrom(schedule, i);
-    const km = Math.round(haversineKm(AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to]));
-    const block = flightProfile(plane, AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to], km).block;
-    const start = roundToStep(clock);
-    leg.time = ((start % 1440) + 1440) % 1440;
-    clock = start + scheduledBlock(block) + (leg.turnaround || CONFIG.scheduleTurnaroundMinutes);
-  });
-  schedule.startMinute = schedule.legs[0].time;
+// Moves the chosen weekdays n days later (a flight after midnight belongs to the next day)
+function shiftDays(days, n) {
+  return days.map((_, i) => days[(((i - n) % 7) + 7) % 7]);
 }
 
-// The flights of a schedule with their times, for this plane.
-// depart / arrive: minutes after midnight of the day the rotation starts (1440 and up = the next day).
-// depOffset / arrOffset: minutes after the first departure. turnaround: ground time before the next departure.
-function scheduleTimes(plane, schedule) {
-  if (schedule.legs.length > 0) upgradeSchedule(plane, schedule);
-  const rows = [];
-  let previousArrival = 0;
-  schedule.legs.forEach((leg, i) => {
-    const from = legFrom(schedule, i);
-    const km = Math.round(haversineKm(AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to]));
-    const block = flightProfile(plane, AIRPORT_BY_ID[from], AIRPORT_BY_ID[leg.to], km).block;
-    const printed = scheduledBlock(block);
-    // The first flight leaves at its time. The others at the first time of day after the previous landing.
-    const depart = i === 0
-      ? leg.time
-      : leg.time + Math.ceil((previousArrival - leg.time) / 1440) * 1440;
-    rows.push({
-      from: from, to: leg.to, distanceKm: km,
-      realMinutes: block, flightMinutes: printed,
-      depart: depart, arrive: depart + printed,
+// Flight time between two airports for this plane: { km, block, printed, airborne } (minutes)
+function legTimes(plane, fromId, toId) {
+  const A = AIRPORT_BY_ID[fromId], B = AIRPORT_BY_ID[toId];
+  const km = Math.round(haversineKm(A, B));
+  const profile = flightProfile(plane, A, B, km);
+  return { km: km, block: profile.block, printed: scheduledBlock(profile.block), airborne: profile.airborne };
+}
+
+// Does this plane fly by itself? (A schedule can also hold only maintenance.)
+function scheduleFlies(plane) {
+  const sched = plane.schedule;
+  return Boolean(sched && sched.enabled && sched.flights.length > 0);
+}
+
+// ---------- Schedules from older saves ----------
+// They were one rotation that was the same on every operating day:
+// { base, startMinute, days, legs: [{ to, time }], index, cycleStartMs }. Called when a save is loaded.
+function upgradeSchedule(plane) {
+  const old = plane.schedule;
+  if (!old || old.flights) return;
+  const legs = old.legs || [];
+  const known = [old.base, ...legs.map(leg => leg.to)].every(id => AIRPORT_BY_ID[id]);
+  if (legs.length === 0 || !known) {
+    plane.schedule = null;
+    return;
+  }
+
+  const flights = [];
+  const departs = [];   // minutes after midnight of the day the rotation starts
+  let clock = old.startMinute;
+  legs.forEach((leg, i) => {
+    const from = i === 0 ? old.base : legs[i - 1].to;
+    const printed = legTimes(plane, from, leg.to).printed;
+    let depart;
+    if (leg.time === undefined) depart = roundToStep(clock);   // even older: only turnarounds were saved
+    else depart = i === 0 ? leg.time : leg.time + Math.ceil((clock - leg.time) / DAY_MIN) * DAY_MIN;
+    departs.push(depart);
+    flights.push({
+      id: i + 1, from: from, to: leg.to,
+      time: depart % DAY_MIN,
+      days: shiftDays(old.days, Math.floor(depart / DAY_MIN)),
     });
-    previousArrival = depart + printed;
+    clock = depart + printed + (leg.time === undefined ? (leg.turnaround || CONFIG.scheduleTurnaroundMinutes) : 0);
   });
 
-  const first = rows.length > 0 ? rows[0].depart : 0;
-  rows.forEach((row, i) => {
-    row.depOffset = row.depart - first;
-    row.arrOffset = row.arrive - first;
-    // The last turnaround lasts until the first flight of the next day
-    const nextDeparture = i + 1 < rows.length ? rows[i + 1].depart : first + 1440;
-    row.turnaround = nextDeparture - row.arrive;
+  const sched = { flights: flights, checks: [], enabled: old.enabled, problem: old.problem || "" };
+  const index = Math.min(old.index || 0, legs.length - 1);
+  let nextMs = (old.cycleStartMs || state.clockMs) + (departs[index] - departs[0]) * 60000;
+  // The flight it is flying right now has already left: go on with the one after it
+  if (plane.status === "flying" && !plane.ferryToId) nextMs += 60000;
+  plane.schedule = sched;
+  setNextFlight(sched, nextFlight(sched, nextMs));
+}
+
+// ---------- The week ----------
+// Every flight of the week, in order. start and arrive are minutes after Monday 00:00
+// (arrive can be past the end of the week). ground = minutes until the next departure.
+function weekFlights(plane, schedule) {
+  const rows = [];
+  schedule.flights.forEach(flight => {
+    const t = legTimes(plane, flight.from, flight.to);
+    WEEKDAY_ORDER.forEach((weekday, i) => {
+      if (!flight.days[weekday]) return;
+      const start = i * DAY_MIN + flight.time;
+      rows.push({
+        flight: flight, from: flight.from, to: flight.to, weekday: weekday,
+        start: start, arrive: start + t.printed, flightMinutes: t.printed, airborne: t.airborne,
+      });
+    });
+  });
+  rows.sort((x, y) => x.start - y.start);
+  rows.forEach((row, i) => {   // after the last flight of the week comes the first one again
+    row.next = rows[(i + 1) % rows.length];
+    row.ground = row.next.start + (i + 1 < rows.length ? 0 : WEEK_MIN) - row.arrive;
   });
   return rows;
 }
 
-// Everything that is wrong with a schedule. An empty list means it can be saved.
+// The flight before a moment of the week (the last one of the week if there is none earlier)
+function flightBefore(rows, minute) {
+  return [...rows].reverse().find(row => row.start <= minute) || rows[rows.length - 1] || null;
+}
+
+// Everything that is wrong with a schedule: [{ text, keys: [blocks in the calendar it is about] }].
+// An empty list means it can be saved.
 function scheduleProblems(plane, schedule) {
-  if (schedule.legs.length === 0) return ["Add at least one flight."];
+  if (schedule.flights.length + schedule.checks.length === 0) {
+    return [{ text: "Add at least one flight or maintenance check.", keys: [] }];
+  }
   const problems = [];
   const code = id => airportCode(AIRPORT_BY_ID[id]);
-  const times = scheduleTimes(plane, schedule);
 
-  times.forEach((row, i) => {
-    const reason = whyCannotFly(plane, { distanceKm: row.distanceKm, aId: row.from, bId: row.to });
-    if (reason) problems.push(`${code(row.from)} - ${code(row.to)}: ${reason}`);
+  schedule.flights.forEach(flight => {
+    const name = `${minutesToTime(flight.time)} ${code(flight.from)} → ${code(flight.to)}`;
+    const km = legTimes(plane, flight.from, flight.to).km;
+    const reason = whyCannotFly(plane, { distanceKm: km, aId: flight.from, bId: flight.to });
+    if (reason) problems.push({ text: `${name}: ${reason}`, keys: itemKeys(flight) });
+    if (!flight.days.some(Boolean)) problems.push({ text: `${name}: choose at least one day.`, keys: itemKeys(flight) });
+  });
 
-    if (row.turnaround < CONFIG.minTurnaroundMinutes) {
-      const earliest = clockText(roundUpToStep(row.arrive + CONFIG.minTurnaroundMinutes));
-      const last = i === times.length - 1;
-      problems.push(last
-        ? `The last flight lands too late: the first flight of the next day needs at least ${CONFIG.minTurnaroundMinutes} min on the ground (earliest ${earliest}).`
-        : `Flight ${i + 2} leaves too early: at least ${CONFIG.minTurnaroundMinutes} min are needed in ${code(row.to)} after landing (earliest ${earliest}).`);
+  // Each flight and the one after it. The same problem on several days is shown once.
+  const pairs = new Map();
+  weekFlights(plane, schedule).forEach(row => {
+    const wrongPlace = row.to !== row.next.from;
+    if (!wrongPlace && row.ground >= CONFIG.minTurnaroundMinutes) return;
+    const key = `${row.flight.id}>${row.next.flight.id}>${wrongPlace}`;
+    if (!pairs.has(key)) pairs.set(key, { row: row, wrongPlace: wrongPlace, days: [], keys: [] });
+    pairs.get(key).days.push(row.next.weekday);
+    pairs.get(key).keys.push(flightKey(row.flight, row.weekday), flightKey(row.next.flight, row.next.weekday));
+  });
+  pairs.forEach(({ row, wrongPlace, days, keys }) => {
+    const next = row.next;
+    const name = `${daysText(days)} ${minutesToTime(next.flight.time)} ${code(next.from)} → ${code(next.to)}`;
+    if (wrongPlace) {
+      problems.push({ keys: keys, text: `${name}: the plane is in ${code(row.to)} then, not in ${code(next.from)}. ` +
+                                      `Add a flight from ${code(row.to)} to ${code(next.from)} before it, or change the days.` });
+    } else {
+      const earliest = minutesToTime(roundUpToStep(row.arrive + CONFIG.minTurnaroundMinutes) % DAY_MIN);
+      problems.push({ keys: keys, text: `${name} leaves too early: the plane lands in ${code(row.to)} at ` +
+                                      `${minutesToTime(row.arrive % DAY_MIN)} and needs at least ` +
+                                      `${CONFIG.minTurnaroundMinutes} min there (earliest ${earliest}).` });
     }
   });
 
-  if (schedule.legs[schedule.legs.length - 1].to !== schedule.base) {
-    problems.push("The last flight must return to the base, so the rotation can repeat.");
-  }
-  if (!schedule.days.some(Boolean)) problems.push("Choose at least one day.");
+  schedule.checks.forEach(check => {
+    if (check.date === undefined || check.nextMs) return;   // nextMs: already planned, waiting for the plane
+    const ms = checkDateMs(check);
+    if (!Number.isFinite(ms)) problems.push({ text: `${checkName(check)}: choose a date.`, keys: [checkKey(check)] });
+    else if (ms < state.clockMs) problems.push({ text: `${checkName(check)}: this date and time have passed.`, keys: [checkKey(check)] });
+  });
   return problems;
 }
 
-// The first moment on or after "ms" where a rotation can start (an operating day, at the start time)
-function startOnOrAfter(schedule, ms) {
+// "Every day", "Mon, Wed, Fri"
+function daysText(weekdays) {
+  if (new Set(weekdays).size === 7) return "Every day";
+  return WEEKDAY_ORDER.filter(wd => weekdays.includes(wd)).map(wd => WEEKDAY_NAMES[wd]).join(", ");
+}
+
+// ---------- From weekdays to real dates (in your computer's time zone, so summer time is right) ----------
+function timeOnDay(ms, daysLater, minutes) {
   const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + daysLater, 0, minutes).getTime();
+}
+
+// The first flight planned at or after "ms": { flight, ms } or null.
+// "accept" can turn flights down, so the search goes on (for up to two weeks).
+function nextFlight(schedule, ms, accept) {
+  const byTime = [...schedule.flights].sort((x, y) => x.time - y.time);
   for (let i = 0; i < 15; i++) {
-    const day = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 0, 0, 0, 0);
-    if (!schedule.days[day.getDay()]) continue;
-    day.setHours(Math.floor(schedule.startMinute / 60), schedule.startMinute % 60, 0, 0);
-    if (day.getTime() >= ms) return day.getTime();
+    const weekday = new Date(timeOnDay(ms, i, 0)).getDay();
+    for (const flight of byTime) {
+      if (!flight.days[weekday]) continue;
+      const at = timeOnDay(ms, i, flight.time);
+      if (at >= ms && (!accept || accept(flight, at))) return { flight: flight, ms: at };
+    }
   }
-  return ms;
+  return null;
+}
+
+function setNextFlight(schedule, next) {
+  schedule.nextId = next ? next.flight.id : null;
+  schedule.nextMs = next ? next.ms : null;
+}
+
+// The first flight the plane can make: it leaves from where the plane is,
+// or there is time to fly there empty first.
+function firstPossibleFlight(plane, schedule) {
+  let place = plane.locationId;
+  let free = state.clockMs;   // when the plane is ready again
+  if (plane.status === "flying") {
+    place = currentLeg(plane).to.id;
+    free += (flightDurationMinutes(plane) - plane.minutesFlown + CONFIG.minTurnaroundMinutes) * 60000;
+  } else if (plane.status === "turnaround") {
+    free += plane.turnaroundLeft * 60000;
+  } else if (plane.status === "maintenance" && plane.maint.job) {
+    free += plane.maint.job.minutesLeft * 60000;
+  }
+  const possible = (flight, at) => flight.from === place ||
+    at >= free + (legTimes(plane, place, flight.from).block + CONFIG.minTurnaroundMinutes) * 60000;
+  return nextFlight(schedule, free, possible) || nextFlight(schedule, free);
 }
 
 // The route between two airports. It is opened if it does not exist yet.
@@ -143,349 +244,126 @@ function setScheduleProblem(plane, text) {
   if (text) toastError("Schedule stopped", `${plane.name}: ${text}`);
 }
 
-// Runs every game step: sends planes off at their scheduled times
+// Runs every game step: starts planned maintenance and sends planes off at their planned times
 function runSchedules() {
   state.planes.forEach(plane => {
     const sched = plane.schedule;
     if (!sched || !sched.enabled || plane.status !== "idle") return;
+    if (startPlannedCheck(plane)) return;
+    if (sched.flights.length === 0) return;
 
-    const leg = scheduleTimes(plane, sched)[sched.index];
-    if (!leg) return;
-
-    const needsFerry = plane.locationId !== leg.from;   // not where the next flight starts
-    if (!needsFerry && state.clockMs < sched.cycleStartMs + leg.depOffset * 60000) {
-      setScheduleProblem(plane, "");
-      return;   // not time yet
+    // Hours behind (after a repair or a check): cancel the missed flights and pick up the timetable again
+    if (!sched.nextMs || state.clockMs > sched.nextMs + CONFIG.scheduleCancelHours * 3600000) {
+      if (sched.nextMs && !sched.problem) {
+        addLog(`${plane.name} was too late for its timetable: the flights it missed are cancelled`);
+      }
+      setNextFlight(sched, firstPossibleFlight(plane, sched));
     }
+    const flight = sched.flights.find(f => f.id === sched.nextId);
+    if (!flight) return;
+
+    const needsFerry = plane.locationId !== flight.from;   // not where the next flight starts
+    const waiting = !needsFerry && state.clockMs < sched.nextMs;
+    if (waiting && !sched.problem) return;
 
     const problem = needsFerry
-      ? scheduleProblem(plane, plane.locationId, leg.from)
-      : scheduleProblem(plane, leg.from, leg.to);
+      ? scheduleProblem(plane, plane.locationId, flight.from)
+      : scheduleProblem(plane, flight.from, flight.to);
     setScheduleProblem(plane, problem);
-    if (problem) return;
+    if (problem || waiting) return;
 
     if (needsFerry) {
-      startFlight(plane, leg.from);   // an empty positioning flight first
+      startFlight(plane, flight.from);   // an empty positioning flight first
       return;
     }
-    plane.routeId = ensureRoute(leg.from, leg.to).id;
+    plane.routeId = ensureRoute(flight.from, flight.to).id;
     startFlight(plane, null);
+    if (plane.status === "flying") {
+      // The times printed in the timetable, shown on the flight info card (flight-info.js)
+      plane.flightSched = {
+        depMs: sched.nextMs,
+        arrMs: sched.nextMs + legTimes(plane, flight.from, flight.to).printed * 60000,
+      };
+      setNextFlight(sched, nextFlight(sched, sched.nextMs + 60000));
+    }
   });
 }
 
-// Called from land(): moves to the next flight and uses the scheduled turnaround time
-function scheduleLanded(plane, landedLeg) {
-  const sched = plane.schedule;
-  if (!sched || !sched.enabled) return;
-  const times = scheduleTimes(plane, sched);
-  const current = times[sched.index];
-  if (!current || current.from !== landedLeg.from.id || current.to !== landedLeg.to.id) return;
+// ---------- Planned maintenance ----------
+function checkName(check) { return `${check.key.toUpperCase()} check`; }
 
-  plane.turnaroundLeft = Math.min(current.turnaround, CONFIG.minTurnaroundMinutes);   // then it waits for the departure time
-  sched.index += 1;
-  if (sched.index >= times.length) {   // the rotation is finished: wait for the next operating day
-    sched.index = 0;
-    sched.cycleStartMs = startOnOrAfter(sched, sched.cycleStartMs + 60000);
+function checkDateMs(check) {
+  return check.date ? new Date(`${check.date}T${minutesToTime(check.time)}:00`).getTime() : NaN;
+}
+
+// "2027-01-14", as date boxes use it
+function dateText(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// The first time on or after "ms" that this check is planned
+function nextCheckMs(check, ms) {
+  if (check.date !== undefined) return checkDateMs(check);
+  for (let i = 0; i < 8; i++) {
+    const at = timeOnDay(ms, i, check.time);
+    if (new Date(at).getDay() === check.day && at >= ms) return at;
   }
+  return ms;
+}
+
+// Starts a planned check if it is time for one. Returns true if the plane went into maintenance.
+// The biggest check goes first, because it includes the smaller ones.
+function startPlannedCheck(plane) {
+  const sched = plane.schedule;
+  const now = state.clockMs;
+  if (!sched.checks.some(check => check.nextMs <= now)) return false;
+  for (const key of ["d", "c", "a"]) {
+    for (const check of sched.checks.filter(c => c.key === key && c.nextMs <= now)) {
+      const once = check.date !== undefined;
+      if (!once && checkProgress(plane, key) < check.at) {
+        check.nextMs = nextCheckMs(check, now + 1);   // not needed yet: look again next week
+        continue;
+      }
+      if (state.money < checkCost(plane, key)) {
+        check.nextMs = now + 24 * 3600000;
+        toastError("Planned maintenance not started",
+          `${plane.name}: not enough money for its ${checkName(check)}. It tries again in 24 hours.`);
+        continue;
+      }
+      if (once) sched.checks = sched.checks.filter(c => c !== check);
+      else check.nextMs = nextCheckMs(check, now + 1);
+      startCheck(plane, key);
+      return true;
+    }
+  }
+  return false;
+}
+
+// When a weekly check will probably be done: the first planned time after enough of the interval is used.
+// Returns a time, or null if the plane has no flights to count with.
+function expectedCheckMs(plane, schedule, check) {
+  const spec = maintSpec(plane).checks[check.key];
+  const since = plane.maint.since[check.key];
+  const rows = weekFlights(plane, schedule);
+  const hoursPerWeek = rows.reduce((sum, row) => sum + row.airborne, 0) / 60;
+  const weeks = [];
+  if (spec.intervalHours && hoursPerWeek) weeks.push((check.at * spec.intervalHours - since.hours) / hoursPerWeek);
+  if (spec.intervalFlights && rows.length) weeks.push((check.at * spec.intervalFlights - since.flights) / rows.length);
+  if (weeks.length === 0) return checkProgress(plane, check.key) >= check.at ? nextCheckMs(check, state.clockMs) : null;
+  return nextCheckMs(check, state.clockMs + Math.max(0, Math.min(...weeks)) * WEEK_MIN * 60000);
 }
 
 // A short line for the aircraft card, or "" if the plane has no schedule
 function scheduleStatusText(plane) {
   const sched = plane.schedule;
   if (!sched) return "";
+  if (sched.flights.length === 0) return "";   // only maintenance is planned
   if (!sched.enabled) return "Schedule paused";
   if (sched.problem) return `Schedule stopped: ${sched.problem}`;
-  const next = scheduleTimes(plane, sched)[sched.index];
+  const next = sched.flights.find(f => f.id === sched.nextId);
   if (!next) return "";
   const code = id => airportCode(AIRPORT_BY_ID[id]);
-  const when = formatStamp(sched.cycleStartMs + next.depOffset * 60000);
   const first = plane.locationId === next.from ? "" : ` (first it flies to ${code(next.from)})`;
-  return `Scheduled: ${code(next.from)} - ${code(next.to)} departs ${when}${first}`;
-}
-
-// ---------- The schedule dialog ----------
-let schedulePlane = null;
-let scheduleDraft = null;
-
-function schEl(tag, className, text) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text !== undefined) el.textContent = text;
-  return el;
-}
-
-function minutesToTime(minutes) {
-  const h = String(Math.floor(minutes / 60) % 24).padStart(2, "0");
-  const m = String(Math.round(minutes) % 60).padStart(2, "0");
-  return `${h}:${m}`;
-}
-
-// A clock time for a minute count from midnight. "+1d" if it is on a later day.
-function clockText(minutes) {
-  const total = Math.round(minutes);
-  const day = Math.floor(total / 1440);
-  return minutesToTime(((total % 1440) + 1440) % 1440) + (day > 0 ? ` +${day}d` : "");
-}
-
-function buildScheduleDialog() {
-  if (document.getElementById("schedule-dialog")) return;
-  const box = document.createElement("div");
-  box.id = "schedule-dialog";
-  box.className = "picker hidden";
-  box.innerHTML = `
-    <div class="picker-box schedule-box">
-      <div class="picker-head"><strong id="sch-title"></strong><button id="sch-x">✕</button></div>
-      <p class="shop-sub">Choose when each flight departs. Times use steps of 5 minutes, like an airline timetable, and the ground time between flights is worked out from them (at least 40 minutes). A departure earlier than the landing means the next day. The plane flies this by itself on the chosen days. Times are in your computer's time, like the clock at the top.</p>
-      <div class="sch-top">
-        <label>Base airport <button id="sch-base"></button></label>
-      </div>
-      <div id="sch-days" class="sch-days"></div>
-      <div id="sch-timeline"></div>
-      <div id="sch-legs"></div>
-      <div class="card-buttons">
-        <button id="sch-add">+ Add flight</button>
-        <button id="sch-return">Return to base</button>
-      </div>
-      <p id="sch-summary"></p>
-      <ul id="sch-problems" class="sch-problems"></ul>
-      <div class="rd-buttons">
-        <button id="sch-save" class="big-btn">Save schedule</button>
-        <button id="sch-toggle"></button>
-        <button id="sch-remove">Remove schedule</button>
-        <button id="sch-close">Close</button>
-      </div>
-    </div>`;
-  document.body.appendChild(box);
-
-  box.addEventListener("click", event => { if (event.target === box) closeScheduleDialog(); });
-  document.addEventListener("keydown", event => { if (event.key === "Escape") closeScheduleDialog(); });
-  document.getElementById("sch-x").addEventListener("click", closeScheduleDialog);
-  document.getElementById("sch-close").addEventListener("click", closeScheduleDialog);
-
-  document.getElementById("sch-base").addEventListener("click", () => {
-    openPicker(airport => { scheduleDraft.base = airport.id; renderScheduleDialog(); }, "Base airport");
-  });
-  document.getElementById("sch-add").addEventListener("click", () => {
-    openPicker(airport => addScheduleLeg(airport.id), "Fly to");
-  });
-  document.getElementById("sch-return").addEventListener("click", () => addScheduleLeg(scheduleDraft.base));
-  document.getElementById("sch-save").addEventListener("click", saveSchedule);
-  document.getElementById("sch-toggle").addEventListener("click", toggleSchedule);
-  document.getElementById("sch-remove").addEventListener("click", removeSchedule);
-}
-
-function openScheduleDialog(plane) {
-  buildScheduleDialog();
-  schedulePlane = plane;
-  scheduleDraft = plane.schedule
-    ? JSON.parse(JSON.stringify(plane.schedule))
-    : { base: plane.locationId, startMinute: 7 * 60, days: [true, true, true, true, true, true, true], legs: [] };
-  document.getElementById("schedule-dialog").classList.remove("hidden");
-  renderScheduleDialog();
-}
-
-function closeScheduleDialog() {
-  const box = document.getElementById("schedule-dialog");
-  if (box) box.classList.add("hidden");
-  schedulePlane = null;
-  scheduleDraft = null;
-}
-
-function addScheduleLeg(toId) {
-  const draft = scheduleDraft;
-  const from = draft.legs.length ? draft.legs[draft.legs.length - 1].to : draft.base;
-  if (toId === from) {
-    toastError("Pick another airport", "A flight has to go to a different airport than it starts from.");
-    return;
-  }
-  const km = Math.round(haversineKm(AIRPORT_BY_ID[from], AIRPORT_BY_ID[toId]));
-  const reason = whyCannotFly(schedulePlane, { distanceKm: km, aId: from, bId: toId });
-  if (reason) {
-    toastError("Can't add this flight", reason);
-    return;
-  }
-
-  // The first flight starts at 07:00. A later flight starts 45 minutes after the previous landing.
-  let time = 7 * 60;
-  if (draft.legs.length > 0) {
-    const times = scheduleTimes(schedulePlane, draft);
-    const arrival = times[times.length - 1].arrive;
-    time = roundUpToStep(arrival + CONFIG.scheduleTurnaroundMinutes) % 1440;
-  }
-  draft.legs.push({ to: toId, time: time });
-  renderScheduleDialog();
-}
-
-function renderScheduleDialog() {
-  const plane = schedulePlane;
-  const draft = scheduleDraft;
-  if (!plane || !draft) return;
-  const code = id => airportCode(AIRPORT_BY_ID[id]);
-  if (draft.legs.length > 0) draft.startMinute = draft.legs[0].time;   // the first flight's time is the start time
-  const times = scheduleTimes(plane, draft);
-
-  document.getElementById("sch-title").textContent = `Schedule: ${plane.name} (${plane.modelName})`;
-  document.getElementById("sch-base").textContent = airportLabel(AIRPORT_BY_ID[draft.base]);
-
-  // Days
-  const daysBox = document.getElementById("sch-days");
-  daysBox.innerHTML = "";
-  WEEKDAY_ORDER.forEach(wd => {
-    const button = schEl("button", "sch-day" + (draft.days[wd] ? " active" : ""), WEEKDAY_NAMES[wd]);
-    button.addEventListener("click", () => { draft.days[wd] = !draft.days[wd]; renderScheduleDialog(); });
-    daysBox.appendChild(button);
-  });
-  const every = schEl("button", "sch-day", "Every day");
-  every.addEventListener("click", () => { draft.days = [true, true, true, true, true, true, true]; renderScheduleDialog(); });
-  daysBox.appendChild(every);
-
-  // The 24 hour timeline: flights in blue, turnarounds in orange
-  const timelineBox = document.getElementById("sch-timeline");
-  timelineBox.innerHTML = "";
-  if (times.length > 0) {
-    const bar = schEl("div", "sch-timeline");
-    const addSegment = (startAbs, duration, cls, label, title) => {
-      let start = startAbs;
-      let left = duration;
-      while (left > 0.01) {
-        const s = start % 1440;
-        const part = Math.min(left, 1440 - s);
-        const seg = schEl("div", `sch-seg ${cls}`);
-        seg.style.left = (s / 1440 * 100) + "%";
-        seg.style.width = (part / 1440 * 100) + "%";
-        seg.title = title;
-        if (part / 1440 > 0.07) seg.textContent = label;
-        bar.appendChild(seg);
-        start += part;
-        left -= part;
-      }
-    };
-    times.forEach(t => {
-      const name = `${code(t.from)} → ${code(t.to)}`;
-      addSegment(t.depart, t.flightMinutes, "seg-flight", name,
-                 `${name}, ${clockText(t.depart)} - ${clockText(t.arrive)}`);
-      addSegment(t.arrive, t.turnaround, "seg-turn", "",
-                 `On the ground in ${code(t.to)}: ${formatHM(t.turnaround)}`);
-    });
-    const axis = schEl("div", "sch-axis");
-    for (let h = 0; h <= 24; h += 3) {
-      const tick = schEl("span", "", String(h % 24).padStart(2, "0"));
-      tick.style.left = (h / 24 * 100) + "%";
-      axis.appendChild(tick);
-    }
-    timelineBox.append(bar, axis);
-  }
-
-  // The flights: departure time (you choose), flight box, turnaround box (worked out)
-  const legsBox = document.getElementById("sch-legs");
-  legsBox.innerHTML = "";
-  times.forEach((t, i) => {
-    const row = schEl("div", "sch-leg");
-    row.appendChild(schEl("span", "sch-num", String(i + 1)));
-
-    const departBox = schEl("span", "sch-cell depart");
-    departBox.appendChild(schEl("span", "", "Departs"));
-    const input = document.createElement("input");
-    input.type = "time";
-    input.step = 300;   // 5 minutes
-    input.value = minutesToTime(draft.legs[i].time);
-    input.addEventListener("change", () => {
-      const [h, m] = input.value.split(":").map(Number);
-      if (!Number.isNaN(h)) draft.legs[i].time = roundToStep(h * 60 + (m || 0)) % 1440;
-      renderScheduleDialog();
-    });
-    departBox.appendChild(input);
-    row.appendChild(departBox);
-
-    row.appendChild(schEl("span", "sch-route", `${code(t.from)} → ${code(t.to)}`));
-
-    const flightBox = schEl("span", "sch-cell flight");
-    flightBox.appendChild(schEl("span", "", `Flight ${formatHM(t.flightMinutes)}`));
-    flightBox.appendChild(schEl("small", "", `lands ${clockText(t.arrive)}`));
-    row.appendChild(flightBox);
-
-    const tooShort = t.turnaround < CONFIG.minTurnaroundMinutes;
-    const turnBox = schEl("span", "sch-cell turn" + (tooShort ? " bad" : ""));
-    turnBox.appendChild(schEl("span", "", "Turnaround"));
-    turnBox.appendChild(schEl("small", "", t.turnaround >= 0 ? formatHM(t.turnaround) : "too short"));
-    row.appendChild(turnBox);
-
-    const remove = schEl("button", "", "✕");
-    remove.title = "Remove this flight";
-    remove.addEventListener("click", () => { draft.legs.splice(i, 1); renderScheduleDialog(); });
-    row.appendChild(remove);
-    legsBox.appendChild(row);
-  });
-
-  // Summary and problems
-  const problems = scheduleProblems(plane, draft);
-  const summary = document.getElementById("sch-summary");
-  if (times.length === 0) {
-    summary.textContent = "Add flights below, starting from the base airport.";
-  } else {
-    const dayNames = draft.days.every(Boolean)
-      ? "every day"
-      : WEEKDAY_ORDER.filter(wd => draft.days[wd]).map(wd => WEEKDAY_NAMES[wd]).join(", ");
-    const away = plane.locationId === draft.base ? ""
-      : ` The plane is at ${code(plane.locationId)}, so it first flies to the base.`;
-    summary.textContent =
-      `${times.length} flights, operating ${dayNames}. ` +
-      `First departure ${formatStamp(startOnOrAfter(draft, state.clockMs))}.${away}`;
-  }
-  const list = document.getElementById("sch-problems");
-  list.innerHTML = "";
-  problems.forEach(text => list.appendChild(schEl("li", "", text)));
-
-  const saved = plane.schedule;
-  document.getElementById("sch-save").disabled = problems.length > 0;
-  document.getElementById("sch-toggle").classList.toggle("hidden", !saved);
-  document.getElementById("sch-toggle").textContent = saved && saved.enabled ? "Pause schedule" : "Resume schedule";
-  document.getElementById("sch-remove").classList.toggle("hidden", !saved);
-}
-
-function saveSchedule() {
-  const plane = schedulePlane;
-  const draft = scheduleDraft;
-  if (!plane || scheduleProblems(plane, draft).length > 0) return;
-
-  draft.startMinute = draft.legs[0].time;
-  draft.legs.forEach((leg, i) => ensureRoute(legFrom(draft, i), leg.to));
-  plane.schedule = {
-    base: draft.base,
-    startMinute: draft.legs[0].time,
-    days: draft.days.slice(),
-    legs: draft.legs.map(leg => ({ to: leg.to, time: leg.time })),
-    enabled: true,
-    index: 0,
-    problem: "",
-    cycleStartMs: startOnOrAfter(draft, state.clockMs),
-  };
-  toastSuccess("Schedule saved",
-    `${plane.name}: ${draft.legs.length} flights, first departure ${formatStamp(plane.schedule.cycleStartMs)}`);
-  closeScheduleDialog();
-  render();
-}
-
-function toggleSchedule() {
-  const plane = schedulePlane;
-  const sched = plane && plane.schedule;
-  if (!sched) return;
-  sched.enabled = !sched.enabled;
-  if (sched.enabled) {   // starts again from the beginning of the rotation
-    sched.index = 0;
-    sched.problem = "";
-    sched.cycleStartMs = startOnOrAfter(sched, state.clockMs);
-  }
-  toastSuccess(sched.enabled ? "Schedule resumed" : "Schedule paused", plane.name);
-  closeScheduleDialog();
-  render();
-}
-
-function removeSchedule() {
-  const plane = schedulePlane;
-  if (!plane || !plane.schedule) return;
-  plane.schedule = null;
-  toastSuccess("Schedule removed", `${plane.name} is under your control again`);
-  closeScheduleDialog();
-  render();
+  return `Scheduled: ${code(next.from)} - ${code(next.to)} departs ${formatStamp(sched.nextMs)}${first}`;
 }

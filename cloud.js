@@ -23,6 +23,67 @@ function savedAtOf(text) {
   try { return JSON.parse(text).savedAt || 0; } catch (error) { return 0; }
 }
 
+// ---------- Smaller cloud saves ----------
+// The save is packed (gzip) before it goes to the cloud, which makes it several times smaller.
+const PACKED_PREFIX = "gz1:";   // marks a packed save; older cloud saves are plain text
+
+async function packSave(text) {
+  if (typeof CompressionStream === "undefined") return text;   // very old browser: save it unpacked
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return PACKED_PREFIX + btoa(binary);
+}
+
+async function unpackSave(data) {
+  if (!data || !data.startsWith(PACKED_PREFIX)) return data;
+  if (typeof DecompressionStream === "undefined") throw new Error("This browser is too old to open the cloud save. Please update it");
+  const bytes = Uint8Array.from(atob(data.slice(PACKED_PREFIX.length)), char => char.charCodeAt(0));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+
+// ---------- Which game is it? ----------
+// Every new game gets its own founding time, so two saves with different times are two different games
+function gameIdOf(text) {
+  try { return JSON.parse(text).state.airline.foundedMs || null; } catch (error) { return null; }
+}
+
+function isOtherGame(textA, textB) {
+  const a = gameIdOf(textA), b = gameIdOf(textB);
+  return a !== null && b !== null && a !== b;
+}
+
+// "12 aircraft, $3,400,000, saved 22 Dec, 18:40"
+function describeSave(text) {
+  const save = JSON.parse(text);
+  const planes = save.state.planes.length;
+  return `${planes} aircraft, $${Math.round(save.state.money).toLocaleString("en-US")}, saved ${formatStamp(save.savedAt)}`;
+}
+
+// Keeps a copy of a save that is about to be replaced.
+// A backup of another game is moved aside first, so it is not lost.
+function keepBackup(text) {
+  const key = SAVE_KEY + "-backup";
+  const old = localStorage.getItem(key);
+  if (old && isOtherGame(old, text)) localStorage.setItem(SAVE_KEY + "-backup-other-game", old);
+  localStorage.setItem(key, text);
+}
+
+// Two different games: the player chooses. Resolves with "local" or "cloud".
+function askWhichGame(localText, cloudText) {
+  return new Promise(resolve => {
+    const choose = result => {
+      showCover("Loading…", []);
+      resolve(result);
+    };
+    showCover("There are two different games on your account. Which one do you want to play? A copy of the other one is kept on this device.", [
+      [`On this device: ${describeSave(localText)}`, () => choose("local")],
+      [`In the cloud: ${describeSave(cloudText)}`, () => choose("cloud")],
+    ]);
+  });
+}
+
 // At the start: takes the newest save from the cloud, if it is newer than the one on this device
 async function syncFromCloud(user) {
   try {
@@ -31,9 +92,15 @@ async function syncFromCloud(user) {
     if (!snap.exists) return "empty";
 
     const remote = snap.data();
+    remote.data = await unpackSave(remote.data);
     const localText = localStorage.getItem(SAVE_KEY);
-    if (remote.data && (remote.savedAt || 0) > savedAtOf(localText || "")) {
-      if (localText) localStorage.setItem(SAVE_KEY + "-backup", localText);   // just in case
+    let useCloud = Boolean(remote.data) && (remote.savedAt || 0) > savedAtOf(localText || "");
+    if (localText && remote.data && isOtherGame(localText, remote.data)) {
+      useCloud = await askWhichGame(localText, remote.data) === "cloud";
+      if (!useCloud) keepBackup(remote.data);
+    }
+    if (useCloud) {
+      if (localText) keepBackup(localText);
       localStorage.setItem(SAVE_KEY, remote.data);
       return "cloud";
     }
@@ -48,25 +115,23 @@ async function syncFromCloud(user) {
 
 // Copies the save of this device to the cloud. The first call takes over the game on this device.
 async function cloudSaveNow() {
-  if (!cloudDoc || cloudBusy || saveBlocked) return;
+  if (!gameReady || !cloudDoc || cloudBusy || saveBlocked) return;
   const text = localStorage.getItem(SAVE_KEY);
   if (!text) return;
-  if (text.length > CLOUD_MAX_CHARS) {
-    if (!cloudError) toastError("Save too big for the cloud", "The game save is too large to copy to the cloud.");
-    cloudError = "the save is too large";
-    setCloudStatus();
-    return;
-  }
-
   cloudBusy = true;
   lastCloudTryMs = Date.now();   // if it fails, the next try is after the normal interval
   const claiming = !cloudClaimed;
   try {
+    const packed = await packSave(text);
+    if (packed.length > CLOUD_MAX_CHARS) {
+      if (!cloudError) toastError("Save too big for the cloud", "The game save is too large to copy to the cloud.");
+      throw new Error("the save is too large");
+    }
     await firebase.firestore().runTransaction(async tx => {
       const snap = await tx.get(cloudDoc);
       if (!claiming && snap.exists && snap.data().sessionId !== SESSION_ID) throw new Error("taken");
       tx.set(cloudDoc, {
-        data: text,
+        data: packed,
         savedAt: savedAtOf(text) || Date.now(),
         sessionId: SESSION_ID,
         version: SAVE_VERSION,
@@ -103,6 +168,13 @@ function cloudDeleteSave() {
 function blockGame() {
   saveBlocked = true;
   setCloudStatus();
+  showCover("This game was opened on another device. Only one device can play at a time.", [
+    ["Play here instead", () => location.reload()],
+  ]);
+}
+
+// Covers the whole page with a message and buttons: [[label, what it does], ...]
+function showCover(message, buttons) {
   let cover = document.getElementById("auth-cover");
   if (!cover) {
     cover = document.createElement("div");
@@ -111,11 +183,74 @@ function blockGame() {
   }
   cover.innerHTML = "";
   const text = document.createElement("div");
-  text.textContent = "This game was opened on another device. Only one device can play at a time.";
-  const button = document.createElement("button");
-  button.textContent = "Play here instead";
-  button.addEventListener("click", () => location.reload());
-  cover.append(text, button);
+  text.textContent = message;
+  cover.append(text, ...buttons.map(([label, action]) => {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.addEventListener("click", action);
+    return button;
+  }));
+}
+
+// ---------- When the save can't be opened ----------
+// Never start a new game then: it would be saved over the real one, here and in the cloud.
+
+// After an update the browser can hold a mix of old and new game files, so fetch them all again
+async function reloadFresh() {
+  const files = [...document.querySelectorAll("script[src]")].map(script => script.src)
+    .filter(src => src.startsWith(location.origin));
+  await Promise.allSettled(files.map(src => fetch(src, { cache: "reload" })));
+  location.reload();
+}
+
+function showCloudUnreachable() {
+  showCover("Your saved game could not be fetched from the cloud, and there is no copy on this device. " +
+            "Check your internet connection and try again.", [["Try again", reloadFresh]]);
+}
+
+function showSaveUnreadable() {
+  showCover("Your saved game could not be opened. It has not been changed. This can happen just after an update.", [
+    ["Try again", reloadFresh],
+    ["Download my save", downloadSave],
+    ["Start a new game", () => {
+      if (!confirm("Start a new game? A copy of the save that could not be opened is kept on this device.")) return;
+      keepBackup(localStorage.getItem(SAVE_KEY));
+      resetGame();
+    }],
+  ]);
+}
+
+function downloadSave() {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([localStorage.getItem(SAVE_KEY)], { type: "application/json" }));
+  link.download = "airline-save.json";
+  link.click();
+}
+
+// ---------- The old address ----------
+// Saves in the browser stay behind at the old address, so the newest one goes to the cloud before the
+// player is sent to the new address. If that fails, the player stays here and nothing is lost.
+async function moveToNewAddress(cloudResult) {
+  const localText = localStorage.getItem(SAVE_KEY);
+  if (localText && cloudResult !== "cloud") {   // "cloud" means the cloud already had the newest save
+    if (!savedAtOf(localText)) {
+      showSaveUnreadable();
+      return;
+    }
+    showCover("The game has a new address. Saving your airline first…", []);
+    resetting = true;   // the game is not loaded here, so saveGame must never write its empty game over the save
+    gameReady = true;   // allows cloudSaveNow
+    await cloudSaveNow();
+    if (!lastCloudOkMs) {
+      showCover("The game has moved to airlinemanagementsimulator.com, but your airline could not be copied to your " +
+                "account yet. Please try again before you go there.", [
+        ["Try again", () => location.reload()],
+        ["Download my save", downloadSave],
+      ]);
+      return;
+    }
+  }
+  location.replace(NEW_ADDRESS);
 }
 
 // ---------- The cloud line in Settings ----------

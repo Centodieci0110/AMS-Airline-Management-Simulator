@@ -45,19 +45,21 @@ function makeUsedListing(model, nowMs, elapsedFraction) {
   const cycles = Math.min(Math.round(cycleLimitOf(model) * 0.92),
                           Math.round(ageYears * perYear * randomBetween(0.7, 1.3)));
   const noise = randomBetween(0.95, 1.05);   // each listing is a little cheaper or dearer than the model's price
-  const price = Number((usedPriceFor(model, cycles) * noise).toPrecision(3));
+  const engineId = randomEngineId(model.id);
+  const price = Number((enginePrice(usedPriceFor(model, cycles), model.id, engineId) * noise).toPrecision(3));
 
   const lifeMs = randomBetween(CONFIG.usedListingDays[0], CONFIG.usedListingDays[1]) * DAY_MS;
-  const listedAtMs = nowMs - lifeMs * elapsedFraction;
+  const listedAtMs = Math.round(nowMs - lifeMs * elapsedFraction);
   return {
     id: model.id + "-" + Math.random().toString(36).slice(2, 8),
     modelId: model.id,
     cycles: cycles,
     ageYears: Math.round(ageYears * 10) / 10,
+    engineId: engineId,
     price: price,
-    noise: noise,
+    noise: Math.round(noise * 10000) / 10000,
     listedAtMs: listedAtMs,
-    expiresAtMs: listedAtMs + lifeMs,
+    expiresAtMs: Math.round(listedAtMs + lifeMs),
   };
 }
 
@@ -204,7 +206,7 @@ let instantDelivery = false;   // dev.js can switch this on: new orders then arr
 // Roughly how many flight hours one cycle is, to fill in the hours of a used plane
 const HOURS_PER_CYCLE = { "Turboprop": 1, "Regional jet": 1.3, "Narrowbody": 1.8, "Widebody": 5 };
 
-// The price a model is worth on the market (used for check and repair costs)
+// The price a model is worth on the market (used for cabin refit costs)
 function referencePrice(model) {
   if (!model || !model.id) return 0;
   const info = marketInfo(model);
@@ -238,8 +240,9 @@ function applyUsedCondition(plane, model, cycles) {
 
 // kind is "new" or "used". For used, listingId is the listing that was clicked.
 // payment (optional): { method: "cash" | "loan" | "lease", months, schedule } (see leasing.js)
+// engineId (new planes only): the engine chosen in the order dialog. A used plane keeps its own.
 // Returns false if nothing was bought.
-function buyAircraft(modelId, kind, listingId, seatConfig, payment) {
+function buyAircraft(modelId, kind, listingId, seatConfig, payment, engineId) {
   const model = PLANE_MODELS.find(m => m.id === modelId);
   const info = marketInfo(model);
   let price, cycles = 0, ageYears = 0;
@@ -251,10 +254,12 @@ function buyAircraft(modelId, kind, listingId, seatConfig, payment) {
     price = listing.price;
     cycles = listing.cycles;
     ageYears = listing.ageYears;
+    engineId = listing.engineId;
   } else {
     if (info.priceNew === null) return false;
-    price = info.priceNew;
+    price = enginePrice(info.priceNew, modelId, engineId);
   }
+  engineId = findEngine(modelId, engineId).id;
   price = Math.round(price);
   const deal = { kind: kind, value: price, ageYears: ageYears };
   const quote = quoteDeal(deal, payment || { method: "cash" });
@@ -281,6 +286,7 @@ function buyAircraft(modelId, kind, listingId, seatConfig, payment) {
     airportId: state.deliveryAirportId,
     orderedAtMs: state.clockMs,
     seatConfig: seatConfig || null,
+    engineId: engineId,
     contractId: contractId,
     deliverAtMs: state.clockMs + hours * HOUR_MS,
   });
@@ -311,6 +317,7 @@ function processDeliveries() {
       airportId: order.airportId,
       price: order.price,
       seatConfig: order.seatConfig,
+      engineId: order.engineId,
       cycles: order.cycles,
       deliveredAt: order.kind === "used"
         ? state.clockMs - order.ageYears * 365.25 * DAY_MS
@@ -345,7 +352,9 @@ function repriceUsedMarket() {
     const [youngest, oldest] = usedAgeRange(model, state.clockMs);
     if (listing.ageYears > oldest + 0.1 || listing.ageYears < youngest - 0.1) return false;
     if (!listing.noise) listing.noise = randomBetween(0.95, 1.05);
-    listing.price = Number((usedPriceFor(model, listing.cycles) * listing.noise).toPrecision(3));
+    if (!listing.engineId) listing.engineId = randomEngineId(model.id);   // listings from before engines were added
+    listing.price = Number((enginePrice(usedPriceFor(model, listing.cycles), model.id, listing.engineId) *
+                            listing.noise).toPrecision(3));
     return true;
   });
 

@@ -3,7 +3,6 @@
 const planeUI = {};          // plane id -> { row: its row on the Routes page, card: its card on the Fleet page }
 const fleetModelEls = {};    // model id -> its card on the Fleet page
 let fleetModelId = null;     // the model whose aircraft are shown (null = the list of models)
-let routeSignature = "";     // changes when routes are opened or closed
 let routeDialogRouteId = null;
 
 // ---------- Small helpers ----------
@@ -58,15 +57,24 @@ function nextCheckText(plane) {
   return `${Math.round(best.hours).toLocaleString()}h to ${letter} check`;
 }
 
+// "Connecting passengers waiting: 12 at OSL, 3 at ARN. " or ""
+function connectingWaitingText(route) {
+  const a = connectingWaiting(route, "a"), b = connectingWaiting(route, "b");
+  if (a + b === 0) return "";
+  return `Connecting passengers waiting: ${a} at ${airportCode(AIRPORT_BY_ID[route.aId])}, ` +
+         `${b} at ${airportCode(AIRPORT_BY_ID[route.bId])}. `;
+}
+
 // The daily demand of a route (each way), split over the cabin classes
 function demandByClass(route) {
-  const total = demandPerDay(route);
-  return DEMAND_CLASSES.map(c => Math.round(total * c.share)).join(" - ");
+  const split = demandSplit(route, demandPerDay(route));
+  return DEMAND_CLASSES.map(c => split[c.id]).join(" - ");
 }
 
 // A short line about what the plane is doing, or "" if it is simply ready
 function planeStatusText(plane) {
   const here = AIRPORT_BY_ID[plane.locationId];
+  if (isHeldAtGate(plane)) return delayStatusText(plane);   // delays.js
   if (plane.status === "flying") {
     const remaining = Math.max(0, flightDurationMinutes(plane) - plane.minutesFlown);
     return `${plane.ferryToId ? "Ferry flight" : "Flying"}, lands in ${formatHM(remaining)}${realTimeNote(remaining)}`;
@@ -91,7 +99,7 @@ function planeStatusText(plane) {
 // The label and state of the Depart button
 function departState(plane) {
   const off = { label: "Depart", enabled: false };
-  if (plane.schedule && plane.schedule.enabled) return { label: "Scheduled", enabled: false };
+  if (scheduleFlies(plane)) return { label: "Scheduled", enabled: false };
   if (plane.status !== "idle") return off;
   if (!getRoute(plane)) return off;
   if (groundedReason(plane)) return { label: "Grounded", enabled: false };
@@ -214,6 +222,8 @@ function buildFleetCard(plane) {
   addField("checks", "Checks used");
   addField("nextCheck", "Next check");
   addField("ratings", "Maintenance / repair rating");
+  addField("parts", "Parts availability");
+  fields.parts.innerHTML = partsBadge(modelOf(plane) || {});
   addField("seats", "Seats");
   addField("engines", "Engines");
   addField("etops", "ETOPS");
@@ -222,7 +232,10 @@ function buildFleetCard(plane) {
 
   const select = document.createElement("select");
   fields.route.appendChild(select);
-  fillRouteSelect(select);
+  showRouteInSelect(select, getRoute(plane));
+  ["pointerenter", "pointerdown", "focus"].forEach(type => {
+    select.addEventListener(type, () => fillRouteSelect(select));
+  });
   select.addEventListener("change", () => changeRoute(plane, select.value));
 
   const card = {
@@ -255,20 +268,36 @@ function buildFleetCard(plane) {
   return card;
 }
 
+function addRouteOption(select, route) {
+  const option = document.createElement("option");
+  option.value = route ? route.id : "";
+  option.textContent = route ? `${route.a} ⇄ ${route.b} (${route.distanceKm} km)` : "No route";
+  select.appendChild(option);
+}
+
+// A closed dropdown only holds the plane's own route. Hundreds of aircraft times hundreds of
+// routes would be far too many options to build at once, and that made the game freeze.
+function showRouteInSelect(select, route) {
+  const value = route ? route.id : "";
+  if (select.value === value && select.options.length > 0) return;
+  if (![...select.options].some(option => option.value === value)) {
+    select.innerHTML = "";
+    addRouteOption(select, route);
+    select.dataset.routes = "";   // the full list has to be made again
+  }
+  select.value = value;
+}
+
+// The full list of routes, made just before the player opens the dropdown
 function fillRouteSelect(select) {
+  const signature = state.routes.map(r => r.id).join(",") || "none";
+  if (select.dataset.routes === signature) return;
   const current = select.value;
   select.innerHTML = "";
-  const none = document.createElement("option");
-  none.value = "";
-  none.textContent = "No route";
-  select.appendChild(none);
-  state.routes.forEach(route => {
-    const option = document.createElement("option");
-    option.value = route.id;
-    option.textContent = `${route.a} ⇄ ${route.b} (${route.distanceKm} km)`;
-    select.appendChild(option);
-  });
+  addRouteOption(select, null);
+  state.routes.forEach(route => addRouteOption(select, route));
   select.value = current;
+  select.dataset.routes = signature;
 }
 
 // Called once when the game starts
@@ -403,8 +432,8 @@ function renderFleetCard(plane, card) {
   card.reg.textContent = plane.name;
   card.status.textContent = planeStatusText(plane) || `Parked at ${airportLabel(here)}`;
 
-  if (card.select.value !== (plane.routeId || "")) card.select.value = plane.routeId || "";
-  const scheduled = Boolean(plane.schedule && plane.schedule.enabled);
+  showRouteInSelect(card.select, getRoute(plane));
+  const scheduled = scheduleFlies(plane);
   card.select.disabled = !idle || scheduled;
 
   const f = card.fields;
@@ -421,7 +450,7 @@ function renderFleetCard(plane, card) {
   f.nextCheck.textContent = nextCheckText(plane);
   f.ratings.textContent = `${spec.maintRating}/10 · ${spec.repairRating}/10`;
   f.seats.textContent = seatText(plane);
-  f.engines.textContent = "Not chosen";
+  setTextIfChanged(f.engines, engineText(plane));
   f.etops.textContent = etopsLabel(plane.modelId);
   f.value.textContent = `$${sellValue(plane).toLocaleString()}`;
 
@@ -484,29 +513,6 @@ function renderRouteRow(plane, row) {
   row.depart.disabled = !dep.enabled;
   row.ground.textContent = plane.grounded ? "Unground" : "Ground";
   row.ground.disabled = plane.status === "flying";
-}
-
-function renderPlane(plane) {
-  const ui = planeUI[plane.id];
-  if (!ui) return;
-  renderRouteRow(plane, ui.row);
-  renderFleetCard(plane, ui.card);
-}
-
-// The route dropdowns on the Fleet page need a new list whenever routes are opened or closed
-function refreshRouteOptions() {
-  const signature = state.routes.map(r => r.id).join(",");
-  if (signature === routeSignature) return;
-  routeSignature = signature;
-  Object.values(planeUI).forEach(ui => fillRouteSelect(ui.card.select));
-}
-
-// Called from render() after all planes
-function renderPages() {
-  refreshRouteOptions();
-  renderFleetModels();
-  document.getElementById("routes-empty").classList.toggle("hidden", state.planes.some(p => getRoute(p)));
-  renderRouteDialog();
 }
 
 // ---------- The New Route dialog ----------
@@ -585,7 +591,10 @@ function openRouteDialog(plane) {
     <p class="rd-places"></p>
     <p class="rd-facts"></p>
     <p class="rd-etops"></p>
-    <p>Ticket price: $<input class="rd-price" type="number" min="1"></p>
+    <h3 class="info-heading">Ticket prices</h3>
+    <table class="demand-table rd-prices"><tr><th>Class</th><th>Your price</th><th>Normal</th><th></th></tr></table>
+    <div class="card-buttons"><button class="rd-normal">Set all to normal prices</button></div>
+    <p class="hint">Each class has its own price. Higher prices bring fewer passengers right away, and if they stay high for weeks, even fewer. Business and first class care less about price than economy.</p>
     <p class="rd-live"></p>
     <p class="rd-planes"></p>
     <div class="rd-buttons">
@@ -596,16 +605,54 @@ function openRouteDialog(plane) {
   box.querySelector(".rd-title").textContent = `${airportCode(A)} ⇄ ${airportCode(B)}`;
   box.querySelector(".rd-places").textContent = `${airportLabel(A)} ⇄ ${airportLabel(B)}`;
   box.querySelector(".rd-facts").textContent =
-    `${route.distanceKm} km · base demand ${formatDemand(route.demand)} passengers per day each way · ` +
-    `base ticket price $${route.basePrice}`;
+    `${route.distanceKm} km · ${formatDemand(demandPerDay(route))} passengers per day each way today · ` +
+    `normal economy price $${route.basePrice}`;
   box.querySelector(".rd-etops").textContent = etopsRouteText(plane, route);
 
-  const price = box.querySelector(".rd-price");
-  price.value = route.ticketPrice;
-  price.addEventListener("change", () => {
-    route.ticketPrice = Math.max(1, Math.round(Number(price.value)) || route.basePrice);
-    price.value = route.ticketPrice;
-    toastSuccess("Ticket price updated", `${route.a} ⇄ ${route.b}: $${route.ticketPrice}`);
+  // One row per class: your price (you can change it), the normal price and how far from normal it is
+  const table = box.querySelector(".rd-prices");
+  const pctCells = {};
+  const inputs = {};
+  const showPct = id => {
+    const pct = Math.round(routePrice(route, id) / normalClassPrice(route, id) * 100);
+    pctCells[id].textContent = `${pct}%`;
+    pctCells[id].className = pct > 100 ? "row-bad" : pct < 100 ? "row-good" : "";
+  };
+  DEMAND_CLASSES.forEach(c => {
+    const tr = document.createElement("tr");
+    const name = document.createElement("td");
+    name.textContent = c.name;
+    const cell = document.createElement("td");
+    cell.append("$");
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "1";
+    input.className = "rd-price";
+    input.value = routePrice(route, c.id);
+    input.addEventListener("change", () => {
+      const value = Math.round(Number(input.value));
+      setRoutePrice(route, c.id, value >= 1 ? value : normalClassPrice(route, c.id));
+      input.value = routePrice(route, c.id);
+      showPct(c.id);
+      toastSuccess("Ticket price updated", `${route.a} ⇄ ${route.b}, ${c.name.toLowerCase()}: $${routePrice(route, c.id).toLocaleString()}`);
+      render();
+    });
+    cell.appendChild(input);
+    inputs[c.id] = input;
+    const normal = document.createElement("td");
+    normal.textContent = `$${normalClassPrice(route, c.id).toLocaleString()}`;
+    pctCells[c.id] = document.createElement("td");
+    tr.append(name, cell, normal, pctCells[c.id]);
+    table.appendChild(tr);
+    showPct(c.id);
+  });
+  box.querySelector(".rd-normal").addEventListener("click", () => {
+    CLASS_IDS.forEach(id => {
+      setRoutePrice(route, id, normalClassPrice(route, id));
+      inputs[id].value = routePrice(route, id);
+      showPct(id);
+    });
+    toastSuccess("Normal prices", `${route.a} ⇄ ${route.b}: ${classPriceText(route)}`);
     render();
   });
 
@@ -647,6 +694,7 @@ function renderRouteDialog() {
     `Demand at this price: ${formatDemand(demandPerDay(route))} passengers per day each way ` +
     `(${classNames}: ${demandByClass(route)}). ` +
     `Waiting now, ${route.a}: ${waitingByClass(route.waiting.a)}, ${route.b}: ${waitingByClass(route.waiting.b)}. ` +
+    connectingWaitingText(route) +
     `Ticket prices: ${classPriceText(route)}.`;
   const names = state.planes.filter(p => p.routeId === route.id).map(p => p.name);
   box.querySelector(".rd-planes").textContent =

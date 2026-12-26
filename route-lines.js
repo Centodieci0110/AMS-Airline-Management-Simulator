@@ -1,10 +1,11 @@
 // ---------- All your routes on the map ----------
 // Every route you fly (opened routes and the flights in your schedules) is drawn as a thin
-// gray dashed line. Settings can switch the lines off. Clicking a line opens a small window
-// with the aircraft that fly it, how often, and the demand.
+// gray dashed line. Clicking a line opens a small window with the aircraft that fly it,
+// how often, and the demand. Settings can switch the lines off: then only the plane whose
+// flight info card is open shows its flight line (map.js).
 
 let routeLineLayer = null;      // all the route lines, in a group so they can be hidden at once
-let routeLinesSignature = "";   // what the lines were last drawn from, so they are only redrawn after a change
+const routeLinesDrawn = {};     // route key -> its lines on the map, so only new or closed routes are redrawn
 
 // The key for the route between two airports, the same in both directions
 function routePairKey(idA, idB) {
@@ -17,11 +18,8 @@ function routePairsOnMap() {
   state.routes.forEach(r => { pairs[routePairKey(r.aId, r.bId)] = [r.aId, r.bId]; });
   state.planes.forEach(plane => {
     const sched = plane.schedule;
-    if (!sched || !sched.legs) return;
-    sched.legs.forEach((leg, i) => {
-      const from = legFrom(sched, i);
-      if (from && leg.to && from !== leg.to) pairs[routePairKey(from, leg.to)] = [from, leg.to];
-    });
+    if (!sched) return;
+    sched.flights.forEach(f => { pairs[routePairKey(f.from, f.to)] = [f.from, f.to]; });
   });
   return pairs;
 }
@@ -41,12 +39,13 @@ function updateRouteLines() {
   if (!show) return;
 
   const pairs = routePairsOnMap();
-  const signature = Object.keys(pairs).sort().join(",");
-  if (signature === routeLinesSignature) return;
-  routeLinesSignature = signature;
-
-  routeLineLayer.clearLayers();
-  Object.values(pairs).forEach(([idA, idB]) => {
+  Object.keys(routeLinesDrawn).forEach(key => {   // routes that are gone
+    if (pairs[key]) return;
+    routeLinesDrawn[key].forEach(line => routeLineLayer.removeLayer(line));
+    delete routeLinesDrawn[key];
+  });
+  Object.entries(pairs).forEach(([key, [idA, idB]]) => {   // new routes
+    if (routeLinesDrawn[key]) return;
     const A = AIRPORT_BY_ID[idA], B = AIRPORT_BY_ID[idB];
     if (!A || !B) return;
     const points = greatCircleLine([A, B]).points;
@@ -59,6 +58,7 @@ function updateRouteLines() {
     hit.on("mouseout", () => line.setStyle(MAP_STYLE.routeLine));
     routeLineLayer.addLayer(line);
     routeLineLayer.addLayer(hit);
+    routeLinesDrawn[key] = [line, hit];
   });
 }
 
@@ -71,21 +71,24 @@ function routeOperations(idA, idB) {
   const out = [];
   state.planes.forEach(plane => {
     const sched = plane.schedule;
-    const rows = sched && sched.legs && sched.legs.length > 0
-      ? scheduleTimes(plane, sched).filter(r => routePairKey(r.from, r.to) === routePairKey(idA, idB))
-      : [];
+    const flights = (sched ? sched.flights : [])
+      .filter(f => routePairKey(f.from, f.to) === routePairKey(idA, idB))
+      .sort((x, y) => x.time - y.time);
 
-    if (rows.length > 0) {
-      const days = sched.days.filter(Boolean).length;
+    if (flights.length > 0) {
       const perDay = { ab: 0, ba: 0 };
-      rows.forEach(r => { perDay[r.from === idA ? "ab" : "ba"] += days / 7; });
+      flights.forEach(f => { perDay[f.from === idA ? "ab" : "ba"] += f.days.filter(Boolean).length / 7; });
+      const daysOf = f => WEEKDAY_ORDER.filter(d => f.days[d]);
+      const allDays = WEEKDAY_ORDER.filter(d => flights.some(f => f.days[d]));
+      const sameDays = flights.every(f => daysOf(f).length === allDays.length);
       out.push({
         plane, scheduled: true, enabled: sched.enabled && !sched.problem, perDay,
-        days: WEEKDAY_ORDER.filter(d => sched.days[d]).map(d => WEEKDAY_NAMES[d]),
-        times: rows.map(r => `${airportCode(AIRPORT_BY_ID[r.from])} ${clockText(r.depart)} → ` +
-                             `${airportCode(AIRPORT_BY_ID[r.to])} ${clockText(r.arrive)}`),
+        days: allDays.map(d => WEEKDAY_NAMES[d]),
+        times: flights.map(f => `${airportCode(AIRPORT_BY_ID[f.from])} ${minutesToTime(f.time)} → ` +
+          `${airportCode(AIRPORT_BY_ID[f.to])} ${clockText(f.time + legTimes(plane, f.from, f.to).printed)}` +
+          (sameDays ? "" : ` (${daysText(daysOf(f))})`)),
       });
-    } else if (route && plane.routeId === route.id && !sched) {
+    } else if (route && plane.routeId === route.id && !(sched && sched.flights.length > 0)) {
       // Flown by hand: how many round trips would fit in a day at most
       const A = AIRPORT_BY_ID[idA], B = AIRPORT_BY_ID[idB];
       const block = flightProfile(plane, A, B, route.distanceKm).block;
@@ -127,7 +130,7 @@ function openMapRouteDialog(idA, idB) {
   const r = s.route;
 
   w.line(`${airportLabel(A)} ⇄ ${airportLabel(B)}`);
-  w.line(`${r.distanceKm.toLocaleString()} km · ticket price $${r.ticketPrice}`);
+  w.line(`${r.distanceKm.toLocaleString()} km · ticket prices ${classPriceText(r)}`);
 
   // ----- Flights -----
   const ops = routeOperations(idA, idB);
@@ -175,7 +178,8 @@ function openMapRouteDialog(idA, idB) {
   w.table(["Class", "Passengers / day", "Ticket"],
           s.perClass.map(c => [c.name, formatDemand(c.pax), `$${c.price.toLocaleString()}`]));
   if (s.existing && r.waiting) {
-    w.line(`Waiting now: ${codeA} ${waitingByClass(r.waiting.a)}, ${codeB} ${waitingByClass(r.waiting.b)}.`, "hint");
+    w.line(`Waiting now: ${codeA} ${waitingByClass(r.waiting.a)}, ${codeB} ${waitingByClass(r.waiting.b)}. ` +
+           connectingWaitingText(r), "hint");
   }
 
   // ----- Money made so far -----
@@ -186,6 +190,10 @@ function openMapRouteDialog(idA, idB) {
     w.line(`${stats.flights} flights · revenue $${stats.income.toLocaleString()} · ` +
            `costs $${stats.costs.toLocaleString()} · ${formatMoney(profit)} ` +
            `(${formatMoney(Math.round(profit / stats.flights))} per flight)`);
+    if (stats.arrivals > 0) {
+      w.line(`On time: ${Math.round((stats.onTime || 0) / stats.arrivals * 100)}% of ${stats.arrivals} flights ` +
+             `(landed at most ${DELAY_SETTINGS.onTimeMinutes} min late).`, "hint");
+    }
   }
 
   dialog.querySelector("#mr-more").onclick = () => {
