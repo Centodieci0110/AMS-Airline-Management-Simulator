@@ -184,7 +184,7 @@ const PLANE_MODELS = [
   { id: "A20N", name: "Airbus A320neo",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 180, speedKmh: 833, price: 150000, rangeKm: 6400,  minRunwayM: 2050, fuelBurnKgPerHour: 2100,  built: 2537   },
   { id: "A21N", name: "Airbus A321neo",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 833, price: 150000, rangeKm: 6500,  minRunwayM: 2350, fuelBurnKgPerHour: 2300,  built: 2050   },
   { id: "A22N", name: "Airbus A321LR",    manufacturer: "Airbus",  category: "Narrowbody",   seats: 206, speedKmh: 833, price: 150000, rangeKm: 7400,  minRunwayM: 2500, fuelBurnKgPerHour: 2350,  built: 240    },
-  { id: "A23N", name: "Airbus A321XLR",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 833, price: 150000, rangeKm: 8700,  minRunwayM: 2550, fuelBurnKgPerHour: 2400,  built: 51     },
+  { id: "A23N", name: "Airbus A321XLR",   manufacturer: "Airbus",  category: "Narrowbody",   seats: 220, speedKmh: 833, price: 150000, rangeKm: 8700,  minRunwayM: 2510, fuelBurnKgPerHour: 2400,  built: 51     },
 
   { id: "A332", name: "Airbus A330-200",  manufacturer: "Airbus",  category: "Widebody",     seats: 406, speedKmh: 871, price: 300000, rangeKm: 13200, minRunwayM: 2750, fuelBurnKgPerHour: 5900,  built: 662   },
   { id: "A333", name: "Airbus A330-300",  manufacturer: "Airbus",  category: "Widebody",     seats: 440, speedKmh: 871, price: 300000, rangeKm: 11700, minRunwayM: 2850, fuelBurnKgPerHour: 6000,  built: 786   },
