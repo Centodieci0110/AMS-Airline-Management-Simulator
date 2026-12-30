@@ -9,7 +9,6 @@
     width: var(--wide-page);
   }
   .shop-filters { grid-template-columns: repeat(4, 1fr); }
-  .shop-photo { height: 200px; }
 }
 @media (min-width: 3000px) and (min-height: 501px) and (not (pointer: coarse)) {
   :root { --wide-page: 1760px; }
