@@ -136,7 +136,7 @@ body:not(.dark) .icon-btn .icon img { filter: invert(1); }
 
 .shop-photo {
   position: relative;
-  height: 140px;
+  aspect-ratio: 12 / 5;   /* low enough for the page, high enough to show the whole plane */
   margin-bottom: 0.5rem;
   border-radius: 6px;
   overflow: hidden;
