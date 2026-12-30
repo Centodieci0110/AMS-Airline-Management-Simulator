@@ -364,7 +364,8 @@ function buildPages() {
     const img = root.querySelector("img");
     img.alt = model.name;
     img.addEventListener("error", () => { img.style.display = "none"; });
-    img.src = model.image || `images/${model.id}.jpg`;
+    img.loading = "lazy";   // only load the photo when the card is on screen
+    img.src = model.image || `images/aircraft/${model.id}.jpg`;
     root.addEventListener("click", () => openFleetModel(model.id));
 
     document.getElementById("fleet-model-list").appendChild(root);
