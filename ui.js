@@ -41,7 +41,7 @@ function buildShop() {
     item.innerHTML = `
       <div class="shop-photo">
         <span class="shop-photo-fallback">✈️</span>
-        <img loading="lazy" src="images/aircraft/${model.id}.jpg" alt="${model.name}" onerror="this.style.display='none'">
+        <img loading="lazy" src="${aircraftPhoto(model.id)}" alt="${model.name}" onerror="this.style.display='none'">
       </div>
       <h3>${model.name}</h3>
       <p class="shop-sub">${model.manufacturer} · ${model.category}</p>
