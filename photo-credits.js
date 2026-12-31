@@ -60,6 +60,7 @@ const PHOTO_CREDITS = [
   ["B762.jpg", "BY-SA 2.0", "Eddie Maloney", "MAXjet 767-200 (2313986798).jpg"],
   ["B763.jpg", "GFDL 1.2", "Alan Lebeda", "AeroSvit Ukrainian Airlines Boeing 767-300ER UR-VVT PRG 2009-5-17.png"],
   ["B764.jpg", "GFDL 1.2", "Jon Proctor", "Boeing 767-400ER Rollout Proctor.jpg"],
+  ["B772.jpg", "BY-SA 3.0", "Ken Fielding (flickr.com/photos/kenfielding)", "EI-UNW B777-222ER Transaero PMI 27MAY12 (7281524412).jpg"],
   ["B773.jpg", "GFDL 1.2", "Paul Spijkers", "Transaero Boeing 777-300 Spijkers.jpg"],
   ["B779.jpg", "BY-SA 4.0", "Mztourist", "Boeing 777X at Dubai Airshow 2021.jpg"],
   ["B788.jpg", "BY-SA 3.0", "Ken Fielding (flickr.com/photos/kenfielding)", "N1020K (ET-AOQ) B787-860 Boeing(Ethiopian) PAE 12JUL12 (7559326136).jpg"],
