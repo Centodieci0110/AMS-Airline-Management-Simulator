@@ -972,7 +972,179 @@ const AIRCRAFT_PHOTOS = {};
 function assignPhoto(file, ids) { ids.forEach(id => { AIRCRAFT_PHOTOS[id] = file; }); }
 function aircraftPhoto(modelId) { return `images/aircraft/${AIRCRAFT_PHOTOS[modelId] || modelId + ".jpg"}`; }
 
-assignPhoto("A21N.jpg", ["A22N", "A23N"]);   // A321LR and A321XLR
+
+assignPhoto("AT43.jpg", ["AT42", "AT43", "AT47", "AT44"]);
+assignPhoto("AT45.jpg", ["AT45"]);
+assignPhoto("AT46.jpg", ["AT46"]);
+
+assignPhoto("AT72.jpg", ["AT72", "AT73"]);
+assignPhoto("AT75.jpg", ["AT75"]);
+assignPhoto("AT76.jpg", ["AT76"]);
+
+
+assignPhoto("BCS1.jpg", ["BCS1"]);
+assignPhoto("BCS3.jpg", ["BCS3"]);
+
+assignPhoto("A30B.jpg", ["A30B", "A30E", "A30C", "A30D", "A30G"]);
+assignPhoto("A306.jpg", ["A306", "A308"]);
+
+assignPhoto("A313.jpg", ["A312", "A313"]);
+
+assignPhoto("A318.jpg", ["A318"]);
+
+assignPhoto("A319.jpg", ["A319", "A322"]);
+
+assignPhoto("A320.jpg", ["A320"]);
+
+assignPhoto("A321.jpg", ["A321", "A323"]);
+
+assignPhoto("A19N.jpg", ["A19N"]);
+
+assignPhoto("A20N.jpg", ["A20N"]);
+
+assignPhoto("A21N.jpg", ["A21N", "A22N", "A23N"]);
+
+assignPhoto("A332.jpg", ["A332"]);
+assignPhoto("A333.jpg", ["A333"]);
+
+assignPhoto("A338.jpg", ["A338"]);
+assignPhoto("A339.jpg", ["A339"]);
+
+assignPhoto("A342.jpg", ["A342"]);
+assignPhoto("A343.jpg", ["A343"]);
+assignPhoto("A345.jpg", ["A345"]);
+assignPhoto("A346.jpg", ["A346"]);
+
+assignPhoto("A359.jpg", ["A359", "A351", "A352"]);
+assignPhoto("A35K.jpg", ["A35K", "A353"]);
+
+assignPhoto("A388.jpg", ["A388"]);
+
+
+assignPhoto("B703.jpg", ["B701", "B703", "B704", "B705", "B706"]);
+
+assignPhoto("B712.jpg", ["B712"]);
+
+assignPhoto("B720.jpg", ["B720"]);
+
+assignPhoto("B722.jpg", ["B721", "B722", "B723"]);
+
+assignPhoto("B731.jpg", ["B731", "B732"]);
+assignPhoto("B733.jpg", ["B733"]);
+assignPhoto("B734.jpg", ["B734"]);
+assignPhoto("B735.jpg", ["B735"]);
+assignPhoto("B736.jpg", ["B736"]);
+assignPhoto("B737.jpg", ["B737"]);
+assignPhoto("B738.jpg", ["B738"]);
+assignPhoto("B739.jpg", ["B739", "B39A"]);
+
+assignPhoto("B741.jpg", ["B741", "B74A", "B74B", "B742", "B74D"]);
+assignPhoto("B74C.jpg", ["B74C"]);
+assignPhoto("B743.jpg", ["B743"]);
+assignPhoto("B744.jpg", ["B744", "B74E"]);
+assignPhoto("B748.jpg", ["B748"]);
+
+assignPhoto("B752.jpg", ["B752"]);
+assignPhoto("B753.jpg", ["B753"]);
+
+assignPhoto("B762.jpg", ["B762", "B76A"]);
+assignPhoto("B763.jpg", ["B763", "B76B"]);
+assignPhoto("B764.jpg", ["B764"]);
+
+assignPhoto("B772.jpg", ["B772", "B77A", "B77B"]);
+assignPhoto("B773.jpg", ["B773", "B77C"]);
+assignPhoto("B779.jpg", ["B778", "B779"]);
+
+assignPhoto("B788.jpg", ["B788"]);
+assignPhoto("B789.jpg", ["B789"]);
+assignPhoto("B78X.jpg", ["B78X"]);
+
+
+assignPhoto("B462.jpg", ["B461", "B462"]);
+assignPhoto("B463.jpg", ["B463"]);
+
+
+assignPhoto("BE99.jpg", ["BE20", "BE99"]);
+assignPhoto("B35I.jpg", ["B350", "B35I"]);
+assignPhoto("B19D.jpg", ["B19C", "B19D"]);
+
+
+assignPhoto("CRJ1.jpg", ["CRJ1", "CR1L", "CRJ2", "CR2L"]);
+assignPhoto("CRJ7.jpg", ["CRJ5", "CRJ7", "CR7E", "CR71", "CR7R", "CR72", "CR73"]);
+assignPhoto("CRJ9.jpg", ["CRJ9", "CR9E", "CR9L"]);
+assignPhoto("CRJX.jpg", ["CRJX", "CRJE", "CRJL"]);
+
+
+assignPhoto("C208.jpg", ["C208", "C2GC", "C2EX"]);
+assignPhoto("C408.jpg", ["C408"]);
+
+
+assignPhoto("DH6A.jpg", ["DH6A", "DH6B"]);
+assignPhoto("DH6C.jpg", ["DH6C"]);
+assignPhoto("DH6D.jpg", ["DH6D"]);
+
+assignPhoto("DH7A.jpg", ["DH7A", "DH7B"]);
+
+assignPhoto("DH8A.jpg", ["DH8A", "DH8E", "DH8B"]);
+assignPhoto("DH8C.jpg", ["DH8C"]);
+assignPhoto("DH8D.jpg", ["DH8D"]);
+
+
+assignPhoto("D873.jpg", ["D810", "D820", "D830", "D840", "D850", "D861", "D862", "D863", "D871", "D872", "D873"]);
+
+
+assignPhoto("E110.jpg", ["E110", "E111", "E112", "E113"]);
+assignPhoto("E120.jpg", ["E120", "E121"]);
+
+assignPhoto("E135.jpg", ["E135", "E135"]);
+assignPhoto("E140.jpg", ["E140", "E141"]);
+assignPhoto("E145.jpg", ["E145", "E146", "E147", "E148", "E149", "E150", "E151"]);
+
+assignPhoto("E170.jpg", ["E170", "E171", "E172", "E173"]);
+assignPhoto("E175.jpg", ["E175", "E176", "E177", "E178"]);
+assignPhoto("E190.jpg", ["E190", "E191", "E192"]);
+assignPhoto("E195.jpg", ["E195", "E196", "E197"]);
+
+assignPhoto("E275.jpg", ["E275"]);
+assignPhoto("E290.jpg", ["E290"]);
+assignPhoto("E295.jpg", ["E295"]);
+
+
+assignPhoto("SW46.jpg", ["SW46", "SW47", "SW43"]);
+
+
+assignPhoto("F271.jpg", ["FH27", "F271", "F272", "F275"]);
+
+assignPhoto("F281.jpg", ["F281", "F282", "F283", "F284"]);
+
+assignPhoto("FO50.jpg", ["FO50"]);
+assignPhoto("FO70.jpg", ["FO70"]);
+assignPhoto("F100.jpg", ["F100"]);
+
+
+assignPhoto("D228.jpg", ["D228", "D229"]);
+assignPhoto("D328.jpg", ["D328", "D329"]);
+assignPhoto("J328.jpg", ["J328"]);
+
+
+assignPhoto("L110.jpg", ["L101", "L105", "L110", "L115", "L120", "L125", "L150"]);
+
+
+assignPhoto("D921.jpg", ["D911", "D912", "D914", "D915", "D921", "D931", "D932", "D933", "D934", "D941", "D951"]);
+
+assignPhoto("DC10.jpg", ["D110", "D115", "D130", "D13E", "D140", "D14D"]);
+
+assignPhoto("MD11.jpg", ["MD11", "MD1E"]);
+
+assignPhoto("MD82.jpg", ["MD81", "MD82", "MD87"]);
+assignPhoto("MD83.jpg", ["MD83", "MD88"]);
+
+
+assignPhoto("SF34.jpg", ["SF34", "SF3B", "SF3P"]);
+assignPhoto("SF20.jpg", ["SF20"]);
+
+
+
 
 // ---------- Production years (used aircraft can only be as old as the model really is) ----------
 // built(first delivery year, last delivery year or null if still produced, [model ids])
@@ -995,38 +1167,51 @@ built(2009, null, ["AT76"]);
 
 // Airbus
 built(2016, null, ["BCS1", "BCS3"]);
+
 built(1973, 1980, ["A30B", "A30E"]);
 built(1976, 1980, ["A30C"]);
 built(1979, 1980, ["A30D"]);
 built(1980, 1984, ["A30G"]);
 built(1984, 1988, ["A306"]);
 built(1988, 2007, ["A308"]);
+
 built(1983, 1988, ["A312"]);
 built(1985, 1998, ["A313"]);
+
 built(2003, 2013, ["A318"]);
+
 built(1996, 2021, ["A319"]);
 built(2003, 2008, ["A322"]);
+
 built(1989, 2021, ["A320"]);
+
 built(1994, 2003, ["A321"]);
 built(1997, 2021, ["A323"]);
+
+built(2019, null, ["A19N"]);
+
 built(2016, null, ["A20N"]);
+
 built(2017, null, ["A21N"]);
 built(2018, null, ["A22N"]);
-built(2019, null, ["A19N"]);
 built(2024, null, ["A23N"]);
+
 built(1998, 2019, ["A332"]);
 built(1993, 2020, ["A333"]);
 built(2020, null, ["A339"]);
 built(2018, null, ["A338"]);
+
 built(1993, 1997, ["A342"]);
 built(1993, 2008, ["A343"]);
 built(2003, 2012, ["A345"]);
 built(2002, 2010, ["A346"]);
+
 built(2014, null, ["A359"]);
 built(2018, null, ["A351"]);
 built(2018, 2018, ["A352"]);
 built(2018, null, ["A35K"]);
 built(2026, null, ["A353"]);
+
 built(2007, 2021, ["A388"]);
 
 
