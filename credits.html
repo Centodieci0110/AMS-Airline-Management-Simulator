@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Airline Sim: Photo credits</title>
+  <!-- Browser tab icon (all sizes made from the big AMS picture) -->
+  <link rel="icon" type="image/png" sizes="16x16" href="images/favicon/favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="images/favicon/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="images/favicon/favicon-192.png">
+  <link rel="apple-touch-icon" href="images/favicon/apple-touch-icon.png">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 1.5rem 1rem; background: #14181d; color: #e6e6e6; font-family: sans-serif; line-height: 1.5; }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { font-weight: normal; font-size: 1.6rem; }
+    a { color: #7fb4ff; }
+    .hint { color: #9aa3ad; }
+    .credit { display: flex; gap: 0.8rem; align-items: center; padding: 0.6rem; margin-bottom: 0.5rem; border-radius: 10px; background: #1c2026; }
+    .credit img { flex: none; width: 96px; height: 54px; object-fit: cover; border-radius: 6px; background: #2a3038; }
+    .credit div { min-width: 0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Photo credits</h1>
+    <p>Thank you to the photographers who share their aircraft photos on Wikimedia Commons.</p>
+    <p class="hint">The photos were made smaller, and the game cuts off their edges. The changed photos keep the licence of the original.
+      Airline and manufacturer names and logos belong to their owners. This game is not connected to or supported by them or the photographers.</p>
+    <div id="list"></div>
+  </main>
+  <script src="photo-credits.js"></script>
+  <script>
+    PHOTO_CREDITS.forEach(([file, license, author, page]) => {
+      const row = document.createElement("div");
+      row.className = "credit";
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = "";
+      img.src = "images/aircraft/" + file;
+      const text = document.createElement("div");
+      const link = (label, url) => {
+        const a = document.createElement(url ? "a" : "span");
+        if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; }
+        a.textContent = label;
+        return a;
+      };
+      const [name, url] = PHOTO_LICENSES[license] || [license, ""];
+      const title = page.replace(/\.[a-z]+$/i, "");
+      text.append(link(title, "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(page.replaceAll(" ", "_"))),
+                  document.createElement("br"), "Photo: " + author + " · ", link(name, url));
+      row.append(img, text);
+      document.getElementById("list").appendChild(row);
+    });
+  </script>
+</body>
+</html>

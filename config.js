@@ -965,6 +965,15 @@ assignIcon("B742.png", ["B741", "B74A", "B74B", "B74C", "B742", "B74D", "B743", 
 // Which way your icons point: 0 = up. If they point right use -90, left 90, down 180.
 const PLANE_ICON_ROTATION_DEG = 0;
 
+// ---------- Aircraft photos on the shop and Fleet cards ----------
+// A model uses images/aircraft/<its id>.jpg by itself, so A20N gets A20N.jpg without a line here.
+// To let other models use the same photo, add a line: assignPhoto("file in images/aircraft", [model ids that use it])
+const AIRCRAFT_PHOTOS = {};
+function assignPhoto(file, ids) { ids.forEach(id => { AIRCRAFT_PHOTOS[id] = file; }); }
+function aircraftPhoto(modelId) { return `images/aircraft/${AIRCRAFT_PHOTOS[modelId] || modelId + ".jpg"}`; }
+
+assignPhoto("A21N.jpg", ["A22N", "A23N"]);   // A321LR and A321XLR
+
 // ---------- Production years (used aircraft can only be as old as the model really is) ----------
 // built(first delivery year, last delivery year or null if still produced, [model ids])
 const PRODUCTION_YEARS = {};
