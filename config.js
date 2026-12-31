@@ -1137,7 +1137,7 @@ assignPhoto("L110.jpg", ["L101", "L105", "L110", "L115", "L120", "L125", "L150"]
 
 assignPhoto("D921.jpg", ["D911", "D912", "D914", "D915", "D921", "D931", "D932", "D933", "D934", "D941", "D951"]);
 
-assignPhoto("DC10.jpg", ["D110", "D115", "D130", "D13E", "D140", "D14D"]);
+assignPhoto("D130.jpg", ["D110", "D115", "D130", "D13E", "D140", "D14D"]);
 
 assignPhoto("MD11.jpg", ["MD11", "MD1E"]);
 
