@@ -1036,7 +1036,12 @@ assignPhoto("B735.jpg", ["B735"]);
 assignPhoto("B736.jpg", ["B736"]);
 assignPhoto("B737.jpg", ["B737"]);
 assignPhoto("B738.jpg", ["B738"]);
-assignPhoto("B739.jpg", ["B739", "B39A"]);
+assignPhoto("B739.jpg", ["B739", "B73A"]);
+
+assignPhoto("B37M.jpg", ["B37M"]);
+assignPhoto("B38M.jpg", ["B38M", "B3AM"]);
+assignPhoto("B39M.jpg", ["B39M"]);
+assignPhoto("B3XM.jpg", ["B3XM"]);
 
 assignPhoto("B741.jpg", ["B741", "B74A", "B74B", "B742", "B74D"]);
 assignPhoto("B74C.jpg", ["B74C"]);
@@ -1072,7 +1077,7 @@ assignPhoto("B19D.jpg", ["B19C", "B19D"]);
 assignPhoto("CRJ1.jpg", ["CRJ1", "CR1L", "CRJ2", "CR2L"]);
 assignPhoto("CRJ7.jpg", ["CRJ5", "CRJ7", "CR7E", "CR71", "CR7R", "CR72", "CR73"]);
 assignPhoto("CRJ9.jpg", ["CRJ9", "CR9E", "CR9L"]);
-assignPhoto("CRJX.jpg", ["CRJX", "CRJE", "CRJL"]);
+assignPhoto("CRJX.jpg", ["CRJX", "CRXR", "CRXL"]);
 
 
 assignPhoto("C208.jpg", ["C208", "C2GC", "C2EX"]);
@@ -1096,7 +1101,7 @@ assignPhoto("D873.jpg", ["D810", "D820", "D830", "D840", "D850", "D861", "D862",
 assignPhoto("E110.jpg", ["E110", "E111", "E112", "E113"]);
 assignPhoto("E120.jpg", ["E120", "E121"]);
 
-assignPhoto("E135.jpg", ["E135", "E135"]);
+assignPhoto("E135.jpg", ["E135", "E136"]);
 assignPhoto("E140.jpg", ["E140", "E141"]);
 assignPhoto("E145.jpg", ["E145", "E146", "E147", "E148", "E149", "E150", "E151"]);
 
@@ -1138,6 +1143,8 @@ assignPhoto("MD11.jpg", ["MD11", "MD1E"]);
 
 assignPhoto("MD82.jpg", ["MD81", "MD82", "MD87"]);
 assignPhoto("MD83.jpg", ["MD83", "MD88"]);
+
+assignPhoto("MD90.jpg", ["MD90", "MD9E"]);
 
 
 assignPhoto("SF34.jpg", ["SF34", "SF3B", "SF3P"]);
