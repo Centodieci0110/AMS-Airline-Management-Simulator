@@ -95,7 +95,7 @@ authReady.then(async user => {
     document.getElementById("auth-cover").remove();
     buildCloudUi();
     if (cloudResult === "failed") {
-      toastError("Cloud save unavailable", cloudError);
+      toastSystem(false, "Cloud save unavailable", cloudError);
     } else {
       saveGame();
       cloudSaveNow();   // the first cloud save takes over the game on this device

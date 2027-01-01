@@ -99,9 +99,12 @@ function checkMinutes(plane, key) {
          staffCheckTimeFactor(plane);   // too few mechanics: it takes longer (staff.js)
 }
 
+// The condition of the airframe: "100.0%" is like new, "0.0%" is worn out (the opposite of wear)
+function conditionText(plane) { return `${(100 - plane.maint.wear).toFixed(1)}%`; }
+
 // Returns "" if the plane may fly, otherwise the reason it is grounded
 function groundedReason(plane) {
-  if (plane.grounded) return "Grounded by you";
+  if (plane.grounded) return "parked by you";
   if (plane.maint.cycles >= maintSpec(plane).cycleLimit) {
     return "It has reached its pressurization cycle limit";
   }
@@ -118,7 +121,7 @@ function maintenanceSummary(plane) {
   const m = plane.maint;
   const spec = maintSpec(plane);
   const due = ["a", "c", "d"].filter(key => checkProgress(plane, key) >= 1).map(key => key.toUpperCase());
-  let text = `Wear ${Math.round(m.wear)}% · ${m.cycles.toLocaleString()} of ${spec.cycleLimit.toLocaleString()} cycles`;
+  let text = `Airframe condition ${conditionText(plane)} · ${m.cycles.toLocaleString()} of ${spec.cycleLimit.toLocaleString()} cycles`;
   if (lifeFraction(plane) >= 0.9) text += " · near end of life";
   if (due.length > 0) text += ` · ${due.join(", ")} check due`;
   return text;
@@ -137,7 +140,7 @@ function checkText(plane, key) {
   }
   const progress = checkProgress(plane, key);
   let flag = "";
-  if (progress >= 1 + CONFIG.checkTolerance) flag = " - OVERDUE, grounded";
+  if (progress >= 1 + CONFIG.checkTolerance) flag = " - OVERDUE, out of service";
   else if (progress >= 1) flag = " - DUE";
   return `${key.toUpperCase()} check: ${Math.round(progress * 100)}% (${parts.join(", ")})${flag}`;
 }
@@ -336,7 +339,7 @@ function renderMaintenanceRow(plane, els) {
     els.job.value = 100 - (m.job.minutesLeft / m.job.totalMinutes) * 100;
   } else {
     const grounded = groundedReason(plane);
-    setTextIfChanged(els.state, grounded ? `Grounded: ${grounded}` : "In service");
+    setTextIfChanged(els.state, grounded ? `Out of service: ${grounded}` : "In service");
     els.job.value = 0;
   }
 
@@ -352,7 +355,7 @@ function renderMaintenanceRow(plane, els) {
   els.seatButton.disabled = plane.status !== "idle";
 
   setTextIfChanged(els.info,
-    `Wear ${Math.round(m.wear)}% · cycles ${m.cycles.toLocaleString()} / ${spec.cycleLimit.toLocaleString()} ` +
+    `Airframe condition ${conditionText(plane)} · cycles ${m.cycles.toLocaleString()} / ${spec.cycleLimit.toLocaleString()} ` +
     `(${Math.round(lifeFraction(plane) * 100)}% of life) · maintenance rating ${spec.maintRating}/10 · ` +
     `repair cost rating ${spec.repairRating}/10 · age cost factor ×${ageFactor(plane).toFixed(2)}`);
 }

@@ -181,159 +181,74 @@ function startRefit(plane, config) {
   return true;
 }
 
-// ---------- The cabin editor: a bar with 3 handles, and fine-tuning buttons ----------
-// Handle positions are in cabin space: 0 to capacity.
-// handle 0 = economy | premium, handle 1 = premium | business, handle 2 = business | first
-function boundsFromConfig(config, capacity) {
-  const premium = (config.premium || 0) * spaceOf("premium");
-  const business = (config.business || 0) * spaceOf("business");
-  const first = (config.first || 0) * spaceOf("first");
-  const b0 = capacity - (premium + business + first);
-  return [b0, b0 + premium, b0 + premium + business];
-}
-
-function configFromBounds(bounds, capacity) {
-  const spaces = [bounds[1] - bounds[0], bounds[2] - bounds[1], capacity - bounds[2]];
-  const config = {};
-  UPGRADE_IDS.forEach((id, k) => {
-    config[id] = Math.max(0, Math.round(spaces[k] / spaceOf(id)));
-  });
-  return fitSeatConfig(capacity, config);
-}
-
+// ---------- The cabin editor: a map of the cabin (cabin-map.js), and buttons to add or remove rows ----------
 // Builds the editor inside "container". onChange(config) is called on every change.
-function buildCabinEditor(container, capacity, startConfig, onChange) {
+function buildCabinEditor(container, modelId, capacity, startConfig, onChange) {
   let config = fitSeatConfig(capacity, startConfig);
-  let bounds = boundsFromConfig(config, capacity);
 
   container.innerHTML = `
-    <div class="cabin-bar">
-      <div class="cabin-segments"></div>
-      <div class="cabin-handles"></div>
-    </div>
+    <div class="cabin-map"></div>
     <div class="cabin-rows"></div>
     <p class="cabin-total"></p>`;
-  const bar = container.querySelector(".cabin-bar");
+  const map = container.querySelector(".cabin-map");
   const rowsBox = container.querySelector(".cabin-rows");
   const totalText = container.querySelector(".cabin-total");
 
-  const segments = CLASS_IDS.map(id => {
-    const el = document.createElement("div");
-    el.className = `cabin-seg seg-${id}`;
-    el.innerHTML = "<span></span>";
-    container.querySelector(".cabin-segments").appendChild(el);
-    return el;
-  });
-  const handles = [0, 1, 2].map(() => {
-    const el = document.createElement("div");
-    el.className = "cabin-handle";
-    container.querySelector(".cabin-handles").appendChild(el);
-    return el;
-  });
-
   const counts = {};
-  CLASS_IDS.forEach(id => {
+  const buttons = [];
+  // First class on top, like the order in the cabin from the nose
+  [...CLASS_IDS].reverse().forEach(id => {
+    const layout = cabinLayout(modelId, capacity, id);
     const row = document.createElement("div");
     row.className = "cabin-row";
     row.innerHTML = `<span class="cabin-swatch seg-${id}"></span>
-      <span class="cabin-name">${classDef(id).name}</span>
+      <span class="cabin-name">${classDef(id).name} <small>${layout}</small></span>
       <span class="cabin-count"></span>
       <span class="cabin-btns"></span>`;
     counts[id] = row.querySelector(".cabin-count");
-    const buttons = row.querySelector(".cabin-btns");
+    const box = row.querySelector(".cabin-btns");
     if (id === "economy") {
-      buttons.textContent = "the rest of the cabin";
+      box.textContent = "the rest of the cabin";
     } else {
       [-5, -1, 1, 5].forEach(delta => {
         const button = document.createElement("button");
         button.textContent = delta > 0 ? `+${delta}` : `−${-delta}`;
-        button.addEventListener("click", () => nudge(id, delta));
-        buttons.appendChild(button);
+        button.title = `${delta > 0 ? "Add" : "Remove"} ${Math.abs(delta)} row${Math.abs(delta) === 1 ? "" : "s"}`;
+        button.setAttribute("aria-label", `${button.title}: ${classDef(id).name}`);
+        button.addEventListener("click", () => {
+          config = withRows(id, delta);
+          draw();
+          onChange(config);
+        });
+        buttons.push({ button: button, id: id, delta: delta });
+        box.appendChild(button);
       });
     }
     rowsBox.appendChild(row);
   });
 
+  // The seats after adding or removing whole rows of one class. Economy takes or gives the space.
+  // Older cabins can have a half-filled last row: the first press makes it a whole one.
+  function withRows(id, delta) {
+    const across = seatsAcross(cabinLayout(modelId, capacity, id));
+    const others = UPGRADE_IDS.filter(o => o !== id).reduce((sum, o) => sum + config[o] * spaceOf(o), 0);
+    const mostRows = Math.floor((capacity - others + 1e-9) / spaceOf(id) / across);
+    const now = config[id] / across;
+    const rows = delta > 0 ? Math.min(mostRows, Math.floor(now) + delta) : Math.max(0, Math.ceil(now) + delta);
+    if (delta > 0 && rows <= now) return config;   // no room for another row
+    return fitSeatConfig(capacity, Object.assign({}, config, { [id]: rows * across }));
+  }
+
   function draw() {
-    const edges = [0, bounds[0], bounds[1], bounds[2], capacity];
-    segments.forEach((el, k) => {
-      const width = (edges[k + 1] - edges[k]) / capacity * 100;
-      const seats = config[CLASS_IDS[k]];
-      el.style.left = (edges[k] / capacity * 100) + "%";
-      el.style.width = width + "%";
-      el.firstChild.textContent = width >= 9 && seats > 0 ? seats : "";
+    map.innerHTML = cabinMapHtml(modelId, capacity, config);
+    CLASS_IDS.forEach(id => {
+      const rows = Math.ceil(config[id] / seatsAcross(cabinLayout(modelId, capacity, id)));
+      counts[id].textContent = id === "economy" || !rows
+        ? `${config[id]} seats` : `${rows} row${rows === 1 ? "" : "s"} · ${config[id]} seats`;
     });
-    handles.forEach((el, i) => { el.style.left = (bounds[i] / capacity * 100) + "%"; });
-    CLASS_IDS.forEach(id => { counts[id].textContent = config[id]; });
+    buttons.forEach(b => { b.button.disabled = sameSeatConfig(withRows(b.id, b.delta), config); });
     totalText.textContent = `Total: ${totalSeats(config)} seats (the cabin has room for ${capacity} economy seats)`;
   }
-
-  // Moves a handle. The handles beside it are pushed along, so they never cross.
-  function moveHandle(i, value) {
-    bounds[i] = Math.min(capacity, Math.max(0, value));
-    for (let j = i + 1; j < 3; j++) bounds[j] = Math.max(bounds[j], bounds[i]);
-    for (let j = i - 1; j >= 0; j--) bounds[j] = Math.min(bounds[j], bounds[i]);
-    config = configFromBounds(bounds, capacity);
-    draw();
-    onChange(config);
-  }
-
-  // The fine-tuning buttons: change one class, economy takes or gives the space
-  function nudge(id, delta) {
-    const others = UPGRADE_IDS.filter(o => o !== id)
-      .reduce((sum, o) => sum + config[o] * spaceOf(o), 0);
-    const most = Math.floor((capacity - others + 1e-9) / spaceOf(id));
-    const next = Math.max(0, Math.min(most, config[id] + delta));
-    config = fitSeatConfig(capacity, Object.assign({}, config, { [id]: next }));
-    bounds = boundsFromConfig(config, capacity);
-    draw();
-    onChange(config);
-  }
-
-  // Dragging: press near a handle (or anywhere on the bar) and drag.
-  // If several handles sit on the same spot, the direction you drag decides which one moves.
-  let drag = null;
-  function positionOf(event) {
-    const rect = bar.getBoundingClientRect();
-    return { x: (event.clientX - rect.left) / rect.width * capacity, width: rect.width };
-  }
-
-  bar.addEventListener("pointerdown", event => {
-    const { x, width } = positionOf(event);
-    let nearest = 0;
-    bounds.forEach((b, i) => { if (Math.abs(b - x) < Math.abs(bounds[nearest] - x)) nearest = i; });
-    const group = [0, 1, 2].filter(i => Math.abs(bounds[i] - bounds[nearest]) < 1e-6);
-    const onHandle = Math.abs(bounds[nearest] - x) / capacity * width < 14;
-    drag = {
-      group: group,
-      chosen: group.length === 1 ? group[0] : null,
-      startClientX: event.clientX,
-      offset: onHandle ? bounds[nearest] - x : 0,
-    };
-    bar.setPointerCapture(event.pointerId);
-    event.preventDefault();
-    if (drag.chosen !== null && !onHandle) moveHandle(drag.chosen, x);   // clicking the bar jumps the nearest handle
-  });
-
-  bar.addEventListener("pointermove", event => {
-    if (!drag) return;
-    if (drag.chosen === null) {
-      const dx = event.clientX - drag.startClientX;
-      if (Math.abs(dx) < 3) return;
-      drag.chosen = dx < 0 ? drag.group[0] : drag.group[drag.group.length - 1];
-    }
-    moveHandle(drag.chosen, positionOf(event).x + drag.offset);
-  });
-
-  function endDrag() {
-    if (!drag) return;
-    drag = null;
-    bounds = boundsFromConfig(config, capacity);   // snap the handles to whole seats
-    draw();
-    onChange(config);
-  }
-  bar.addEventListener("pointerup", endDrag);
-  bar.addEventListener("pointercancel", endDrag);
 
   draw();
   return { getConfig: () => Object.assign({}, config) };
@@ -343,7 +258,7 @@ function buildCabinEditor(container, capacity, startConfig, onChange) {
 let cabinDialogOptions = null;
 let cabinEditor = null;
 
-// options: title, note, capacity, config, summary(config), confirmLabel(config),
+// options: title, note, modelId, capacity, config, summary(config), confirmLabel(config),
 //          canConfirm(config), onConfirm(config) (return false to keep the dialog open)
 function openCabinDialog(options) {
   let box = document.getElementById("cabin-dialog");
@@ -378,7 +293,7 @@ function openCabinDialog(options) {
   cabinDialogOptions = options;
   document.getElementById("cabin-title").textContent = options.title;
   document.getElementById("cabin-note").textContent = options.note || "";
-  cabinEditor = buildCabinEditor(document.getElementById("cabin-editor"),
+  cabinEditor = buildCabinEditor(document.getElementById("cabin-editor"), options.modelId,
                                  options.capacity, options.config, refreshCabinDialog);
   // Optional extra part under the seating (the payment chooser when ordering)
   const extra = document.getElementById("cabin-extra");
@@ -416,6 +331,7 @@ function openOrderCabin(modelId) {
   openCabinDialog({
     title: `Order a new ${model.name}`,
     note: "Choose the seating, the engines and how to pay. Premium seats take more space than economy seats, so the plane gets fewer seats in total.",
+    modelId: model.id,
     capacity: model.seats,
     config: defaultSeatConfig(model.seats),
     summary: config => `${totalSeats(config)} seats · delivery ${formatDeliveryRange(range)}`,
@@ -445,6 +361,7 @@ function openRefitDialog(plane) {
   openCabinDialog({
     title: `Change seating: ${plane.name}`,
     note: "The plane is out of service while the cabin is rebuilt. The cost and time depend on how much of the cabin changes.",
+    modelId: plane.modelId,
     capacity: plane.seatCapacity,
     config: plane.seatConfig,
     summary: config => sameSeatConfig(config, plane.seatConfig)

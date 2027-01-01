@@ -89,7 +89,7 @@ function planeStatusText(plane) {
   const scheduledText = scheduleStatusText(plane);
   if (scheduledText) return scheduledText;
   const reason = groundedReason(plane);
-  if (reason) return plane.grounded ? "Grounded by you" : `Grounded: ${reason}`;
+  if (reason) return `Out of service: ${reason}`;
   if (getRoute(plane) && !isAtRouteEnd(plane)) {
     return `Parked at ${airportCode(here)}, away from its route`;
   }
@@ -98,13 +98,13 @@ function planeStatusText(plane) {
   return "";
 }
 
-// The label and state of the Depart button
+// The label and state of the Dispatch button
 function departState(plane) {
-  const off = { label: "Depart", enabled: false };
+  const off = { label: "Dispatch", enabled: false };
   if (scheduleFlies(plane)) return { label: "Scheduled", enabled: false };
   if (plane.status !== "idle") return off;
   if (!getRoute(plane)) return off;
-  if (groundedReason(plane)) return { label: "Grounded", enabled: false };
+  if (groundedReason(plane)) return { label: "Out of service", enabled: false };
 
   if (!isAtRouteEnd(plane)) {
     // Parked away from the route: the next step is an empty ferry flight
@@ -113,16 +113,16 @@ function departState(plane) {
     return { label: `Ferry to ${airportCode(target)}`, enabled: true };
   }
   if (crewProblem(plane, currentLeg(plane))) return { label: "No crew", enabled: false };
-  return { label: "Depart", enabled: true };
+  return { label: "Dispatch", enabled: true };
 }
 
-// The Ground button: the plane stays on the ground until you let it fly again
+// The "Take out of service" button: the plane stays parked until you put it back in service
 function toggleGround(plane) {
   if (plane.status === "flying") return;
   plane.grounded = !plane.grounded;
-  addLog(plane.grounded ? `${plane.name} was grounded` : `${plane.name} may fly again`);
-  toastSuccess(plane.grounded ? "Aircraft grounded" : "Aircraft released",
-               plane.grounded ? `${plane.name} will stay on the ground` : `${plane.name} may fly again`);
+  addLog(plane.grounded ? `${plane.name} was taken out of service` : `${plane.name} is back in service`);
+  toastSuccess(plane.grounded ? "Out of service" : "Back in service",
+               plane.grounded ? `${plane.name} stays parked until you put it back in service` : `${plane.name} can fly again`);
   render();
 }
 
@@ -201,8 +201,8 @@ function buildRouteRow(plane) {
       <div class="rr-status"></div>
     </div>
     <div class="rr-buttons">
-      <button class="rr-depart">Depart</button>
-      <button class="rr-ground">Ground</button>
+      <button class="rr-depart">Dispatch</button>
+      <button class="rr-ground">Take out of service</button>
     </div>`;
 
   const row = {
@@ -266,7 +266,7 @@ function buildFleetCard(plane) {
   addField("delivered", "Delivered");
   addField("hours", "Flight hours");
   addField("cycles", "Pressurization cycles");
-  addField("wear", "Wear");
+  addField("wear", "Airframe condition");
   addField("checks", "Checks used");
   addField("nextCheck", "Next check");
   addField("ratings", "Maintenance / repair rating");
@@ -509,7 +509,7 @@ function renderFleetCard(plane, card) {
   }));
   setTextIfChanged(f.hours, `${Math.floor(m.hours).toLocaleString()} h`);
   setTextIfChanged(f.cycles, `${m.cycles.toLocaleString()} / ${spec.cycleLimit.toLocaleString()} (${Math.round(lifeFraction(plane) * 100)}%)`);
-  setTextIfChanged(f.wear, `${m.wear.toFixed(1)}%`);
+  setTextIfChanged(f.wear, conditionText(plane));
   setTextIfChanged(f.checks, `${percent("a")} · ${percent("c")} · ${percent("d")}`);
   setTextIfChanged(f.nextCheck, nextCheckText(plane));
   setTextIfChanged(f.ratings, `${spec.maintRating}/10 · ${spec.repairRating}/10`);
@@ -566,7 +566,7 @@ function renderRouteRow(plane, row) {
 
   setTextIfChanged(row.reg, plane.name);
   setTextIfChanged(row.demand, route ? `Demand ${demandByClass(route)}` : "Ferry flight");
-  setTextIfChanged(row.wear, `${plane.maint.wear.toFixed(1)}% wear - ${nextCheckText(plane)}`);
+  setTextIfChanged(row.wear, `Condition ${conditionText(plane)} - ${nextCheckText(plane)}`);
   setTextIfChanged(row.codes, codes);
   setTextIfChanged(row.time, formatHM(minutes));
   setTextIfChanged(row.status, planeStatusText(plane));
@@ -574,7 +574,7 @@ function renderRouteRow(plane, row) {
   const dep = departState(plane);
   setTextIfChanged(row.depart, dep.label);
   row.depart.disabled = !dep.enabled;
-  setTextIfChanged(row.ground, plane.grounded ? "Unground" : "Ground");
+  setTextIfChanged(row.ground, plane.grounded ? "Put back in service" : "Take out of service");
   row.ground.disabled = plane.status === "flying";
 }
 

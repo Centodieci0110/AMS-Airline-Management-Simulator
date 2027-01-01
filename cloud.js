@@ -124,7 +124,7 @@ async function cloudSaveNow() {
   try {
     const packed = await packSave(text);
     if (packed.length > CLOUD_MAX_CHARS) {
-      if (!cloudError) toastError("Save too big for the cloud", "The game save is too large to copy to the cloud.");
+      if (!cloudError) toastSystem(false, "Save too big for the cloud", "The game save is too large to copy to the cloud.");
       throw new Error("the save is too large");
     }
     await firebase.firestore().runTransaction(async tx => {
@@ -139,12 +139,16 @@ async function cloudSaveNow() {
     });
     cloudClaimed = true;
     lastCloudOkMs = Date.now();
+    if (cloudError) toastSystem(true, "Cloud save works again", "Your game is copied to your account again.");
     cloudError = "";
-    if (claiming) toastSuccess("Cloud save on", "Your game is saved to your account and opens on your other devices.");
+    if (claiming) toastSystem(true, "Cloud save on", "Your game is saved to your account and opens on your other devices.");
   } catch (error) {
     if (error.message === "taken") blockGame();
     else {
       console.error("Cloud save failed:", error);
+      if (!cloudError && error.message !== "the save is too large") {
+        toastSystem(false, "Cloud save failed", "Check your internet connection. Your game is still saved on this device.");
+      }
       cloudError = error.message || String(error);
     }
   } finally {
