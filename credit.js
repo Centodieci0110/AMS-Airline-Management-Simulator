@@ -1,6 +1,6 @@
 // ---------- Credit rating ----------
 // Like the real rating agencies, the game gives your airline a credit score (0 to 100)
-// and a letter rating (AAA is the best, D is in default). It is worked out again once
+// and a credit rating from 1 to 10 (10 is the best, 1 is close to bankrupt). It is worked out again once
 // a game day from five parts:
 //   Payments: paying leases and loans on time. Missed payments and repossessions cost
 //             points that slowly fade (half after CONFIG.credit.penaltyHalfLifeDays).
@@ -59,7 +59,7 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 // Operating profit and revenue so far (the same lines as the Finance panel)
 function operatingTotals() {
   const f = state.finance;
-  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0);
+  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0) + (f.bankInterest || 0);
   return { revenue: f.income, profit: f.income - costs };
 }
 
@@ -72,7 +72,7 @@ function leaseLiability() {
 
 // What leases, loans and hubs cost per month right now
 function monthlyObligations() {
-  let total = totalHubDailyCost() * 30.44;
+  let total = totalHubDailyCost() * 30.44 + bankMonthlyInterest();
   state.contracts.forEach(c => {
     total += c.payment * MONTH_MS / PAY_SCHEDULES[c.schedule].ms;
   });
@@ -94,7 +94,7 @@ function creditParts() {
   const payments = overdue ? 0 : Math.max(0, C.maxPayments * record - penalty);
 
   // Debt compared to what the airline owns. Leased planes count on both sides.
-  const debt = loanBalanceTotal() + leaseLiability();
+  const debt = loanBalanceTotal() + leaseLiability() + bankState().drawn + Math.max(0, -state.money);
   let assets = Math.max(0, state.money);
   state.planes.forEach(plane => { assets += sellValue(plane); });
   state.contracts.forEach(x => { if (!x.planeId) assets += x.value * CONFIG.resaleFraction; });
@@ -114,10 +114,15 @@ function creditParts() {
     profitPoints = C.maxProfit * clamp01((margin - C.badMarginPct) / (C.goodMarginPct - C.badMarginPct));
   }
 
-  // Cash buffer
+  // Cash buffer. Like real analysts, count what the bank would still give you (unused
+  // overdraft and credit line) as cash too. Uses the limits the bank set last time.
+  const bank = bankState();
+  const unusedOverdraft = Math.max(0, (bank.overdraftLimit || 0) - Math.max(0, -state.money));
+  const unusedLine = Math.max(0, (bank.creditLimit || 0) - bank.drawn);
+  const liquid = Math.max(0, state.money) + unusedOverdraft + unusedLine;
   const perMonth = monthlyObligations();
-  const cashMonths = perMonth > 0 ? Math.max(0, state.money) / perMonth : (state.money > 0 ? Infinity : 0);
-  const cashPoints = state.money < 0 ? 0 : C.maxCash * clamp01(cashMonths / C.goodCashMonths);
+  const cashMonths = perMonth > 0 ? liquid / perMonth : (liquid > 0 ? Infinity : 0);
+  const cashPoints = C.maxCash * clamp01(cashMonths / C.goodCashMonths);
 
   // History: airline age and flights flown, half each
   const ageDays = Math.max(0, (now - (state.airline && state.airline.foundedMs || now)) / DAY_MS);
@@ -142,12 +147,11 @@ function computeCredit(announce) {
   c.score = score;
   c.parts = parts;
   c.rating = ratingForScore(score).rating;
-  if (announce && before && before !== c.rating) {
-    const order = CONFIG.creditRatings.map(r => r.rating);
-    const up = order.indexOf(c.rating) < order.indexOf(before);
-    addLog(`Credit rating ${up ? "upgraded" : "downgraded"} from ${before} to ${c.rating} (score ${score})`);
-    (up ? toastSuccess : toastError)(`Credit rating ${up ? "upgraded" : "downgraded"}`,
-      `From ${before} to ${c.rating}. ${up ? "New loans and leases get better terms." : "New loans and leases get worse terms."}`);
+  if (announce && typeof before === "number" && before !== c.rating) {
+    const up = c.rating > before;
+    addLog(`Credit rating ${up ? "up" : "down"} from ${before}/10 to ${c.rating}/10 (score ${score})`);
+    (up ? toastSuccess : toastError)(`Credit rating ${up ? "up" : "down"}: ${c.rating}/10`,
+      `It was ${before}/10. ${up ? "New loans and leases get better terms." : "New loans and leases get worse terms."}`);
   }
 }
 
@@ -177,7 +181,7 @@ function renderCreditPanel() {
     `<span>${label}</span><span>${part.points.toFixed(1)} / ${part.max} · ${detail}</span>`;
 
   const margin = p.profit.margin === null ? "no revenue in the last 30 days" : `${p.profit.margin.toFixed(1)}% margin (30 days)`;
-  const cash = !Number.isFinite(p.cash.months) ? "no payments due" : `covers ${p.cash.months.toFixed(1)} months of payments`;
+  const cash = !Number.isFinite(p.cash.months) ? "no payments due" : `cash and unused bank limits cover ${p.cash.months.toFixed(1)} months of payments`;
   const payments = p.payments.overdue
     ? "a payment is unpaid right now"
     : `${p.payments.onTime} paid on time` + (p.payments.penalty > 0.05 ? ` · -${p.payments.penalty.toFixed(1)} for missed payments` : "");
@@ -187,7 +191,7 @@ function renderCreditPanel() {
 
   box.innerHTML = `
     <div class="credit-head">
-      <span class="credit-letter credit-${terms.rating.replace(/[^A-Z]/g, "")}">${terms.rating}</span>
+      <span class="credit-letter credit-r${terms.rating}">${terms.rating}<small>/10</small></span>
       <span>Score ${c.score} / 100<br><small class="shop-sub">Reviewed once a day</small></span>
     </div>
     <div class="specs">
@@ -202,6 +206,8 @@ function renderCreditPanel() {
       <span>Down payment</span><span>${terms.downExtra === 0 ? "normal" : `${terms.downExtra > 0 ? "+" : "-"}${Math.round(Math.abs(terms.downExtra) * 100)}%`}</span>
       <span>Lease deposit</span><span>${terms.depositMonths} months' rent (used planes +1)</span>
       <span>Borrowing limit</span><span>${terms.borrowFactor > 0 ? `${terms.borrowFactor}x net worth` : "no new loans or leases"}</span>
+      <span>Overdraft</span><span>${terms.overdraft > 0 ? `${Math.round(terms.overdraft * 1000) / 10}% of net worth` : "none"}</span>
+      <span>Credit line</span><span>${terms.creditLine > 0 ? `${Math.round(terms.creditLine * 100)}% of net worth` : "none"}</span>
     </div>
     ${events}`;
 }

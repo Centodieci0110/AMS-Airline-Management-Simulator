@@ -105,7 +105,7 @@ function contractOf(plane) {
 
 // What the airline is worth: cash + planes it owns - what it owes the bank
 function netWorth() {
-  let worth = state.money - loanBalanceTotal();
+  let worth = state.money - loanBalanceTotal() - bankState().drawn;
   state.planes.forEach(plane => {
     const contract = contractOf(plane);
     if (!contract || contract.type === "loan") worth += sellValue(plane);
@@ -149,7 +149,7 @@ function quoteDeal(deal, choice) {
     let problem = "";
     const maxMonths = leaseMaxMonths(deal.kind, deal.ageYears);
     if (creditTerms().borrowFactor <= 0) {
-      problem = `With a ${creditTerms().rating} credit rating, no leasing company will sign with you.`;
+      problem = `With a credit rating of ${creditTerms().rating}/10, no leasing company will sign with you.`;
     } else if (months < L.minMonths || months > maxMonths) {
       problem = `A lease for this plane can be ${formatTerm(L.minMonths)} to ${formatTerm(maxMonths)}.`;
     }
@@ -174,14 +174,14 @@ function quoteDeal(deal, choice) {
     const maxMonths = loanMaxMonths(deal.kind, deal.ageYears);
     let problem = "";
     if (creditTerms().borrowFactor <= 0) {
-      problem = `With a ${creditTerms().rating} credit rating, no bank will lend to you.`;
+      problem = `With a credit rating of ${creditTerms().rating}/10, no bank will lend to you.`;
     } else if (maxMonths < L.minMonths) problem = "This plane is too old for a bank loan.";
     else if (months < L.minMonths || months > maxMonths) {
       problem = `A loan for this plane can be ${formatTerm(L.minMonths)} to ${formatTerm(maxMonths)}.`;
     } else if (principal > borrowingRoom()) {
       problem = `The bank will lend you at most ${money(borrowingRoom())} right now ` +
-                `(${creditTerms().borrowFactor}x your airline's net worth with a ${creditTerms().rating} ` +
-                `credit rating, minus your loans).`;
+                `(${creditTerms().borrowFactor}x your airline's net worth with a credit rating of ` +
+                `${creditTerms().rating}/10, minus your loans).`;
     }
     return {
       method: "loan", schedule, months, annual, down, principal, count,
@@ -299,22 +299,22 @@ function chargeContract(contract, amount, interest) {
   changeMoney(-(amount + interest));
   if (contract.type === "lease") state.finance.leaseRent += amount;
   state.finance.interest += interest;
-  if (state.money >= 0) creditPaidOnTime();
-  if (state.money < 0 && contract.overdueSinceMs === null) {
+  if (state.money >= -overdraftLimit()) creditPaidOnTime();
+  if (state.money < -overdraftLimit() && contract.overdueSinceMs === null) {
     contract.overdueSinceMs = state.clockMs;
     creditEvent(-CONFIG.credit.missedPaymentPoints, `Missed a ${contract.type} payment`);
     const plane = planeById(contract.planeId);
     const deadline = state.clockMs + CONFIG.paymentGraceDays * DAY_MS;
     const name = plane ? plane.name : "a plane";
     addLog(`Missed a ${contract.type} payment for ${name}. It will be repossessed on ` +
-           `${formatStamp(deadline)} unless your balance is above zero by then.`);
+           `${formatStamp(deadline)} unless your balance is back within your overdraft by then.`);
     toastError("Payment missed",
-      `Your balance is below zero. Get it above zero before ${formatStamp(deadline)} or ${name} will be repossessed.`);
+      `Your balance is past your overdraft. Get it back within the overdraft before ${formatStamp(deadline)} or ${name} will be repossessed.`);
   }
 }
 
 function checkOverdue() {
-  if (state.money >= 0) {
+  if (state.money >= -overdraftLimit()) {
     state.contracts.forEach(c => { c.overdueSinceMs = null; });
     return;
   }
@@ -540,14 +540,16 @@ function contractText(plane) {
 // deal: { kind, value, ageYears }. onChange() is called whenever something changes.
 let paymentChooserCount = 0;   // gives each chooser's radio buttons their own group name
 
-function buildPaymentChooser(container, deal, onChange) {
+// options.only = "lease": no Pay in full / Bank loan (used for sale and leaseback)
+function buildPaymentChooser(container, deal, onChange, chooserOptions) {
+  const only = (chooserOptions && chooserOptions.only) || null;
   const L = CONFIG.lease;
   const group = `pay-method-${++paymentChooserCount}`;
   const loanMax = loanMaxMonths(deal.kind, deal.ageYears);
   const loanOk = loanMax >= CONFIG.loan.minMonths;
 
   container.innerHTML = `
-    <div class="pay-methods">
+    <div class="pay-methods ${only ? "hidden" : ""}">
       <label><input type="radio" name="${group}" value="cash" checked> Pay in full</label>
       <label><input type="radio" name="${group}" value="loan" ${loanOk ? "" : "disabled"}> Bank loan</label>
       <label><input type="radio" name="${group}" value="lease"> Lease</label>
@@ -599,7 +601,7 @@ function buildPaymentChooser(container, deal, onChange) {
         <span>Pay now</span><span>${money(quote.upfront)} (deposit + first rent)</span>
         <span>Total rent</span><span>${money(quote.total)} over ${formatTerm(quote.months)}</span>
         <span>Early return</span><span>${L.earlyReturnMonths} months' rent penalty</span>
-        <span>Credit rating</span><span>${creditTerms().rating}: deposit of ${leaseDepositMonths(deal.kind)} months' rent</span>`;
+        <span>Credit rating</span><span>${creditTerms().rating}/10: deposit of ${leaseDepositMonths(deal.kind)} months' rent</span>`;
     } else {
       rows = `
         <span>Down payment</span><span>${money(quote.down)} (${Math.round(quote.down / deal.value * 100)}%)</span>
@@ -607,7 +609,7 @@ function buildPaymentChooser(container, deal, onChange) {
         <span>Payment</span><span>${money(quote.payment)} per ${per} (${quote.count.toLocaleString()} payments)</span>
         <span>Total interest</span><span>${money(quote.interest)}</span>
         <span>Bank will lend</span><span>up to ${money(borrowingRoom())}</span>
-        <span>Credit rating</span><span>${creditTerms().rating}: ${creditRateText()}</span>`;
+        <span>Credit rating</span><span>${creditTerms().rating}/10: ${creditRateText()}</span>`;
     }
     if (quote.problem) rows += `<span class="row-bad">Not possible</span><span class="row-bad">${quote.problem}</span>`;
     summary.innerHTML = rows;
@@ -625,6 +627,12 @@ function buildPaymentChooser(container, deal, onChange) {
     });
   });
   [years, monthsSelect, schedule].forEach(el => el.addEventListener("change", refresh));
+  if (only) {
+    method = only;
+    container.querySelector(`input[value=${only}]`).checked = true;
+    years.value = Math.floor(defaultMonths[method] / 12);
+    monthsSelect.value = defaultMonths[method] % 12;
+  }
   refresh();
 
   return {
@@ -651,7 +659,9 @@ function quoteButtonLabel(quote) {
 // ---------- A small dialog for used planes (they keep their seating) ----------
 let dealDialog = null;
 
-function openDealDialog(title, note, deal, onConfirm) {
+// extra (optional): { only: "lease", label: quote => button text, rows: quote => extra summary html }
+function openDealDialog(title, note, deal, onConfirm, extra) {
+  extra = extra || {};
   let box = document.getElementById("deal-dialog");
   if (!box) {
     box = document.createElement("div");
@@ -662,6 +672,7 @@ function openDealDialog(title, note, deal, onConfirm) {
         <div class="picker-head"><strong id="deal-title"></strong><button id="deal-x">✕</button></div>
         <p id="deal-note" class="shop-sub"></p>
         <div id="deal-chooser"></div>
+        <div id="deal-extra" class="specs"></div>
         <div class="rd-buttons">
           <button id="deal-confirm" class="big-btn"></button>
           <button id="deal-cancel">Cancel</button>
@@ -679,8 +690,8 @@ function openDealDialog(title, note, deal, onConfirm) {
   }
   document.getElementById("deal-title").textContent = title;
   document.getElementById("deal-note").textContent = note;
-  dealDialog = { onConfirm };
-  dealDialog.chooser = buildPaymentChooser(document.getElementById("deal-chooser"), deal, refreshDealButton);
+  dealDialog = { onConfirm, extra };
+  dealDialog.chooser = buildPaymentChooser(document.getElementById("deal-chooser"), deal, refreshDealButton, extra);
   box.classList.remove("hidden");
   refreshDealButton();
 }
@@ -688,9 +699,11 @@ function openDealDialog(title, note, deal, onConfirm) {
 function refreshDealButton() {
   if (!dealDialog || !dealDialog.chooser) return;
   const quote = dealDialog.chooser.quote();
+  const extra = dealDialog.extra;
   const button = document.getElementById("deal-confirm");
-  button.textContent = quoteButtonLabel(quote);
-  button.disabled = Boolean(quoteProblem(quote));
+  button.textContent = extra.label ? extra.label(quote) : quoteButtonLabel(quote);
+  button.disabled = Boolean(extra.problem ? extra.problem(quote) : quoteProblem(quote));
+  document.getElementById("deal-extra").innerHTML = extra.rows ? extra.rows(quote) : "";
 }
 
 function closeDealDialog() {
@@ -774,6 +787,82 @@ function refreshExtendDialog() {
   document.getElementById("extend-confirm").disabled = add < 1 || tooLong;
 }
 
+// ---------- Sale and leaseback ----------
+// Sell a plane you own to a leasing company and lease it straight back: you get cash
+// now and keep flying the plane, but pay rent from now on. Airlines do this a lot.
+function saleLeasebackPrice(plane) {
+  const model = modelOf(plane);
+  const value = model ? marketValue(model, plane.maint.cycles) : (plane.price || 0);
+  const condition = 1 - 0.3 * plane.maint.wear / 100;
+  return Math.round(value * condition * CONFIG.saleLeaseback.priceShare);
+}
+
+// What you get in cash: the price, minus any loan on the plane, minus the deposit and first rent
+function saleLeasebackNet(plane, quote) {
+  const contract = contractOf(plane);
+  const loan = contract && contract.type === "loan" ? contract.balance : 0;
+  return saleLeasebackPrice(plane) - loan - quote.upfront;
+}
+
+function saleLeasebackProblem(plane, quote) {
+  if (!planeById(plane.id)) return "The plane is gone.";
+  const contract = contractOf(plane);
+  if (contract && contract.type === "lease") return "This plane is already leased.";
+  if (quote.problem) return quote.problem;
+  const net = saleLeasebackNet(plane, quote);
+  if (net < 0 && state.money + net < 0) return `The sale doesn't cover your loan on it: you'd need ${money(-net)} more.`;
+  return "";
+}
+
+function openSaleLeaseback(plane) {
+  const price = saleLeasebackPrice(plane);
+  const deal = { kind: "used", value: price, ageYears: planeAgeYears(plane) };
+  const contract = contractOf(plane);
+  const loan = contract && contract.type === "loan" ? contract.balance : 0;
+  openDealDialog(`Sale and leaseback: ${plane.name}`,
+    `A leasing company buys ${plane.name} for ${money(price)} (${Math.round(CONFIG.saleLeaseback.priceShare * 100)}% of its value) ` +
+    `and leases it straight back to you. It stays in your fleet, but you pay rent and give it back when the lease ends.`,
+    deal,
+    choice => saleLeaseback(plane, choice) ? undefined : false,
+    {
+      only: "lease",
+      label: quote => `Sell and lease back (get ${money(saleLeasebackNet(plane, quote))})`,
+      problem: quote => saleLeasebackProblem(plane, quote),
+      rows: quote => `
+        <span>Sale price</span><span>${money(price)}</span>` +
+        (loan > 0 ? `<span>Loan paid off</span><span>-${money(loan)}</span>` : "") + `
+        <span>Deposit and first rent</span><span>-${money(quote.upfront)}</span>
+        <span>You get now</span><span>${formatMoney(saleLeasebackNet(plane, quote))}</span>`,
+    });
+}
+
+// Returns true if it was done
+function saleLeaseback(plane, choice) {
+  const price = saleLeasebackPrice(plane);
+  const deal = { kind: "used", value: price, ageYears: planeAgeYears(plane) };
+  const quote = quoteDeal(deal, choice);
+  const problem = saleLeasebackProblem(plane, quote);
+  if (problem) { toastError("Can't do that", problem); return false; }
+
+  // 1. The leasing company pays for the plane; any loan on it is paid off first
+  const old = contractOf(plane);
+  const loan = old && old.type === "loan" ? old.balance : 0;
+  changeMoney(price - loan);
+  if (old) removeContract(old);
+  // 2. The lease starts right away (signContract takes the deposit and first rent)
+  const id = signContract(deal, quote, plane.modelId);
+  startContract(id, plane);
+  plane.price = price;
+
+  const net = price - loan - quote.upfront;
+  addLog(`Sale and leaseback of ${plane.name}: sold for ${money(price)}` +
+         (loan > 0 ? `, loan of ${money(loan)} paid off` : "") +
+         `, leased back for ${formatTerm(quote.months)} at ${money(quote.monthly)} a month`);
+  toastSuccess("Sale and leaseback done", `${plane.name}: you got ${formatMoney(net)} and now lease it for ${money(quote.payment)} per ${PAY_SCHEDULES[quote.schedule].per}.`);
+  render();
+  return true;
+}
+
 // ---------- Finance panel ----------
 function renderContractsPanel() {
   const box = document.getElementById("finance-contracts");
@@ -800,7 +889,7 @@ function renderContractsPanel() {
     let warning = "";
     if (c.overdueSinceMs !== null && c.overdueSinceMs !== undefined) {
       warning = `<br><span class="row-bad">Unpaid! Repossessed on ${formatStamp(c.overdueSinceMs + CONFIG.paymentGraceDays * DAY_MS)} ` +
-                `unless your balance is above zero.</span>`;
+                `unless your balance is back within your overdraft.</span>`;
     }
     return `<div class="finance-route"><strong>${name}</strong><br>${line}${warning}</div>`;
   }).join("");

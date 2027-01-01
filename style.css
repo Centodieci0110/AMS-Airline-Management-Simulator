@@ -744,7 +744,10 @@ body.dark .fi-phase { color: #5aa2ff; }
 /* ---------- Credit rating (Finance panel) ---------- */
 .credit-head { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.6rem; }
 .credit-letter { display: inline-block; min-width: 3.2rem; padding: 0.3rem 0.5rem; border-radius: 0.4rem; text-align: center; font-size: 1.4rem; font-weight: bold; color: #fff; background: #6b7280; }
-.credit-AAA, .credit-AA, .credit-A { background: #15803d; }
-.credit-BBB { background: #4d7c0f; }
-.credit-BB, .credit-B { background: #b45309; }
-.credit-CCC, .credit-D { background: #b91c1c; }
+.credit-letter small { font-size: 0.7rem; font-weight: normal; opacity: 0.85; }
+.credit-r10, .credit-r9, .credit-r8 { background: #15803d; }
+.credit-r7 { background: #4d7c0f; }
+.credit-r6, .credit-r5 { background: #b45309; }
+.credit-r4, .credit-r3, .credit-r2, .credit-r1 { background: #b91c1c; }
+.bank-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+.bank-row input { width: 9rem; }

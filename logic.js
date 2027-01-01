@@ -360,6 +360,7 @@ function advanceGame(ms, stepMs = stepSizeFor(ms), budgetMs = Infinity) {
       processDeliveries();
       processContracts();
       updateCredit();
+      processBank();
       chargeHubCosts();
       ms -= step;
       if (performance.now() - startedAt > budgetMs) break;

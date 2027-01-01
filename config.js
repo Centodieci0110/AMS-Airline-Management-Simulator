@@ -93,21 +93,26 @@ const CONFIG = {
   },
   // ---------- Credit rating (credit.js) ----------
   // Your airline gets a score from 0 to 100, worked out again once a day, and a
-  // letter rating like the real rating agencies give airlines. Better ratings get
-  // cheaper loans, smaller down payments and deposits, and can borrow more.
+  // credit rating from 1 to 10 (10 is the best). Better ratings get cheaper loans,
+  // smaller down payments and deposits, can borrow more, and get a bigger overdraft
+  // and credit line from the bank.
   // minScore: the lowest score for this rating.
-  // rateExtra: added to the loan interest (0.01 = 1 percentage point more a year).
+  // rateExtra: added to the interest (0.01 = 1 percentage point more a year), for loans, overdraft and credit line.
   // downExtra: added to the down payment share. depositMonths: lease deposit (used planes +1).
   // borrowFactor: total loans can be this many times your net worth. 0 = no new loans or leases.
+  // overdraft: how far below zero forced payments may take your balance before a payment counts as missed,
+  //            as a share of your net worth. creditLine: how much cash the bank lends you on demand, same way.
   creditRatings: [
-    { rating: "AAA", minScore: 90, rateExtra: -0.015, downExtra: -0.05, depositMonths: 1,   borrowFactor: 5 },
-    { rating: "AA",  minScore: 82, rateExtra: -0.010, downExtra: -0.04, depositMonths: 1,   borrowFactor: 4.5 },
-    { rating: "A",   minScore: 74, rateExtra: -0.005, downExtra: -0.02, depositMonths: 1.5, borrowFactor: 4 },
-    { rating: "BBB", minScore: 65, rateExtra: 0,      downExtra: 0,     depositMonths: 2,   borrowFactor: 3.5 },
-    { rating: "BB",  minScore: 55, rateExtra: 0.010,  downExtra: 0.03,  depositMonths: 2.5, borrowFactor: 3 },
-    { rating: "B",   minScore: 45, rateExtra: 0.025,  downExtra: 0.07,  depositMonths: 3.5, borrowFactor: 2 },
-    { rating: "CCC", minScore: 30, rateExtra: 0.050,  downExtra: 0.15,  depositMonths: 5,   borrowFactor: 1 },
-    { rating: "D",   minScore: 0,  rateExtra: 0.080,  downExtra: 0.25,  depositMonths: 6,   borrowFactor: 0 },
+    { rating: 10, minScore: 90, rateExtra: -0.015, downExtra: -0.05, depositMonths: 1,   borrowFactor: 5,   overdraft: 0.05,  creditLine: 0.25 },
+    { rating: 9,  minScore: 82, rateExtra: -0.010, downExtra: -0.04, depositMonths: 1,   borrowFactor: 4.5, overdraft: 0.04,  creditLine: 0.20 },
+    { rating: 8,  minScore: 74, rateExtra: -0.005, downExtra: -0.02, depositMonths: 1.5, borrowFactor: 4,   overdraft: 0.035, creditLine: 0.15 },
+    { rating: 7,  minScore: 65, rateExtra: 0,      downExtra: 0,     depositMonths: 2,   borrowFactor: 3.5, overdraft: 0.03,  creditLine: 0.12 },
+    { rating: 6,  minScore: 55, rateExtra: 0.010,  downExtra: 0.03,  depositMonths: 2.5, borrowFactor: 3,   overdraft: 0.02,  creditLine: 0.08 },
+    { rating: 5,  minScore: 45, rateExtra: 0.020,  downExtra: 0.06,  depositMonths: 3,   borrowFactor: 2.5, overdraft: 0.015, creditLine: 0.05 },
+    { rating: 4,  minScore: 35, rateExtra: 0.035,  downExtra: 0.10,  depositMonths: 4,   borrowFactor: 2,   overdraft: 0.01,  creditLine: 0.02 },
+    { rating: 3,  minScore: 25, rateExtra: 0.050,  downExtra: 0.15,  depositMonths: 5,   borrowFactor: 1,   overdraft: 0.005, creditLine: 0 },
+    { rating: 2,  minScore: 15, rateExtra: 0.065,  downExtra: 0.20,  depositMonths: 6,   borrowFactor: 0.5, overdraft: 0,     creditLine: 0 },
+    { rating: 1,  minScore: 0,  rateExtra: 0.080,  downExtra: 0.25,  depositMonths: 6,   borrowFactor: 0,   overdraft: 0,     creditLine: 0 },
   ],
   credit: {
     // The score is made of five parts. These are the most points each part can give (total 100).
@@ -127,6 +132,18 @@ const CONFIG = {
     goodMarginPct: 15,             // a 30-day operating margin this high gives all profit points
     badMarginPct: -20,             // ...and this low gives none
     goodCashMonths: 6,             // cash that covers this many months of payments gives all cash points
+  },
+
+  // ---------- Bank: overdraft and credit line (bank.js) ----------
+  bank: {
+    overdraftRate: 0.12,        // interest per year on a negative balance (plus your rating's rateExtra)
+    creditLineRate: 0.08,       // interest per year on what you have drawn from the credit line (plus rateExtra)
+    creditLineMin: 100000,      // the smallest amount you can draw or repay at once
+    reviewDays: 30,             // the bank lowers your limits only at a review this often (higher limits apply at once)
+    excessRepayDays: 30,        // if your limit drops below what you owe, the extra is taken back over this many days
+  },
+  saleLeaseback: {
+    priceShare: 0.95,           // a leasing company pays this share of the plane's market value
   },
 
   paymentGraceDays: 14,        // a plane is repossessed if its payment has been unpaid (balance below zero) this long
