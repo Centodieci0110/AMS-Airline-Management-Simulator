@@ -333,6 +333,7 @@ function render() {
   renderOpenPage();
   renderRouteDialog();     // these two are windows, which can be open without a page
   renderUsedListings();
+  renderStaffDialog();
 }
 
 // Draws only the page that is open. With many aircraft, drawing the hidden pages every second
@@ -358,6 +359,7 @@ function renderOpenPage() {
   if (openPanel === "fuel") renderFuelPanel();
   if (openPanel === "finance") renderFinancePanel();
   if (openPanel === "maintenance") renderMaintenance();
+  if (openPanel === "staff") renderStaffPage();
   if (openPanel === "airline") renderAirlinePage();
   if (openPanel === "log") {
     setHtmlIfChanged(document.getElementById("log"), state.log.map(line => `<li>${line}</li>`).join(""));

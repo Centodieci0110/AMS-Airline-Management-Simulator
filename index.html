@@ -39,6 +39,7 @@
     <button class="icon-btn" data-panel="routes" title="Routes"><span class="icon"><img src="images/icons/routes.png" alt=""></span><span class="label">Routes</span></button>
     <button class="icon-btn" data-panel="route-info" title="Route info"><span class="icon"><img src="images/icons/route-info.png" alt=""></span><span class="label">Route info</span></button>
     <button class="icon-btn" data-panel="hubs" title="Hubs"><span class="icon"><img src="images/icons/hubs.png" alt=""></span><span class="label">Hubs</span></button>
+    <button class="icon-btn" data-panel="staff" title="Staff"><span class="icon"><img src="images/icons/staff.png" alt=""></span><span class="label">Staff</span></button>
     <button class="icon-btn" data-panel="shop" title="Shop"><span class="icon"><img src="images/icons/shop.png" alt=""></span><span class="label">Shop</span></button>
     <button class="icon-btn" data-panel="fuel" title="Fuel"><span class="icon"><img src="images/icons/fuel.png" alt=""></span><span class="label">Fuel</span></button>
     <button class="icon-btn" data-panel="finance" title="Finance"><span class="icon"><img src="images/icons/finance.png" alt=""></span><span class="label">Finance</span></button>
@@ -118,6 +119,22 @@
       <p id="hub-summary" class="hint"></p>
       <p class="hint">New aircraft are delivered to your bases and hubs. Each one has a running cost every day, whether or not planes fly from it. In return you get cheaper landing fees and maintenance checks there, and more passengers on routes that start or end there. A hub costs more than a base and gives more.</p>
       <div id="hub-list" class="card-list"></div>
+    </section>
+
+    <section id="panel-staff" class="panel-section">
+      <h2>Staff</h2>
+      <div id="staff-page">
+        <div id="staff-top"></div>
+        <div id="staff-bases"></div>
+        <div id="staff-jobs" class="card-list"></div>
+        <div id="staff-execs"></div>
+        <div id="staff-events"></div>
+        <details id="staff-countries">
+          <summary>Compare pay in other countries</summary>
+          <label class="dialog-row">Job<select id="staff-country-job"></select></label>
+          <div id="staff-country-list"></div>
+        </details>
+      </div>
     </section>
 
     <section id="panel-shop" class="panel-section">
@@ -340,6 +357,9 @@
   <script src="fuel.js"></script>
   <script src="parts.js"></script>
   <script src="maintenance.js"></script>
+  <script src="staff-data.js"></script>
+  <script src="staff.js"></script>
+  <script src="staff-ui.js"></script>
   <script src="leasing.js"></script>
   <script src="credit.js"></script>
   <script src="bank.js"></script>

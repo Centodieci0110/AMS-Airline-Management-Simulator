@@ -28,12 +28,12 @@ function rollDelay(plane, from) {
   const add = (chance, mean, reason) => {
     if (Math.random() < chance) causes.push({ minutes: randomDelayMinutes(mean), reason });
   };
-  add(DLY.groundChance, DLY.groundMeanMin, "ground handling");
-  add(DLY.atcChancePerSize * (from.size || 1), DLY.atcMeanMin, "air traffic control");
+  add(DLY.groundChance * staffGroundDelayFactor(from.id), DLY.groundMeanMin, "ground handling");
+  add(DLY.atcChancePerSize * (from.size || 1) * staffAtcDelayFactor(), DLY.atcMeanMin, "air traffic control");
   add(DLY.weatherChance + DLY.winterWeatherChance * winterAt(from, state.clockMs), DLY.weatherMeanMin, "weather");
   const spec = maintSpec(plane);
   const wear = (plane.maint && plane.maint.wear) || 0;
-  add(DLY.technicalChance * ratingFactor(spec.maintRating) * (1 + wear / 50), DLY.technicalMeanMin, "technical problem");
+  add(DLY.technicalChance * ratingFactor(spec.maintRating) * (1 + wear / 50) * staffFaultFactor(plane), DLY.technicalMeanMin, "technical problem");
   if (causes.length === 0) return { minutes: 0, reason: "" };
   const worst = causes.sort((x, y) => y.minutes - x.minutes)[0];
   return { minutes: Math.min(DLY.maxDelayMin, worst.minutes), reason: worst.reason };

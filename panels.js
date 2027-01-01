@@ -219,7 +219,8 @@ function renderFuelPanel() {
 
 function renderFinancePanel() {
   const f = state.finance;
-  const operating = f.income - f.fuel - f.fees - f.checks - f.repairs - f.hubs - f.leaseRent - f.interest - f.leaseFees - (f.compensation || 0) - (f.bankInterest || 0);
+  const operating = f.income - f.fuel - f.fees - f.checks - f.repairs - f.hubs - f.leaseRent - f.interest - f.leaseFees - (f.compensation || 0) - (f.bankInterest || 0) -
+                    (f.wages || 0) - (f.staffCosts || 0) - (f.crewTravel || 0);
 
   setHtmlIfChanged(document.getElementById("finance-summary"), `
     <span>Money</span><span>${formatBalance(state.money)}</span>
@@ -229,6 +230,9 @@ function renderFinancePanel() {
     <span>Maintenance checks</span><span>-$${f.checks.toLocaleString()}</span>
     <span>Repairs</span><span>-$${f.repairs.toLocaleString()}</span>
     <span>Hub costs</span><span>-$${f.hubs.toLocaleString()}</span>
+    <span>Wages</span><span>-$${(f.wages || 0).toLocaleString()}</span>
+    <span>Hiring, training and severance</span><span>-$${(f.staffCosts || 0).toLocaleString()}</span>
+    <span>Crew hotels and travel</span><span>-$${(f.crewTravel || 0).toLocaleString()}</span>
     <span>Lease rent</span><span>-$${f.leaseRent.toLocaleString()}</span>
     <span>Loan interest</span><span>-$${f.interest.toLocaleString()}</span>
     <span>Lease and loan fees</span><span>-$${f.leaseFees.toLocaleString()}</span>

@@ -94,7 +94,7 @@ function buildDevBar() {
   // Delivers everything that is on order right now
   const deliver = document.createElement("button");
   deliver.textContent = "📦";
-  deliver.title = "Deliver all ordered aircraft now";
+  deliver.title = "Deliver all ordered aircraft now, and let hired staff start";
   deliver.addEventListener("click", deliverAllNow);
   bar.appendChild(deliver);
 

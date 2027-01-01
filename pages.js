@@ -93,6 +93,8 @@ function planeStatusText(plane) {
   if (getRoute(plane) && !isAtRouteEnd(plane)) {
     return `Parked at ${airportCode(here)}, away from its route`;
   }
+  const noCrew = crewProblem(plane, currentLeg(plane));   // staff.js
+  if (noCrew) return `No crew: ${noCrew}`;
   return "";
 }
 
@@ -110,6 +112,7 @@ function departState(plane) {
     const km = haversineKm(AIRPORT_BY_ID[plane.locationId], target);
     return { label: `Ferry to ${airportCode(target)}`, enabled: true };
   }
+  if (crewProblem(plane, currentLeg(plane))) return { label: "No crew", enabled: false };
   return { label: "Depart", enabled: true };
 }
 
@@ -258,6 +261,7 @@ function buildFleetCard(plane) {
 
   addField("route", "Route");
   addField("location", "Location");
+  addField("crewBase", "Crew base");
   addField("age", "Age");
   addField("delivered", "Delivered");
   addField("hours", "Flight hours");
@@ -282,8 +286,14 @@ function buildFleetCard(plane) {
   });
   select.addEventListener("change", () => changeRoute(plane, select.value));
 
+  const baseSelect = document.createElement("select");
+  baseSelect.title = "The base whose pilots, cabin crew and mechanics look after this aircraft";
+  fields.crewBase.appendChild(baseSelect);
+  baseSelect.addEventListener("change", () => setCrewBase(plane, baseSelect.value));
+
   const card = {
     root: root,
+    baseSelect: baseSelect,
     reg: root.querySelector(".ac-reg"),
     status: root.querySelector(".ac-status"),
     fields: fields,
@@ -481,6 +491,15 @@ function renderFleetCard(plane, card) {
   showRouteInSelect(card.select, getRoute(plane));
   const scheduled = scheduleFlies(plane);
   card.select.disabled = !idle || scheduled;
+
+  const bases = Object.keys(state.hubs);
+  const baseKey = bases.join();
+  if (card.baseSelect.dataset.key !== baseKey) {   // a base was opened or closed
+    card.baseSelect.dataset.key = baseKey;
+    card.baseSelect.innerHTML = bases.map(id => `<option value="${id}">${escapeHtml(airportLabel(AIRPORT_BY_ID[id]))}</option>`).join("");
+  }
+  const crewBase = ensureCrewBase(plane);
+  if (card.baseSelect.value !== crewBase && document.activeElement !== card.baseSelect) card.baseSelect.value = crewBase;
 
   const f = card.fields;
   setTextIfChanged(f.location, plane.status === "flying" ? "In the air" : airportLabel(here));
