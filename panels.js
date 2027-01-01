@@ -235,6 +235,7 @@ function renderFinancePanel() {
     <span>Delay compensation</span><span>-$${(f.compensation || 0).toLocaleString()}</span>
     <span>Operating profit</span><span class="${operating < 0 ? "row-bad" : "row-good"}">${formatMoney(operating)}</span>`);
 
+  renderCreditPanel();
   renderContractsPanel();
 
   const rows = Object.entries(f.byRoute)

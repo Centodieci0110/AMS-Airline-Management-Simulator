@@ -67,8 +67,8 @@ const CONFIG = {
     rateOld: 0.013,             // ... rising to this for a plane oldAgeYears or older
     oldAgeYears: 25,
     shortTermExtra: 0.25,       // a 2-month lease costs 25% more per month; no extra from 3 years up
-    depositMonthsNew: 2,        // security deposit, in months of rent (paid back when the plane is returned)
-    depositMonthsUsed: 3,
+    // The security deposit (months of rent, paid back when the plane is returned)
+    // depends on your credit rating: see creditRatings below. Used planes: 1 month more.
     minMonths: 2,               // shortest lease
     maxMonths: 144,             // longest lease (12 years)
     maxPlaneAgeAtEnd: 30,       // a used plane's lease should end before the plane is this old...
@@ -80,6 +80,7 @@ const CONFIG = {
 
   // ---------- Loans (the bank pays for the plane, you own it and pay it back) ----------
   loan: {
+    // Interest and down payment for a BBB airline. Your credit rating changes them (creditRatings below).
     downNew: 0.15,              // down payment for a new plane
     downUsed: 0.20,             // down payment for a used plane...
     downPerYearOver10: 0.01,    // ...plus 1% for every year it is older than 10
@@ -89,9 +90,46 @@ const CONFIG = {
     maxMonths: 144,             // longest loan (12 years)
     maxPlaneAgeAtEnd: 30,       // a used plane's loan must end before the plane is this old
     earlyPayoffFee: 0.01,       // paying off early costs 1% of what is left
-    borrowFactor: 3,            // total loans can be at most this many times your airline's net worth
   },
-  paymentGraceDays: 14,         // a plane is repossessed if its payment has been unpaid (balance below zero) this long
+  // ---------- Credit rating (credit.js) ----------
+  // Your airline gets a score from 0 to 100, worked out again once a day, and a
+  // letter rating like the real rating agencies give airlines. Better ratings get
+  // cheaper loans, smaller down payments and deposits, and can borrow more.
+  // minScore: the lowest score for this rating.
+  // rateExtra: added to the loan interest (0.01 = 1 percentage point more a year).
+  // downExtra: added to the down payment share. depositMonths: lease deposit (used planes +1).
+  // borrowFactor: total loans can be this many times your net worth. 0 = no new loans or leases.
+  creditRatings: [
+    { rating: "AAA", minScore: 90, rateExtra: -0.015, downExtra: -0.05, depositMonths: 1,   borrowFactor: 5 },
+    { rating: "AA",  minScore: 82, rateExtra: -0.010, downExtra: -0.04, depositMonths: 1,   borrowFactor: 4.5 },
+    { rating: "A",   minScore: 74, rateExtra: -0.005, downExtra: -0.02, depositMonths: 1.5, borrowFactor: 4 },
+    { rating: "BBB", minScore: 65, rateExtra: 0,      downExtra: 0,     depositMonths: 2,   borrowFactor: 3.5 },
+    { rating: "BB",  minScore: 55, rateExtra: 0.010,  downExtra: 0.03,  depositMonths: 2.5, borrowFactor: 3 },
+    { rating: "B",   minScore: 45, rateExtra: 0.025,  downExtra: 0.07,  depositMonths: 3.5, borrowFactor: 2 },
+    { rating: "CCC", minScore: 30, rateExtra: 0.050,  downExtra: 0.15,  depositMonths: 5,   borrowFactor: 1 },
+    { rating: "D",   minScore: 0,  rateExtra: 0.080,  downExtra: 0.25,  depositMonths: 6,   borrowFactor: 0 },
+  ],
+  credit: {
+    // The score is made of five parts. These are the most points each part can give (total 100).
+    maxPayments: 30,        // paying on time (a new airline with no history starts at half)
+    maxDebt: 20,            // how much debt you have compared to what you own (leases count as debt)
+    maxProfit: 20,          // operating profit over the last 30 days, as a share of revenue
+    maxCash: 15,            // how many months of lease, loan and hub payments your cash covers
+    maxHistory: 15,         // how long the airline has existed and how many flights it has flown
+    paymentsForFullHistory: 100,   // on-time payments needed before a clean record gives all its points
+    missedPaymentPoints: 10,       // a missed payment takes this many points off...
+    repossessionPoints: 20,        // ...and a repossession this many
+    penaltyHalfLifeDays: 180,      // a penalty counts half as much after this many days
+    fullHistoryDays: 365,          // airline age that gives all its age points
+    fullHistoryFlights: 2000,      // flights flown that give all their flight points
+    goodDebtRatio: 0.4,            // debt (loans + lease rent still owed) up to 40% of what you own gives all debt points
+    badDebtRatio: 1.1,             // ...and 110% or more gives none
+    goodMarginPct: 15,             // a 30-day operating margin this high gives all profit points
+    badMarginPct: -20,             // ...and this low gives none
+    goodCashMonths: 6,             // cash that covers this many months of payments gives all cash points
+  },
+
+  paymentGraceDays: 14,        // a plane is repossessed if its payment has been unpaid (balance below zero) this long
   repossessionLoss: 0.10,       // a repossessed financed plane is sold for this much less than its value
 
   // ---------- Maintenance ----------

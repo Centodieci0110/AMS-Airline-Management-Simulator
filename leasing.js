@@ -49,14 +49,20 @@ function leaseMonthlyRent(value, ageYears, months) {
   return value * rate * (1 + L.shortTermExtra * shortness);
 }
 
+// Down payment share and interest depend on the plane and on your credit rating (credit.js)
 function loanDownFraction(kind, ageYears) {
   const L = CONFIG.loan;
-  if (kind === "new") return L.downNew;
-  return Math.min(0.6, L.downUsed + L.downPerYearOver10 * Math.max(0, ageYears - 10));
+  const base = kind === "new" ? L.downNew : L.downUsed + L.downPerYearOver10 * Math.max(0, ageYears - 10);
+  return Math.min(0.8, Math.max(0.05, base + creditTerms().downExtra));
 }
 
 function loanRate(kind) {
-  return kind === "new" ? CONFIG.loan.rateNew : CONFIG.loan.rateUsed;
+  const base = kind === "new" ? CONFIG.loan.rateNew : CONFIG.loan.rateUsed;
+  return Math.max(0.01, base + creditTerms().rateExtra);
+}
+
+function leaseDepositMonths(kind) {
+  return creditTerms().depositMonths + (kind === "new" ? 0 : 1);
 }
 
 // The longest loan for this plane, in months
@@ -115,7 +121,7 @@ function netWorth() {
 let knownBorrowingRoom = null;   // set while many prices are worked out in one go
 function borrowingRoom() {
   if (knownBorrowingRoom !== null) return knownBorrowingRoom;
-  return Math.max(0, Math.floor(CONFIG.loan.borrowFactor * netWorth() - loanBalanceTotal()));
+  return Math.max(0, Math.floor(creditTerms().borrowFactor * netWorth() - loanBalanceTotal()));
 }
 
 // Runs work that asks for borrowingRoom() many times, and counts up the airline's worth only once.
@@ -138,11 +144,13 @@ function quoteDeal(deal, choice) {
     const L = CONFIG.lease;
     const monthly = leaseMonthlyRent(deal.value, deal.ageYears, months);
     const payment = monthly * periodMs / MONTH_MS;
-    const deposit = monthly * (deal.kind === "new" ? L.depositMonthsNew : L.depositMonthsUsed);
+    const deposit = monthly * leaseDepositMonths(deal.kind);
     const first = Math.min(payment, monthly * months);
     let problem = "";
     const maxMonths = leaseMaxMonths(deal.kind, deal.ageYears);
-    if (months < L.minMonths || months > maxMonths) {
+    if (creditTerms().borrowFactor <= 0) {
+      problem = `With a ${creditTerms().rating} credit rating, no leasing company will sign with you.`;
+    } else if (months < L.minMonths || months > maxMonths) {
       problem = `A lease for this plane can be ${formatTerm(L.minMonths)} to ${formatTerm(maxMonths)}.`;
     }
     return {
@@ -165,12 +173,15 @@ function quoteDeal(deal, choice) {
     const payment = annuityPayment(principal, ratePer, count);
     const maxMonths = loanMaxMonths(deal.kind, deal.ageYears);
     let problem = "";
-    if (maxMonths < L.minMonths) problem = "This plane is too old for a bank loan.";
+    if (creditTerms().borrowFactor <= 0) {
+      problem = `With a ${creditTerms().rating} credit rating, no bank will lend to you.`;
+    } else if (maxMonths < L.minMonths) problem = "This plane is too old for a bank loan.";
     else if (months < L.minMonths || months > maxMonths) {
       problem = `A loan for this plane can be ${formatTerm(L.minMonths)} to ${formatTerm(maxMonths)}.`;
     } else if (principal > borrowingRoom()) {
       problem = `The bank will lend you at most ${money(borrowingRoom())} right now ` +
-                `(${CONFIG.loan.borrowFactor}x your airline's net worth, minus your loans).`;
+                `(${creditTerms().borrowFactor}x your airline's net worth with a ${creditTerms().rating} ` +
+                `credit rating, minus your loans).`;
     }
     return {
       method: "loan", schedule, months, annual, down, principal, count,
@@ -288,8 +299,10 @@ function chargeContract(contract, amount, interest) {
   changeMoney(-(amount + interest));
   if (contract.type === "lease") state.finance.leaseRent += amount;
   state.finance.interest += interest;
+  if (state.money >= 0) creditPaidOnTime();
   if (state.money < 0 && contract.overdueSinceMs === null) {
     contract.overdueSinceMs = state.clockMs;
+    creditEvent(-CONFIG.credit.missedPaymentPoints, `Missed a ${contract.type} payment`);
     const plane = planeById(contract.planeId);
     const deadline = state.clockMs + CONFIG.paymentGraceDays * DAY_MS;
     const name = plane ? plane.name : "a plane";
@@ -399,6 +412,7 @@ function repossess(contract) {
   const plane = planeById(contract.planeId);
   if (!plane) { removeContract(contract); return false; }
   if (plane.status === "flying") return false;   // taken as soon as it lands
+  creditEvent(-CONFIG.credit.repossessionPoints, `${plane.name} was repossessed`);
 
   if (contract.type === "lease") {
     // The deposit is kept by the leasing company
@@ -584,14 +598,16 @@ function buildPaymentChooser(container, deal, onChange) {
         <span>Security deposit</span><span>${money(quote.deposit)} (paid back when returned)</span>
         <span>Pay now</span><span>${money(quote.upfront)} (deposit + first rent)</span>
         <span>Total rent</span><span>${money(quote.total)} over ${formatTerm(quote.months)}</span>
-        <span>Early return</span><span>${L.earlyReturnMonths} months' rent penalty</span>`;
+        <span>Early return</span><span>${L.earlyReturnMonths} months' rent penalty</span>
+        <span>Credit rating</span><span>${creditTerms().rating}: deposit of ${leaseDepositMonths(deal.kind)} months' rent</span>`;
     } else {
       rows = `
         <span>Down payment</span><span>${money(quote.down)} (${Math.round(quote.down / deal.value * 100)}%)</span>
         <span>Loan</span><span>${money(quote.principal)} at ${(quote.annual * 100).toFixed(1)}% a year</span>
         <span>Payment</span><span>${money(quote.payment)} per ${per} (${quote.count.toLocaleString()} payments)</span>
         <span>Total interest</span><span>${money(quote.interest)}</span>
-        <span>Bank will lend</span><span>up to ${money(borrowingRoom())}</span>`;
+        <span>Bank will lend</span><span>up to ${money(borrowingRoom())}</span>
+        <span>Credit rating</span><span>${creditTerms().rating}: ${creditRateText()}</span>`;
     }
     if (quote.problem) rows += `<span class="row-bad">Not possible</span><span class="row-bad">${quote.problem}</span>`;
     summary.innerHTML = rows;

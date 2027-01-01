@@ -21,6 +21,7 @@ const state = {
   orders: [],                // aircraft that are bought but not delivered yet
   contracts: [],             // leases and loans (leasing.js)
   nextContractId: 1,
+  credit: null,              // credit score and rating (credit.js)
   settings: { planeSize: 2, theme: "dark", showRoutes: true },
   airline: { name: "", foundedMs: Date.now() },   // the airline's name and when it started (airline.js)
   stats: { flights: 0, ferryFlights: 0, passengers: 0 },   // counted when each flight lands
@@ -144,6 +145,7 @@ function loadGame() {
     state.orders = saved.orders || [];
     state.contracts = Array.isArray(saved.contracts) ? saved.contracts : [];
     state.nextContractId = saved.nextContractId || 1;
+    state.credit = saved.credit || null;
     state.hubs = saved.hubs || { [state.deliveryAirportId]: { level: "base", paid: 0 } };
     state.hubDay = saved.hubDay ?? null;
     if (!state.hubs[state.deliveryAirportId]) state.deliveryAirportId = Object.keys(state.hubs)[0];

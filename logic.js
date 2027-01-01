@@ -359,6 +359,7 @@ function advanceGame(ms, stepMs = stepSizeFor(ms), budgetMs = Infinity) {
       updateFuelPrice();
       processDeliveries();
       processContracts();
+      updateCredit();
       chargeHubCosts();
       ms -= step;
       if (performance.now() - startedAt > budgetMs) break;
