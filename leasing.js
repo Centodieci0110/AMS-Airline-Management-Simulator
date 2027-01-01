@@ -396,7 +396,7 @@ function endLease(contract, early) {
 
   const parts = [`deposit ${money(contract.deposit)} back`];
   if (penalty > 0) parts.push(`early return penalty ${money(penalty)}`);
-  if (fix > 0) parts.push(`return conditions (wear and due checks) ${money(fix)}`);
+  if (fix > 0) parts.push(`return conditions (airframe condition and due checks) ${money(fix)}`);
   addLog(`Returned leased ${plane.name} to the leasing company: ${parts.join(", ")}`);
   toastSuccess("Lease ended", `${plane.name} was returned: ${parts.join(", ")}.`);
   return "";

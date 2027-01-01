@@ -55,7 +55,7 @@ function verifyLedger() {
   console.warn("Ledger mismatch: balance is", state.money, "but should be", expected);
   if (LEDGER_ENFORCE) {
     state.money = expected;
-    toastError("Balance corrected", "An unexpected change to your balance was undone.");
+    toastSystem(false, "Balance corrected", "An unexpected change to your balance was undone.");
   }
   return false;
 }

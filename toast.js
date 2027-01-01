@@ -23,10 +23,11 @@ function toastBox() {
   return box;
 }
 
-function showToast(type, title, detail) {
+// about: "game" (blue) or "system" (grey)
+function showToast(type, title, detail, about) {
   const box = toastBox();
   const toast = document.createElement("div");
-  toast.className = `toast toast-${type}`;
+  toast.className = `toast toast-${about}`;
   toast.innerHTML = `
     <div class="toast-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${TOAST_ICONS[type]}</svg></div>
     <div class="toast-text"><strong></strong><span></span></div>`;
@@ -47,5 +48,8 @@ function showToast(type, title, detail) {
   setTimeout(() => toast.remove(), CONFIG.toastHoldMs + CONFIG.toastFadeMs);
 }
 
-function toastSuccess(title, detail) { showToast("success", title, detail); }
-function toastError(title, detail) { showToast("error", title, detail); }
+// Everything about your airline
+function toastSuccess(title, detail) { showToast("success", title, detail, "game"); }
+function toastError(title, detail) { showToast("error", title, detail, "game"); }
+// Everything around the game: saving, connection, account, news and support
+function toastSystem(ok, title, detail) { showToast(ok ? "success" : "error", title, detail, "system"); }

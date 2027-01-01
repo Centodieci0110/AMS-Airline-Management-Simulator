@@ -96,7 +96,7 @@ function ticketCard(id, t, kind, admin) {
     const send = el("button", "", "Send reply");
     send.addEventListener("click", () => {
       const text = box.value.trim();
-      if (!text) return toastError("Empty reply", "Write something before sending.");
+      if (!text) return toastSystem(false, "Empty reply", "Write something before sending.");
       updateTicket(id, kind, {
         reply: text,
         repliedAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -111,10 +111,10 @@ function ticketCard(id, t, kind, admin) {
     remove.addEventListener("click", async () => {
       try {
         await ticketsCollection().doc(id).delete();
-        toastSuccess("Deleted", "The message was deleted.");
+        toastSystem(true, "Deleted", "The message was deleted.");
         loadTickets(kind);
       } catch (error) {
-        toastError("Could not delete", error.message);
+        toastSystem(false, "Could not delete", error.message);
       }
     });
     buttons.append(send, toggle, remove);
@@ -126,10 +126,10 @@ function ticketCard(id, t, kind, admin) {
 async function updateTicket(id, kind, changes, doneTitle) {
   try {
     await ticketsCollection().doc(id).update(changes);
-    toastSuccess(doneTitle, "The message was updated.");
+    toastSystem(true, doneTitle, "The message was updated.");
     loadTickets(kind);
   } catch (error) {
-    toastError("Could not update", error.message);
+    toastSystem(false, "Could not update", error.message);
   }
 }
 
@@ -184,14 +184,14 @@ async function loadTickets(kind) {
 
 async function sendTicket(kind, form) {
   const user = ticketUser();
-  if (!user) return toastError("Not logged in", "Log in to send a message.");
+  if (!user) return toastSystem(false, "Not logged in", "Log in to send a message.");
   const subject = form.querySelector(".ticket-subject").value.trim();
   const message = form.querySelector(".ticket-message").value.trim();
   const categoryEl = form.querySelector(".ticket-category");
-  if (!subject) return toastError("No subject", "Write a short subject first.");
-  if (!message) return toastError("No message", "Write what you need help with.");
+  if (!subject) return toastSystem(false, "No subject", "Write a short subject first.");
+  if (!message) return toastSystem(false, "No message", "Write what you need help with.");
   const waitMs = TICKET_COOLDOWN_MS - (Date.now() - lastTicketSentMs);
-  if (waitMs > 0) return toastError("Please wait", `You can send another message in ${Math.ceil(waitMs / 1000)} s.`);
+  if (waitMs > 0) return toastSystem(false, "Please wait", `You can send another message in ${Math.ceil(waitMs / 1000)} s.`);
 
   const button = form.querySelector(".ticket-send");
   button.disabled = true;
@@ -210,11 +210,11 @@ async function sendTicket(kind, form) {
     });
     lastTicketSentMs = Date.now();
     form.reset();
-    toastSuccess(TICKET_KINDS[kind].sentTitle, TICKET_KINDS[kind].sentText);
+    toastSystem(true, TICKET_KINDS[kind].sentTitle, TICKET_KINDS[kind].sentText);
     loadTickets(kind);
   } catch (error) {
     console.error("Sending a message failed:", error);
-    toastError("Could not send", error.message);
+    toastSystem(false, "Could not send", error.message);
   } finally {
     button.disabled = false;
   }

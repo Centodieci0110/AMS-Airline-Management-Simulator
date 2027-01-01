@@ -186,7 +186,7 @@ function ferryTo(plane, toId) {
 function startFlight(plane, ferryToId) {
   const grounded = groundedReason(plane);
   if (grounded) {
-    toastError("Can't depart", `${plane.name} is grounded: ${grounded}.`);
+    toastError("Can't depart", `${plane.name} is out of service: ${grounded}.`);
     return;
   }
   plane.ferryToId = ferryToId || null;

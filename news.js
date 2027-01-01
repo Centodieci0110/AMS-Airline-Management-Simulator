@@ -193,10 +193,10 @@ function newsCommentSection(postId, comments) {
       remove.addEventListener("click", async () => {
         try {
           await newsDb().collection("newsComments").doc(d.id).delete();
-          toastSuccess("Comment deleted", "The comment was removed.");
+          toastSystem(true, "Comment deleted", "The comment was removed.");
           loadNews();
         } catch (error) {
-          toastError("Could not delete", error.message);
+          toastSystem(false, "Could not delete", error.message);
         }
       });
       head.append(remove);
@@ -231,11 +231,11 @@ function commentName() {
 
 async function sendNewsComment(postId, input, button) {
   const user = ticketUser();
-  if (!user) return toastError("Not logged in", "Log in to write a comment.");
+  if (!user) return toastSystem(false, "Not logged in", "Log in to write a comment.");
   const text = input.value.trim();
-  if (!text) return toastError("Empty comment", "Write something before posting.");
+  if (!text) return toastSystem(false, "Empty comment", "Write something before posting.");
   const waitMs = NEWS_COMMENT_COOLDOWN_MS - (Date.now() - lastCommentSentMs);
-  if (waitMs > 0) return toastError("Please wait", `You can post another comment in ${Math.ceil(waitMs / 1000)} s.`);
+  if (waitMs > 0) return toastSystem(false, "Please wait", `You can post another comment in ${Math.ceil(waitMs / 1000)} s.`);
   button.disabled = true;
   try {
     await newsDb().collection("newsComments").add({
@@ -246,11 +246,11 @@ async function sendNewsComment(postId, input, button) {
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
     lastCommentSentMs = Date.now();
-    toastSuccess("Comment posted", "Thanks for your comment!");
+    toastSystem(true, "Comment posted", "Thanks for your comment!");
     loadNews();
   } catch (error) {
     console.error("Posting a comment failed:", error);
-    toastError("Could not post", error.message);
+    toastSystem(false, "Could not post", error.message);
   } finally {
     button.disabled = false;
   }
@@ -331,11 +331,11 @@ function linkBoxValue() {
   const box = document.getElementById("news-link");
   const url = box.value.trim();
   if (!url) {
-    toastError("No address", "Write or paste the address in the box under the buttons first.");
+    toastSystem(false, "No address", "Write or paste the address in the box under the buttons first.");
     return "";
   }
   if (!/^https:\/\//i.test(url)) {
-    toastError("Not a safe address", "The address must start with https://");
+    toastSystem(false, "Not a safe address", "The address must start with https://");
     return "";
   }
   box.value = "";
@@ -406,13 +406,13 @@ async function shrinkPicture(file) {
 async function addPictureFiles(files) {
   for (const file of files) {
     if (!file.type.startsWith("image/")) {
-      toastError("Not a picture", `${file.name} is not a picture.`);
+      toastSystem(false, "Not a picture", `${file.name} is not a picture.`);
       continue;
     }
     try {
       insertNewsImage(await shrinkPicture(file));
     } catch (error) {
-      toastError("Picture not added", error.message);
+      toastSystem(false, "Picture not added", error.message);
     }
   }
 }
@@ -473,11 +473,11 @@ function imageIdsIn(html) {
 }
 
 async function publishNewsPost() {
-  if (!isNewsAdmin()) return toastError("Not allowed", "Only the developer can post news.");
+  if (!isNewsAdmin()) return toastSystem(false, "Not allowed", "Only the developer can post news.");
   const title = document.getElementById("news-editor-title").value.trim();
-  if (!title) return toastError("No title", "Give the post a title first.");
+  if (!title) return toastSystem(false, "No title", "Give the post a title first.");
   if (!newsEditorEl().textContent.trim() && !newsEditorEl().querySelector("img")) {
-    return toastError("Empty post", "Write something or add a picture first.");
+    return toastSystem(false, "Empty post", "Write something or add a picture first.");
   }
   const button = document.getElementById("news-publish");
   button.disabled = true;
@@ -493,16 +493,16 @@ async function publishNewsPost() {
       const kept = new Set(imageIdsIn(html));
       const removed = imageIdsIn(old.exists ? old.data().html : "").filter(id => !kept.has(id));
       await Promise.all(removed.map(id => newsDb().collection("newsImages").doc(id).delete()));
-      toastSuccess("Post updated", "Your changes are live.");
+      toastSystem(true, "Post updated", "Your changes are live.");
     } else {
       await newsDb().collection("news").add({ title: title.slice(0, NEWS_TITLE_MAX), html, createdAt: now, updatedAt: now });
-      toastSuccess("Post published", "Players can see it in the News tab now.");
+      toastSystem(true, "Post published", "Players can see it in the News tab now.");
     }
     closeNewsEditor();
     loadNews();
   } catch (error) {
     console.error("Publishing the post failed:", error);
-    toastError("Could not publish", error.message);
+    toastSystem(false, "Could not publish", error.message);
   } finally {
     button.disabled = false;
   }
@@ -521,11 +521,11 @@ async function deleteNewsPost(id, post, button) {
     await Promise.all(comments.docs.map(d => d.ref.delete()));
     await Promise.all(imageIdsIn(post.html).map(img => newsDb().collection("newsImages").doc(img).delete()));
     await newsDb().collection("news").doc(id).delete();
-    toastSuccess("Post deleted", "The post, its pictures and its comments were deleted.");
+    toastSystem(true, "Post deleted", "The post, its pictures and its comments were deleted.");
     if (editingPostId === id) closeNewsEditor();
     loadNews();
   } catch (error) {
-    toastError("Could not delete", error.message);
+    toastSystem(false, "Could not delete", error.message);
   }
 }
 

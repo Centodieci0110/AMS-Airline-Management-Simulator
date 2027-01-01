@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Airline Sim</title>
+  <title>Airline Management Simulator</title>
   <!-- Browser tab icon (all sizes made from the big AMS picture) -->
   <link rel="icon" type="image/png" sizes="16x16" href="images/favicon/favicon-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicon/favicon-32.png">
@@ -208,7 +208,7 @@
 
     <section id="panel-maintenance" class="panel-section">
       <h2>Maintenance</h2>
-      <p>A check is due after a number of flight hours or flights, whichever comes first. An overdue plane is grounded, and a plane in maintenance can't fly until the work is done. The price depends on the size and age of the plane and on how easy its parts are to find. Rare parts cost more and take longer to arrive.</p>
+      <p>A check is due after a number of flight hours or flights, whichever comes first. An overdue plane is taken out of service, and a plane in maintenance can't fly until the work is done. The price depends on the size and age of the plane and on how easy its parts are to find. Rare parts cost more and take longer to arrive.</p>
       <div id="maintenance" class="card-list"></div>
     </section>
 
@@ -344,6 +344,7 @@
   <script src="engines.js"></script>
   <script src="toast.js"></script>
   <script src="used-market.js"></script>
+  <script src="cabin-map.js"></script>
   <script src="seating.js"></script>
   <script src="flight-profile.js"></script>
   <script src="hubs.js"></script>

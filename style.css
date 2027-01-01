@@ -356,10 +356,11 @@ body.dark #panel-close { background: #2a2f36; border-color: #5a626c; }
 #plane-size { width: 100%; }
 
 /* ---------- Pop-up messages ---------- */
-/* Change these to recolor the pop-ups or resize the checkmark and cross. */
+/* The color says what it is about, the checkmark or cross says if it worked.
+   Change these to recolor the pop-ups or resize the checkmark and cross. */
 :root {
-  --toast-success: #1f5f99;   /* blue: it worked */
-  --toast-error: #4a525c;     /* grey: it didn't work */
+  --toast-game: #1f5f99;     /* blue: your airline */
+  --toast-system: #4a525c;   /* grey: saving, connection, account, news, support */
   --toast-icon-size: 56px;
 }
 #toast-box {
@@ -387,8 +388,8 @@ body.dark #panel-close { background: #2a2f36; border-color: #5a626c; }
   overflow: hidden;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
-.toast-success { background: var(--toast-success); }
-.toast-error { background: var(--toast-error); }
+.toast-game { background: var(--toast-game); }
+.toast-system { background: var(--toast-system); }
 .toast-icon { flex: none; width: var(--toast-icon-size); height: var(--toast-icon-size); }
 .toast-icon svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .toast-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
@@ -461,22 +462,26 @@ body.dark .map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) c
 #reset.danger { background: #b3261e; color: white; border: 1px solid #b3261e; }
 
 /* ---------- Seating ---------- */
-.cabin-box { width: min(560px, 94vw); }
-.cabin-bar { position: relative; height: 56px; margin: 1.2rem 0.7rem 1rem; cursor: ew-resize; touch-action: none; user-select: none; }
-.cabin-segments { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; }
-.cabin-seg { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
-.cabin-handles { position: absolute; inset: 0; pointer-events: none; }
-.cabin-handle { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; box-sizing: border-box; border-radius: 50%; background: white; border: 4px solid #222; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
-.seg-economy { background: #4a6fa5; }
-.seg-premium { background: #3a9d8f; }
-.seg-business { background: #c8962e; }
-.seg-first { background: #a8435f; }
+.cabin-box { width: min(760px, 94vw); }
+.cabin-map { margin: 0.8rem 0; }
+.cabin-map svg { display: block; width: 100%; max-height: 170px; }
+.cabin-deck-name { font-size: 0.8rem; opacity: 0.75; }
+.cabin-hull { fill: #f2f4f7; stroke: #9aa3ad; stroke-width: 0.15; }
+.cabin-wing { fill: #c9d0d8; }
+body.dark .cabin-hull { fill: #2a2f36; stroke: #6a737e; }
+body.dark .cabin-wing { fill: #3a4048; }
+.seg-economy { background: #4a6fa5; fill: #4a6fa5; }
+.seg-premium { background: #3a9d8f; fill: #3a9d8f; }
+.seg-business { background: #c8962e; fill: #c8962e; }
+.seg-first { background: #a8435f; fill: #a8435f; }
 .cabin-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; }
 .cabin-swatch { flex: none; width: 14px; height: 14px; border-radius: 3px; }
 .cabin-name { flex: 1; }
-.cabin-count { width: 3rem; text-align: right; font-weight: bold; }
+.cabin-name small { opacity: 0.7; }
+.cabin-count { width: 9rem; text-align: right; font-weight: bold; }
 .cabin-btns { display: flex; gap: 0.25rem; justify-content: flex-end; width: 12rem; font-size: 0.8rem; }
 .cabin-btns button { padding: 0.25rem 0.5rem; font-size: 0.85rem; }
+.cabin-btns button:disabled { opacity: 0.4; }
 .cabin-total { margin: 0.5rem 0 0; }
 
 .plane-icon img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); }
