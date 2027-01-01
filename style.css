@@ -773,3 +773,23 @@ body.dark .fi-phase { color: #5aa2ff; }
 #staff-events > h3, #staff-execs > h3, #staff-countries { margin-top: 1.2rem; }
 #staff-countries summary { cursor: pointer; font-weight: bold; margin-bottom: 0.6rem; }
 .st-card h3 { margin-top: 0; }
+
+/* ---------- Income statement (Finance panel) ---------- */
+.statement-money { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.1rem; margin-bottom: 0.6rem; }
+.statement-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.3rem; }
+.statement-tabs button { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.statement-tabs button.active { background: #2563eb; color: #fff; }
+.statement-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0.5rem 0 0.8rem; }
+.st-tile { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.5rem; border-radius: 0.4rem; background: rgba(128, 128, 128, 0.12); }
+.st-tile span { font-size: 0.75rem; opacity: 0.8; }
+.st-tile strong { font-size: 1rem; }
+.statement-table .st-head { grid-column: 1 / -1; margin-top: 0.6rem; font-weight: bold; }
+.statement-table .st-head + span { display: none; }
+.statement-table .st-total { font-weight: bold; border-top: 1px solid rgba(128, 128, 128, 0.4); padding-top: 0.2rem; }
+.statement-table .st-total + span { font-weight: bold; border-top: 1px solid rgba(128, 128, 128, 0.4); padding-top: 0.2rem; }
+.statement-chart { width: 100%; height: 110px; display: block; }
+.statement-chart .bar-good { fill: #16a34a; }
+.statement-chart .bar-bad { fill: #dc2626; }
+.statement-chart .bar-axis { stroke: rgba(128, 128, 128, 0.6); stroke-width: 0.5; }
+.statement-tip { min-height: 1.2em; }
+@media (max-width: 600px) { .statement-tiles { grid-template-columns: repeat(2, 1fr); } }

@@ -237,12 +237,14 @@ function signContract(deal, quote, modelId) {
     const firstRent = quote.upfront - quote.deposit;
     changeMoney(-quote.upfront);
     state.finance.leaseRent += firstRent;
+    book("deposits", quote.deposit);
     contract.prepaidMs = PAY_SCHEDULES[quote.schedule].ms;   // the first rent covers the first period
   } else {
     contract.annual = quote.annual;
     contract.balance = quote.principal;
     contract.paymentsLeft = quote.count;
     changeMoney(-quote.down);
+    book("aircraftBought", quote.down);
   }
   state.contracts.push(contract);
   return contract.id;
@@ -298,6 +300,7 @@ function processContracts() {
 function chargeContract(contract, amount, interest) {
   changeMoney(-(amount + interest));
   if (contract.type === "lease") state.finance.leaseRent += amount;
+  else book("loanPrincipal", amount);
   state.finance.interest += interest;
   if (state.money >= -overdraftLimit()) creditPaidOnTime();
   if (state.money < -overdraftLimit() && contract.overdueSinceMs === null) {
@@ -387,6 +390,7 @@ function endLease(contract, early) {
 
   changeMoney(-net);
   state.finance.leaseFees += penalty + fix;
+  book("deposits", -contract.deposit);   // the deposit came back
   removeContract(contract);
   removePlaneFromGame(plane);
 
@@ -417,6 +421,7 @@ function repossess(contract) {
   if (contract.type === "lease") {
     // The deposit is kept by the leasing company
     state.finance.leaseFees += contract.deposit;
+    book("deposits", -contract.deposit);   // not held any more: it became a loss
     removeContract(contract);
     removePlaneFromGame(plane);
     addLog(`${plane.name} was repossessed by the leasing company. Your deposit of ${money(contract.deposit)} is lost.`);
@@ -426,7 +431,8 @@ function repossess(contract) {
     const sale = Math.round(sellValue(plane) * (1 - CONFIG.repossessionLoss));
     const left = sale - contract.balance;
     changeMoney(left);
-    if (left < 0) state.finance.leaseFees += -left;
+    book("aircraftSold", sale);
+    book("loanPrincipal", contract.balance);
     removeContract(contract);
     removePlaneFromGame(plane);
     addLog(`${plane.name} was repossessed by the bank and sold for ${money(sale)}. ` +
@@ -465,6 +471,8 @@ function buyLeasedPlane(plane) {
     return;
   }
   changeMoney(-net);
+  book("aircraftBought", price);
+  book("deposits", -contract.deposit);
   removeContract(contract);
   plane.price = price;
   addLog(`Bought leased ${plane.name} from the leasing company for ${money(price)}`);
@@ -508,6 +516,7 @@ function payOffLoan(plane) {
   }
   changeMoney(-amount);
   state.finance.interest += amount - contract.balance;   // the early payoff fee
+  book("loanPrincipal", contract.balance);
   contract.balance = 0;
   finishLoan(contract);
   render();
@@ -848,6 +857,8 @@ function saleLeaseback(plane, choice) {
   const old = contractOf(plane);
   const loan = old && old.type === "loan" ? old.balance : 0;
   changeMoney(price - loan);
+  book("aircraftSold", price);
+  book("loanPrincipal", loan);
   if (old) removeContract(old);
   // 2. The lease starts right away (signContract takes the deposit and first rent)
   const id = signContract(deal, quote, plane.modelId);

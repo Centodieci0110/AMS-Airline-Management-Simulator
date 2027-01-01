@@ -188,11 +188,14 @@
       <p class="hint" id="fuel-next"></p>
       <p class="hint">The price changes once a day at 00:00 UTC, by 0.5% to 3%, and drifts back toward the normal price
         (the dashed line) over time. Fuel is paid automatically: each flight's fuel cost is taken from its revenue when it lands.</p>
+
+      <h3>Fuel hedging</h3>
+      <div id="fuel-hedging"></div>
     </section>
 
     <section id="panel-finance" class="panel-section">
       <h2>Finance</h2>
-      <div class="specs" id="finance-summary"></div>
+      <div id="finance-statement"></div>
       <h3>Credit rating</h3>
       <div id="finance-credit"></div>
       <h3>Bank: overdraft and credit line</h3>
@@ -363,6 +366,8 @@
   <script src="leasing.js"></script>
   <script src="credit.js"></script>
   <script src="bank.js"></script>
+  <script src="statement.js"></script>
+  <script src="hedging.js"></script>
   <script src="registrations.js"></script>
   <script src="pages.js"></script>
   <script src="route-info.js"></script>

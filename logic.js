@@ -278,6 +278,7 @@ function land(plane) {
   state.finance.fuel += flight.fuel;
   state.finance.fees += flight.fee;
   recordFuelUse(plane.flightFuelKg || flight.fuelKg || 0, flight.fuel);
+  settleFuelHedges(plane.flightFuelKg || flight.fuelKg || 0, flight.fuel);   // hedging.js
 
   if (leg.route) {
     state.stats.flights += 1;
@@ -366,6 +367,8 @@ function advanceGame(ms, stepMs = stepSizeFor(ms), budgetMs = Infinity) {
       tickDemand(step / 60000);   // passengers turning up, awareness, connections (demand.js)
       runSchedules();
       updateFuelPrice();
+    updateStatement();   // statement.js: daily snapshot for the income statement
+    updateHedges();      // hedging.js: ends hedges that have run out
       processDeliveries();
       processStaff();   // wages, hiring, people who quit (staff.js)
       processContracts();
@@ -632,6 +635,8 @@ function sellPlane(plane) {
       return;
     }
     changeMoney(left);
+    book("aircraftSold", value);
+    book("loanPrincipal", contract.balance);
     removeContract(contract);
     state.planes = state.planes.filter(p => p.id !== plane.id);
     removeMapPlane(plane.id);
@@ -643,6 +648,7 @@ function sellPlane(plane) {
   }
 
   changeMoney(value);
+  book("aircraftSold", value);
   state.planes = state.planes.filter(p => p.id !== plane.id);
   removeMapPlane(plane.id);
   removePlaneUI(plane.id);
