@@ -1,5 +1,10 @@
 // ---------- Pop-up messages ----------
 const TOAST_MAX = 3;   // when more are showing, the oldest is removed
+// Drawn as lines, so they look the same on every device. Colors and size are in style.css.
+const TOAST_ICONS = {
+  success: '<path d="M4 12.5 9.5 18 20 6.5"/>',
+  error: '<path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/>',
+};
 
 function toastBox() {
   let box = document.getElementById("toast-box");
@@ -23,7 +28,7 @@ function showToast(type, title, detail) {
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
   toast.innerHTML = `
-    <div class="toast-icon">${type === "success" ? "✔" : "✖"}</div>
+    <div class="toast-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${TOAST_ICONS[type]}</svg></div>
     <div class="toast-text"><strong></strong><span></span></div>`;
   toast.querySelector("strong").textContent = title;
   toast.querySelector("span").textContent = detail || "";
