@@ -59,8 +59,7 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 // Operating profit and revenue so far (the same lines as the Finance panel)
 function operatingTotals() {
   const f = state.finance;
-  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0) + (f.bankInterest || 0) +
-                (f.wages || 0) + (f.staffCosts || 0) + (f.crewTravel || 0);
+  const costs = totalCosts(f);   // statement.js
   return { revenue: f.income, profit: f.income - costs };
 }
 

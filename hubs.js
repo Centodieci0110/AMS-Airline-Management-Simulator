@@ -77,6 +77,7 @@ function openHub(airportId) {
     return false;
   }
   changeMoney(-cost);
+  book("hubInvest", cost);
   state.hubs[airportId] = { level: "base", paid: cost, openedAt: state.clockMs };
   addLog(`Opened a base at ${airportLabel(airport)} for $${cost.toLocaleString()}`);
   toastSuccess("Base opened",
@@ -95,6 +96,7 @@ function upgradeHub(airportId) {
     return;
   }
   changeMoney(-cost);
+  book("hubInvest", cost);
   entry.paid += cost;
   entry.level = "hub";
   addLog(`${airportLabel(airport)} is now a hub ($${cost.toLocaleString()})`);
@@ -113,6 +115,7 @@ function closeHub(airportId) {
   }
   const cost = hubCloseCost(entry);   // a penalty: it can push the balance below zero
   changeMoney(-cost);
+  book("hubInvest", cost);
   payStaffCost(baseMoveCost(airportId));   // the staff move to another base (staff.js)
   delete state.hubs[airportId];
   const moved = moveBaseStaff(airportId);

@@ -69,8 +69,7 @@ function airlineProfile() {
     .sort((x, y) => x.name.localeCompare(y.name, "en", { numeric: true }));   // A to Z
 
   const f = state.finance;
-  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0) +
-                (f.bankInterest || 0) + (f.wages || 0) + (f.staffCosts || 0) + (f.crewTravel || 0);
+  const costs = totalCosts(f);   // statement.js
 
   return {
     name: airlineDisplayName(),

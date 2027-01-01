@@ -84,6 +84,7 @@ function processBank() {
   if (excess > 0) {
     const part = Math.min(excess, Math.ceil(excess / CONFIG.bank.excessRepayDays * days));
     changeMoney(-part);
+    book("creditLine", -part);
     b.drawn -= part;
     addLog(`The bank took back $${part.toLocaleString()} of your credit line: it is over your limit.`);
   }
@@ -101,6 +102,7 @@ function drawCreditLine(amount) {
     return `You can draw at most $${creditLineAvailable().toLocaleString()} right now.`;
   }
   changeMoney(amount);
+  book("creditLine", amount);
   b.drawn += amount;
   addLog(`Drew $${amount.toLocaleString()} from the credit line`);
   toastSuccess("Money borrowed", `$${amount.toLocaleString()} from your credit line at ${(creditLineRate() * 100).toFixed(1)}% a year.`);
@@ -117,6 +119,7 @@ function repayCreditLine(amount) {
   }
   if (state.money < amount) return "You don't have that much money.";
   changeMoney(-amount);
+  book("creditLine", -amount);
   b.drawn -= amount;
   refreshBankLimits();
   addLog(`Repaid $${amount.toLocaleString()} of the credit line`);

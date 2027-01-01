@@ -147,6 +147,7 @@ function fuelTile(label, value, extraClass) {
 function renderFuelPanel() {
   if (openPanel !== "fuel") return;   // showPanel draws it when it is opened
   ensureFuelHistory();
+  renderHedgePanel();   // hedging.js
   const fuel = state.fuel;
   const h = fuel.history;
   const today = fuelDayOf(state.clockMs);
@@ -219,27 +220,7 @@ function renderFuelPanel() {
 
 function renderFinancePanel() {
   const f = state.finance;
-  const operating = f.income - f.fuel - f.fees - f.checks - f.repairs - f.hubs - f.leaseRent - f.interest - f.leaseFees - (f.compensation || 0) - (f.bankInterest || 0) -
-                    (f.wages || 0) - (f.staffCosts || 0) - (f.crewTravel || 0);
-
-  setHtmlIfChanged(document.getElementById("finance-summary"), `
-    <span>Money</span><span>${formatBalance(state.money)}</span>
-    <span>Ticket revenue</span><span>$${f.income.toLocaleString()}</span>
-    <span>Landing fees</span><span>-$${f.fees.toLocaleString()}</span>
-    <span>Fuel used</span><span>-$${f.fuel.toLocaleString()}</span>
-    <span>Maintenance checks</span><span>-$${f.checks.toLocaleString()}</span>
-    <span>Repairs</span><span>-$${f.repairs.toLocaleString()}</span>
-    <span>Hub costs</span><span>-$${f.hubs.toLocaleString()}</span>
-    <span>Wages</span><span>-$${(f.wages || 0).toLocaleString()}</span>
-    <span>Hiring, training and severance</span><span>-$${(f.staffCosts || 0).toLocaleString()}</span>
-    <span>Crew hotels and travel</span><span>-$${(f.crewTravel || 0).toLocaleString()}</span>
-    <span>Lease rent</span><span>-$${f.leaseRent.toLocaleString()}</span>
-    <span>Loan interest</span><span>-$${f.interest.toLocaleString()}</span>
-    <span>Lease and loan fees</span><span>-$${f.leaseFees.toLocaleString()}</span>
-    <span>Overdraft and credit line interest</span><span>-$${(f.bankInterest || 0).toLocaleString()}</span>
-    <span>Delay compensation</span><span>-$${(f.compensation || 0).toLocaleString()}</span>
-    <span>Operating profit</span><span class="${operating < 0 ? "row-bad" : "row-good"}">${formatMoney(operating)}</span>`);
-
+  renderStatement();   // statement.js
   renderCreditPanel();
   renderBankPanel();
   renderContractsPanel();

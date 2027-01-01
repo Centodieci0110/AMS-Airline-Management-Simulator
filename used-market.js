@@ -273,7 +273,7 @@ function buyAircraft(modelId, kind, listingId, seatConfig, payment, engineId) {
   }
 
   const contractId = signContract(deal, quote, modelId);   // pays the deposit or down payment
-  if (contractId === null) changeMoney(-price);
+  if (contractId === null) { changeMoney(-price); book("aircraftBought", price); }
   if (kind === "used") removeUsedListing(listingId);
 
   const hours = instantDelivery ? 0 : rollDeliveryHours(model, kind);

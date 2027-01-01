@@ -142,6 +142,13 @@ const CONFIG = {
     reviewDays: 30,             // the bank lowers your limits only at a review this often (higher limits apply at once)
     excessRepayDays: 30,        // if your limit drops below what you owe, the extra is taken back over this many days
   },
+  // ---------- Fuel hedging (hedging.js) ----------
+  hedging: {
+    maxShare: 0.8,              // at most 80% of your fuel can be hedged at once (airlines rarely go higher)
+    months: [1, 3, 6, 12],      // lengths you can choose
+    bankMargin: 0.01,           // the bank adds 1% to the expected price
+    revertPerDay: 0.00875,      // how fast the market is expected to drift back toward the normal price (matches fuelPriceMove)
+  },
   saleLeaseback: {
     priceShare: 0.95,           // a leasing company pays this share of the plane's market value
   },
