@@ -67,8 +67,8 @@ const CONFIG = {
     rateOld: 0.013,             // ... rising to this for a plane oldAgeYears or older
     oldAgeYears: 25,
     shortTermExtra: 0.25,       // a 2-month lease costs 25% more per month; no extra from 3 years up
-    depositMonthsNew: 2,        // security deposit, in months of rent (paid back when the plane is returned)
-    depositMonthsUsed: 3,
+    // The security deposit (months of rent, paid back when the plane is returned)
+    // depends on your credit rating: see creditRatings below. Used planes: 1 month more.
     minMonths: 2,               // shortest lease
     maxMonths: 144,             // longest lease (12 years)
     maxPlaneAgeAtEnd: 30,       // a used plane's lease should end before the plane is this old...
@@ -80,6 +80,7 @@ const CONFIG = {
 
   // ---------- Loans (the bank pays for the plane, you own it and pay it back) ----------
   loan: {
+    // Interest and down payment for a BBB airline. Your credit rating changes them (creditRatings below).
     downNew: 0.15,              // down payment for a new plane
     downUsed: 0.20,             // down payment for a used plane...
     downPerYearOver10: 0.01,    // ...plus 1% for every year it is older than 10
@@ -89,9 +90,63 @@ const CONFIG = {
     maxMonths: 144,             // longest loan (12 years)
     maxPlaneAgeAtEnd: 30,       // a used plane's loan must end before the plane is this old
     earlyPayoffFee: 0.01,       // paying off early costs 1% of what is left
-    borrowFactor: 3,            // total loans can be at most this many times your airline's net worth
   },
-  paymentGraceDays: 14,         // a plane is repossessed if its payment has been unpaid (balance below zero) this long
+  // ---------- Credit rating (credit.js) ----------
+  // Your airline gets a score from 0 to 100, worked out again once a day, and a
+  // credit rating from 1 to 10 (10 is the best). Better ratings get cheaper loans,
+  // smaller down payments and deposits, can borrow more, and get a bigger overdraft
+  // and credit line from the bank.
+  // minScore: the lowest score for this rating.
+  // rateExtra: added to the interest (0.01 = 1 percentage point more a year), for loans, overdraft and credit line.
+  // downExtra: added to the down payment share. depositMonths: lease deposit (used planes +1).
+  // borrowFactor: total loans can be this many times your net worth. 0 = no new loans or leases.
+  // overdraft: how far below zero forced payments may take your balance before a payment counts as missed,
+  //            as a share of your net worth. creditLine: how much cash the bank lends you on demand, same way.
+  creditRatings: [
+    { rating: 10, minScore: 90, rateExtra: -0.015, downExtra: -0.05, depositMonths: 1,   borrowFactor: 5,   overdraft: 0.05,  creditLine: 0.25 },
+    { rating: 9,  minScore: 82, rateExtra: -0.010, downExtra: -0.04, depositMonths: 1,   borrowFactor: 4.5, overdraft: 0.04,  creditLine: 0.20 },
+    { rating: 8,  minScore: 74, rateExtra: -0.005, downExtra: -0.02, depositMonths: 1.5, borrowFactor: 4,   overdraft: 0.035, creditLine: 0.15 },
+    { rating: 7,  minScore: 65, rateExtra: 0,      downExtra: 0,     depositMonths: 2,   borrowFactor: 3.5, overdraft: 0.03,  creditLine: 0.12 },
+    { rating: 6,  minScore: 55, rateExtra: 0.010,  downExtra: 0.03,  depositMonths: 2.5, borrowFactor: 3,   overdraft: 0.02,  creditLine: 0.08 },
+    { rating: 5,  minScore: 45, rateExtra: 0.020,  downExtra: 0.06,  depositMonths: 3,   borrowFactor: 2.5, overdraft: 0.015, creditLine: 0.05 },
+    { rating: 4,  minScore: 35, rateExtra: 0.035,  downExtra: 0.10,  depositMonths: 4,   borrowFactor: 2,   overdraft: 0.01,  creditLine: 0.02 },
+    { rating: 3,  minScore: 25, rateExtra: 0.050,  downExtra: 0.15,  depositMonths: 5,   borrowFactor: 1,   overdraft: 0.005, creditLine: 0 },
+    { rating: 2,  minScore: 15, rateExtra: 0.065,  downExtra: 0.20,  depositMonths: 6,   borrowFactor: 0.5, overdraft: 0,     creditLine: 0 },
+    { rating: 1,  minScore: 0,  rateExtra: 0.080,  downExtra: 0.25,  depositMonths: 6,   borrowFactor: 0,   overdraft: 0,     creditLine: 0 },
+  ],
+  credit: {
+    // The score is made of five parts. These are the most points each part can give (total 100).
+    maxPayments: 30,        // paying on time (a new airline with no history starts at half)
+    maxDebt: 20,            // how much debt you have compared to what you own (leases count as debt)
+    maxProfit: 20,          // operating profit over the last 30 days, as a share of revenue
+    maxCash: 15,            // how many months of lease, loan and hub payments your cash covers
+    maxHistory: 15,         // how long the airline has existed and how many flights it has flown
+    paymentsForFullHistory: 100,   // on-time payments needed before a clean record gives all its points
+    missedPaymentPoints: 10,       // a missed payment takes this many points off...
+    repossessionPoints: 20,        // ...and a repossession this many
+    penaltyHalfLifeDays: 180,      // a penalty counts half as much after this many days
+    fullHistoryDays: 365,          // airline age that gives all its age points
+    fullHistoryFlights: 2000,      // flights flown that give all their flight points
+    goodDebtRatio: 0.4,            // debt (loans + lease rent still owed) up to 40% of what you own gives all debt points
+    badDebtRatio: 1.1,             // ...and 110% or more gives none
+    goodMarginPct: 15,             // a 30-day operating margin this high gives all profit points
+    badMarginPct: -20,             // ...and this low gives none
+    goodCashMonths: 6,             // cash that covers this many months of payments gives all cash points
+  },
+
+  // ---------- Bank: overdraft and credit line (bank.js) ----------
+  bank: {
+    overdraftRate: 0.12,        // interest per year on a negative balance (plus your rating's rateExtra)
+    creditLineRate: 0.08,       // interest per year on what you have drawn from the credit line (plus rateExtra)
+    creditLineMin: 100000,      // the smallest amount you can draw or repay at once
+    reviewDays: 30,             // the bank lowers your limits only at a review this often (higher limits apply at once)
+    excessRepayDays: 30,        // if your limit drops below what you owe, the extra is taken back over this many days
+  },
+  saleLeaseback: {
+    priceShare: 0.95,           // a leasing company pays this share of the plane's market value
+  },
+
+  paymentGraceDays: 14,        // a plane is repossessed if its payment has been unpaid (balance below zero) this long
   repossessionLoss: 0.10,       // a repossessed financed plane is sold for this much less than its value
 
   // ---------- Maintenance ----------

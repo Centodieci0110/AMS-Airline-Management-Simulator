@@ -243,6 +243,7 @@ function buildFleetCard(plane) {
       <button class="ac-buyout hidden">Buy</button>
       <button class="ac-extend hidden">Extend lease</button>
       <button class="ac-payoff hidden">Pay off loan</button>
+      <button class="ac-leaseback hidden">Sale and leaseback</button>
     </div>`;
 
   const specs = root.querySelector(".ac-specs");
@@ -294,6 +295,7 @@ function buildFleetCard(plane) {
     buyout: root.querySelector(".ac-buyout"),
     extend: root.querySelector(".ac-extend"),
     payoff: root.querySelector(".ac-payoff"),
+    leaseback: root.querySelector(".ac-leaseback"),
   };
 
   card.ferry.addEventListener("click", () => {
@@ -306,6 +308,7 @@ function buildFleetCard(plane) {
   card.buyout.addEventListener("click", () => buyLeasedPlane(plane));
   card.extend.addEventListener("click", () => openExtendLeaseDialog(plane));
   card.payoff.addEventListener("click", () => payOffLoan(plane));
+  card.leaseback.addEventListener("click", () => openSaleLeaseback(plane));
 
   document.getElementById("fleet-aircraft-list").appendChild(root);
   return card;
@@ -515,6 +518,7 @@ function renderFleetCard(plane, card) {
   card.buyout.classList.toggle("hidden", !leased);
   card.extend.classList.toggle("hidden", !leased);
   card.payoff.classList.toggle("hidden", !financed);
+  card.leaseback.classList.toggle("hidden", leased);
   if (leased) {
     const net = leaseReturnNet(plane, contract, true);
     setTextIfChanged(card.returnBtn, net > 0 ? `Return early (pay ${money(net)})` : `Return early (get ${money(-net)} back)`);

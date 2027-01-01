@@ -8,7 +8,7 @@ const state = {
   registrations: {},                              // how many registrations each format has handed out
   planes: [],
   routes: [],
-  finance: { income: 0, fuel: 0, fees: 0, fuelBought: 0, upgrades: 0, checks: 0, repairs: 0, hubs: 0, leaseRent: 0, interest: 0, leaseFees: 0, compensation: 0, byRoute: {} },
+  finance: { income: 0, fuel: 0, fees: 0, fuelBought: 0, upgrades: 0, checks: 0, repairs: 0, hubs: 0, leaseRent: 0, interest: 0, leaseFees: 0, compensation: 0, bankInterest: 0, byRoute: {} },
     fuel: {
     price: CONFIG.fuelBasePricePerKg,      // current market price, $ per kg
     history: [CONFIG.fuelBasePricePerKg],
@@ -21,6 +21,8 @@ const state = {
   orders: [],                // aircraft that are bought but not delivered yet
   contracts: [],             // leases and loans (leasing.js)
   nextContractId: 1,
+  credit: null,              // credit score and rating (credit.js)
+  bank: null,                // credit line and overdraft interest (bank.js)
   settings: { planeSize: 2, theme: "dark", showRoutes: true },
   airline: { name: "", foundedMs: Date.now() },   // the airline's name and when it started (airline.js)
   stats: { flights: 0, ferryFlights: 0, passengers: 0 },   // counted when each flight lands
@@ -144,6 +146,9 @@ function loadGame() {
     state.orders = saved.orders || [];
     state.contracts = Array.isArray(saved.contracts) ? saved.contracts : [];
     state.nextContractId = saved.nextContractId || 1;
+    state.credit = saved.credit || null;
+    if (state.credit && typeof state.credit.rating !== "number") state.credit.rating = null;   // old letter ratings
+    state.bank = saved.bank || null;
     state.hubs = saved.hubs || { [state.deliveryAirportId]: { level: "base", paid: 0 } };
     state.hubDay = saved.hubDay ?? null;
     if (!state.hubs[state.deliveryAirportId]) state.deliveryAirportId = Object.keys(state.hubs)[0];
