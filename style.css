@@ -751,3 +751,28 @@ body.dark .fi-phase { color: #5aa2ff; }
 .credit-r4, .credit-r3, .credit-r2, .credit-r1 { background: #b91c1c; }
 .bank-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
 .bank-row input { width: 9rem; }
+
+/* ---------- Staff page ---------- */
+.st-card h3 { display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+.st-card h3 small { font-size: 0.8rem; font-weight: normal; }
+.st-sat { display: flex; align-items: center; gap: 0.6rem; margin: 0.5rem 0; font-size: 0.85rem; }
+.st-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(128, 128, 128, 0.3); overflow: hidden; }
+.st-bar i { display: block; height: 100%; }
+.st-good { background: #2e9e4f; }
+.st-fair { background: #d98e04; }
+.st-bad { background: #d13a30; }
+.st-stars { color: #a06d00; white-space: nowrap; }
+body.dark .st-stars { color: #f2c14e; }
+.st-candidate { align-items: center; }
+.st-alert { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.6rem 0.8rem; margin: 0.6rem 0;
+            border: 2px solid #d13a30; border-radius: 10px; }
+.st-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.7rem; }
+.st-tabs button.active { background: #2b7de9; color: white; }
+.st-short { border: 2px solid #d13a30; }
+.st-pay, .st-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
+.st-pay input { flex: 1; min-width: 120px; }
+.st-row select { max-width: 100%; }
+.st-check { display: block; margin: 0.4rem 0; }
+#staff-events > h3, #staff-execs > h3, #staff-countries { margin-top: 1.2rem; }
+#staff-countries summary { cursor: pointer; font-weight: bold; margin-bottom: 0.6rem; }
+.st-card h3 { margin-top: 0; }

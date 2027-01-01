@@ -370,7 +370,8 @@ function routeDemand(route, options) {
   const known = awarenessFactor(route);
   const hubs = hubDemandFactor(route);
   const reputation = reputationFactor(route);
-  const common = base * character * distance * growth * season * known * hubs * reputation;
+  const staff = staffDemandFactor();   // service and sales (staff.js)
+  const common = base * character * distance * growth * season * known * hubs * staff * reputation;
 
   // The factors that are different for each class
   const perClass = {};
@@ -408,6 +409,7 @@ function routeDemand(route, options) {
     { id: "price", label: `Ticket prices (${priceCompareText(route)} of normal)`, factor: avg.price },
     { id: "mood", label: "Price mood (your prices over the last weeks)", factor: avg.mood },
     { id: "hubs", label: "Your bases and hubs", factor: hubs },
+    { id: "staff", label: "Your staff (service and sales)", factor: staff },
     { id: "reputation", label: "Reputation (coming later)", factor: reputation },
   ];
   return { total, perClass, base, factors };

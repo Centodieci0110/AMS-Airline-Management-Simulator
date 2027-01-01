@@ -229,11 +229,12 @@ function ensureRoute(aId, bId) {
 }
 
 // ---------- Flying the schedule ----------
-function scheduleProblem(plane, fromId, toId) {
+function scheduleProblem(plane, fromId, toId, ferry) {
   const grounded = groundedReason(plane);
   if (grounded) return grounded;
   const km = Math.round(haversineKm(AIRPORT_BY_ID[fromId], AIRPORT_BY_ID[toId]));
-  return whyCannotFly(plane, { distanceKm: km, aId: fromId, bId: toId }) || "";
+  return whyCannotFly(plane, { distanceKm: km, aId: fromId, bId: toId }) ||
+         crewProblemFor(plane, fromId, toId, km, ferry);   // staff.js
 }
 
 // A problem is announced once, when it first appears
@@ -267,7 +268,7 @@ function runSchedules() {
     if (waiting && !sched.problem) return;
 
     const problem = needsFerry
-      ? scheduleProblem(plane, plane.locationId, flight.from)
+      ? scheduleProblem(plane, plane.locationId, flight.from, true)
       : scheduleProblem(plane, flight.from, flight.to);
     setScheduleProblem(plane, problem);
     if (problem || waiting) return;

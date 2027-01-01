@@ -12,6 +12,7 @@ if (!loaded) {
   STARTER_ROUTES.forEach(([a, b]) => state.routes.push(makeRoute(a, b)));
   state.planes.push(createPlane(PLANE_MODELS.find(m => m.id === "A20N")));
 }
+startStaff(loaded);   // staff.js
 gameReady = true;   // from here on the game may be saved
 
 repriceUsedMarket();
@@ -21,6 +22,7 @@ buildDelivery();
 buildHubs();
 buildSettings();
 buildAirlinePage();
+buildStaffPage();
 setupFuelPanel();
 buildRouteLinesSetting();
 buildPages();

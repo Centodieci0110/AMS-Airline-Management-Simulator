@@ -4,7 +4,7 @@
    body[data-page] is the page that is open (phone.js). */
 @media (min-width: 2000px) and (min-height: 501px) and (not (pointer: coarse)) {
   :root { --wide-page: 1200px; }
-  body:is([data-page="fleet"], [data-page="routes"], [data-page="hubs"], [data-page="shop"], [data-page="maintenance"]) #panel {
+  body:is([data-page="fleet"], [data-page="routes"], [data-page="hubs"], [data-page="shop"], [data-page="maintenance"], [data-page="staff"]) #panel {
     --card-min: 500px;
     width: var(--wide-page);
   }

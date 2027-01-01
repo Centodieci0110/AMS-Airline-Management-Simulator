@@ -95,7 +95,8 @@ function checkCost(plane, key) {
 // Game minutes the plane is out of service for a check
 function checkMinutes(plane, key) {
   const spec = maintSpec(plane);
-  return spec.checks[key].downtimeHours * 60 * Math.sqrt(ratingFactor(spec.maintRating)) * hubMaintFactor(plane);
+  return spec.checks[key].downtimeHours * 60 * Math.sqrt(ratingFactor(spec.maintRating)) * hubMaintFactor(plane) *
+         staffCheckTimeFactor(plane);   // too few mechanics: it takes longer (staff.js)
 }
 
 // Returns "" if the plane may fly, otherwise the reason it is grounded
@@ -212,7 +213,7 @@ function recordLanding(plane, hours) {
   });
 
   const overdue = ["a", "c", "d"].some(key => checkProgress(plane, key) >= 1);
-  const chance = CONFIG.failurePerFlight * factor * engineMaintFactor(plane) * (0.5 + m.wear / 25) *
+  const chance = CONFIG.failurePerFlight * factor * engineMaintFactor(plane) * (0.5 + m.wear / 25) * staffFaultFactor(plane) *
                  (overdue ? CONFIG.overdueFailureFactor : 1);
   if (Math.random() < Math.min(chance, 0.5)) startRepair(plane, spec);
 }

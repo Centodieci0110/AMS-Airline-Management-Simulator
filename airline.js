@@ -69,7 +69,8 @@ function airlineProfile() {
     .sort((x, y) => x.name.localeCompare(y.name, "en", { numeric: true }));   // A to Z
 
   const f = state.finance;
-  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0);
+  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0) +
+                (f.bankInterest || 0) + (f.wages || 0) + (f.staffCosts || 0) + (f.crewTravel || 0);
 
   return {
     name: airlineDisplayName(),
@@ -96,9 +97,9 @@ function airlineProfile() {
     punctuality: { month: punctualitySummary(30), week: punctualitySummary(7),
                    allTime: { flights: state.stats.arrivals || 0, onTime: state.stats.onTime || 0 } },
     results: { revenue: f.income, costs, profit: f.income - costs },
+    employees: staffCount(),
     // Coming in later updates
     subsidiaries: null,
-    employees: null,
     isPublic: false,
   };
 }
@@ -176,7 +177,7 @@ function airlinePageHtml(p) {
       ${airlineTile(p.network.destinations, "Destinations")}
       ${airlineTile(p.network.countries, "Countries")}
       ${airlineTile(p.bases.length, hubCount ? `Bases and hubs` : "Bases")}
-      ${airlineTile("–", "Employees (coming)")}
+      ${airlineTile(n(p.employees), "Employees")}
     </div>
 
     <h3>Bases and hubs</h3>
@@ -225,7 +226,6 @@ function airlinePageHtml(p) {
     <h3>Coming later</h3>
     <div class="al-soon">
       <div class="al-row"><span>Subsidiaries</span><span class="hint">None yet</span></div>
-      <div class="al-row"><span>Employees</span><span class="hint">Not added yet</span></div>
       <div class="al-row"><span>Public profile</span><span class="hint">Private</span></div>
     </div>`;
 }

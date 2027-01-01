@@ -199,6 +199,14 @@ function startFlight(plane, ferryToId) {
     render();
     return;
   }
+  const noCrew = crewProblem(plane, leg);   // staff.js
+  if (noCrew) {
+    plane.ferryToId = null;
+    toastError("No crew for this flight", `${plane.name}: ${noCrew}.`);
+    render();
+    return;
+  }
+  assignCrew(plane, leg);
 
   // The fuel is paid out of this flight's revenue when the plane lands, at today's price
   const needed = fuelNeededKg(plane);
@@ -293,6 +301,7 @@ function land(plane) {
            `(fuel used $${flight.fuel.toLocaleString()}, fee $${flight.fee.toLocaleString()})`);
   }
 
+  releaseCrew(plane, leg, flightProfile(plane, leg.from, leg.to, leg.distanceKm).block);   // staff.js
   plane.locationId = leg.to.id;
   plane.ferryToId = null;
   plane.flightFuelKg = 0;
@@ -358,6 +367,7 @@ function advanceGame(ms, stepMs = stepSizeFor(ms), budgetMs = Infinity) {
       runSchedules();
       updateFuelPrice();
       processDeliveries();
+      processStaff();   // wages, hiring, people who quit (staff.js)
       processContracts();
       updateCredit();
       processBank();
@@ -536,7 +546,7 @@ function destinationAirport(plane) {
 function landingFee(plane, airport) {
   const fee = CONFIG.landingFeePerAirportSize * (airport.size || 1) +
               CONFIG.landingFeePerSeat * plane.seats;
-  return Math.round(fee * hubFeeFactor(airport.id));
+  return Math.round(fee * hubFeeFactor(airport.id) * staffLandingFeeFactor());
 }
 
 // The passengers who could board this plane now, per class

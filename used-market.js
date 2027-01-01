@@ -336,6 +336,8 @@ function processDeliveries() {
 function deliverAllNow() {
   state.orders.forEach(order => { order.deliverAtMs = state.clockMs; });
   processDeliveries();
+  if (state.staff) state.staff.coming.forEach(c => { c.atMs = state.clockMs; });   // new staff start now too
+  processStaff();
   render();
 }
 

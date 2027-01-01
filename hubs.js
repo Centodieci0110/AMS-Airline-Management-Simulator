@@ -113,7 +113,9 @@ function closeHub(airportId) {
   }
   const cost = hubCloseCost(entry);   // a penalty: it can push the balance below zero
   changeMoney(-cost);
+  payStaffCost(baseMoveCost(airportId));   // the staff move to another base (staff.js)
   delete state.hubs[airportId];
+  const moved = moveBaseStaff(airportId);
 
   // Deliveries go to another hub instead
   if (state.deliveryAirportId === airportId) state.deliveryAirportId = Object.keys(state.hubs)[0];
@@ -123,7 +125,8 @@ function closeHub(airportId) {
 
   addLog(`Closed the ${HUB_TIERS[entry.level].name.toLowerCase()} at ${airportLabel(airport)} ($${cost.toLocaleString()})`);
   toastSuccess(`${HUB_TIERS[entry.level].name} closed`,
-    `${airportLabel(airport)}: closing cost $${cost.toLocaleString()}`);
+    `${airportLabel(airport)}: closing cost $${cost.toLocaleString()}` +
+    (moved ? `. ${moved.toLocaleString()} employees are moving to ${airportLabel(AIRPORT_BY_ID[staffHq()])}.` : ""));
   render();
 }
 
@@ -196,7 +199,7 @@ function updateHubCard(id) {
     `landing fees here ${percentChange(tier.feeFactor)} · ` +
     `maintenance checks here ${percentChange(tier.maintFactor)} (cost and time) · ` +
     `${percentChange(1 + tier.demandBonus)} passengers on routes from here · ` +
-    `${parked} aircraft parked here`);
+    `${parked} aircraft parked here · ${baseStaffCount(id).toLocaleString()} employees`);
 
   const upgradeCost = hubUpgradeCost(airport);
   els.upgrade.classList.toggle("hidden", entry.level === "hub");
@@ -208,7 +211,7 @@ function updateHubCard(id) {
   setTextIfChanged(els.deliver, isDelivery ? "New aircraft are delivered here" : "Deliver new aircraft here");
   els.deliver.disabled = isDelivery;
 
-  const closeCost = hubCloseCost(entry);
+  const closeCost = hubCloseCost(entry) + baseMoveCost(id);   // with moving the staff
   setTextIfChanged(els.close, closeCost > 0 ? `Close ($${closeCost.toLocaleString()})` : "Close (free)");
   els.close.disabled = Object.keys(state.hubs).length <= 1;
 }

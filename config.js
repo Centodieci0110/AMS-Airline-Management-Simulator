@@ -119,7 +119,7 @@ const CONFIG = {
     maxPayments: 30,        // paying on time (a new airline with no history starts at half)
     maxDebt: 20,            // how much debt you have compared to what you own (leases count as debt)
     maxProfit: 20,          // operating profit over the last 30 days, as a share of revenue
-    maxCash: 15,            // how many months of lease, loan and hub payments your cash covers
+    maxCash: 15,            // how many months of lease, loan, hub and wage payments your cash covers
     maxHistory: 15,         // how long the airline has existed and how many flights it has flown
     paymentsForFullHistory: 100,   // on-time payments needed before a clean record gives all its points
     missedPaymentPoints: 10,       // a missed payment takes this many points off...

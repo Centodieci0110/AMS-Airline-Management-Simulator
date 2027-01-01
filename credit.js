@@ -6,7 +6,7 @@
 //             points that slowly fade (half after CONFIG.credit.penaltyHalfLifeDays).
 //   Debt:     loans plus the rent still owed on leases, compared to what you own.
 //   Profit:   operating profit over the last 30 days, as a share of revenue.
-//   Cash:     how many months of lease, loan and hub payments your cash covers.
+//   Cash:     how many months of lease, loan, hub and wage payments your cash covers.
 //   History:  how long the airline has existed and how many flights it has flown.
 // The rating changes the interest, down payment, lease deposit and how much you can
 // borrow for NEW contracts (see CONFIG.creditRatings). Signed contracts keep their terms.
@@ -59,7 +59,8 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 // Operating profit and revenue so far (the same lines as the Finance panel)
 function operatingTotals() {
   const f = state.finance;
-  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0) + (f.bankInterest || 0);
+  const costs = f.fuel + f.fees + f.checks + f.repairs + f.hubs + f.leaseRent + f.interest + f.leaseFees + (f.compensation || 0) + (f.bankInterest || 0) +
+                (f.wages || 0) + (f.staffCosts || 0) + (f.crewTravel || 0);
   return { revenue: f.income, profit: f.income - costs };
 }
 
@@ -70,9 +71,9 @@ function leaseLiability() {
   }, 0);
 }
 
-// What leases, loans and hubs cost per month right now
+// What leases, loans, hubs and wages cost per month right now
 function monthlyObligations() {
-  let total = totalHubDailyCost() * 30.44 + bankMonthlyInterest();
+  let total = (totalHubDailyCost() + staffDailyCost()) * 30.44 + bankMonthlyInterest();
   state.contracts.forEach(c => {
     total += c.payment * MONTH_MS / PAY_SCHEDULES[c.schedule].ms;
   });
