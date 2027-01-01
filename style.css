@@ -761,9 +761,6 @@ body.dark .fi-phase { color: #5aa2ff; }
 .st-good { background: #2e9e4f; }
 .st-fair { background: #d98e04; }
 .st-bad { background: #d13a30; }
-.st-stars { color: #a06d00; white-space: nowrap; }
-body.dark .st-stars { color: #f2c14e; }
-.st-candidate { align-items: center; }
 .st-alert { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.6rem 0.8rem; margin: 0.6rem 0;
             border: 2px solid #d13a30; border-radius: 10px; }
 .st-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.7rem; }

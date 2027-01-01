@@ -31,7 +31,7 @@ function buildStaffPage() {
       else toastError("Nobody hired", "You don't have enough money for recruitment and training.");
     }
     if (d.act === "bonus" && !fail(payBonus())) toastSuccess("Bonus paid", "Everybody is a bit happier.");
-    if (d.act === "exec-hire") hireExec(Number(d.id));
+    if (d.act === "exec-hire" && !fail(hireExec(d.id))) toastSuccess("Recruitment started", `The new ${STAFF_EXECS.find(e => e.id === d.id).title} starts in about ${formatDuration(STAFF.execHireHours * 60)}.`);
     if (d.act === "exec-fire") fireExec(d.id);
     if (d.act === "exec-pay") setExecPay(d.id, Number(d.change));
     if (d.act === "agree") {
@@ -174,30 +174,26 @@ function staffTypes(baseId, jobId) {
   return [...new Set([...Object.keys(needs), ...Object.keys(staffGroup(baseId, jobId).n), ...coming])].sort();
 }
 
-function stars(skill) { return "★".repeat(skill) + "☆".repeat(5 - skill); }
-
 function renderStaffExecs(s) {
-  const bonusText = (job, skill) => job.effect((Math.round(job.perStar * skill * 1000) / 10).toString());
+  const country = countryName(AIRPORT_BY_ID[staffHq()].country);
   setHtmlIfChanged(document.getElementById("staff-execs"), `
     <h3>Top managers</h3>
-    <p class="hint">One person for each job. More stars means a bigger effect and higher pay. New candidates apply every ${STAFF.candidateDays} days.</p>
+    <p class="hint">One person for each role, at your head office. ${execsNeeded()
+      ? "While a role is empty, the teams it leads are less satisfied."
+      : `You lead a small airline yourself. From ${STAFF.execFromPlanes} aircraft your teams expect these roles to be filled.`}</p>
     <div class="card-list">${STAFF_EXECS.map(job => {
-      const exec = s.execs[job.id];
-      if (exec) {
-        return `<div class="aircraft-card st-card"><h3>${job.title}</h3>
-          <p class="ac-status"><strong>${escapeHtml(exec.name)}</strong> <span class="st-stars">${stars(exec.skill)}</span><br>${bonusText(job, exec.skill)}</p>
-          ${satisfactionBar(exec.sat)}
-          <div class="specs"><span>Pay</span><span>${usd(exec.ask * exec.pay)} a year (${pct(exec.pay)})</span></div>
-          <div class="card-buttons">
-            <button data-act="exec-pay" data-id="${job.id}" data-change="-0.05" ${exec.pay <= STAFF.payMin ? "disabled" : ""}>Pay -5%</button>
-            <button data-act="exec-pay" data-id="${job.id}" data-change="0.05" ${exec.pay >= STAFF.payMax ? "disabled" : ""}>Pay +5%</button>
-            <button data-act="exec-fire" data-id="${job.id}">Let go (${usd(execSeverance(exec))})</button>
-          </div></div>`;
-      }
-      const list = s.candidates.list.map((c, index) => ({ c, index })).filter(x => x.c.job === job.id);
-      return `<div class="aircraft-card st-card"><h3>${job.title}</h3>
-        ${list.map(({ c, index }) => `<div class="al-row st-candidate"><span><strong>${escapeHtml(c.name)}</strong> <span class="st-stars">${stars(c.skill)}</span><br>
-          ${usd(c.ask)} a year<br><small>${bonusText(job, c.skill)}</small></span><button data-act="exec-hire" data-id="${index}">Hire</button></div>`).join("")}
+      const exec = s.execs[job.id], starts = s.execsComing[job.id], normal = execNormalPay(job.id);
+      const status = exec ? "Employed" : starts ? `Starts ${formatStamp(starts)}` : "Empty";
+      return `<div class="aircraft-card st-card">
+        <h3>${job.title} <small class="${!exec && !starts && execsNeeded() ? "row-bad" : ""}">${status}</small></h3>
+        <p class="ac-status">Leads: ${job.leads.map(id => STAFF_JOB[id].name.toLowerCase()).join(", ")}</p>
+        ${exec ? satisfactionBar(exec.sat) : ""}
+        <div class="specs"><span>${exec ? "Pay" : `Normal pay in ${escapeHtml(country)}`}</span><span>${exec ? `${usd(normal * exec.pay)} a year (${pct(exec.pay)})` : `${usd(normal)} a year`}</span></div>
+        ${exec ? `<div class="card-buttons">
+          <button data-act="exec-pay" data-id="${job.id}" data-change="-0.05" ${exec.pay <= STAFF.payMin ? "disabled" : ""}>Pay -5%</button>
+          <button data-act="exec-pay" data-id="${job.id}" data-change="0.05" ${exec.pay >= STAFF.payMax ? "disabled" : ""}>Pay +5%</button>
+          <button data-act="exec-fire" data-id="${job.id}">Let go (${usd(execSeverance(job.id))})</button></div>`
+        : starts ? "" : `<div class="card-buttons"><button data-act="exec-hire" data-id="${job.id}" ${state.money < STAFF.execHireCost ? "disabled" : ""}>Hire (${usd(STAFF.execHireCost)})</button></div>`}
       </div>`;
     }).join("")}</div>`);
 }
