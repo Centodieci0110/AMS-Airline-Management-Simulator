@@ -55,7 +55,11 @@ const STAFF = {
   transferCost: 8000, transferHours: 24,     // moving to another base
 
   startSatisfaction: 70,
-  candidateDays: 7,               // new people apply for the top jobs this often
+
+  // ----- Top managers -----
+  execFromPlanes: 10,             // with fewer aircraft than this you lead the airline yourself and need no top managers
+  execHireCost: 20000, execHireHours: 72,
+  satNoExec: 5,                   // an empty top job makes the teams below it this many points less satisfied
 };
 
 // ----- The jobs -----
@@ -98,15 +102,16 @@ const STAFF_JOBS = [
 // Pilots of bigger aircraft earn more
 const PILOT_PAY_BY_CATEGORY = { "Turboprop": 0.65, "Regional jet": 0.75, "Narrowbody": 1, "Widebody": 1.3 };
 
-// ----- The top managers: one person each -----
-// Every skill star (1 to 5) is worth "perStar".
+// ----- The top managers: one person each, at your head office -----
+// pay: normal pay per year in a country as rich as the USA. leads: the jobs this person is responsible for.
+const STAFF_EXEC_RICH = 0.35;   // how much their pay follows how rich the country is (see "rich" above)
 const STAFF_EXECS = [
-  { id: "ops",   title: "Operations Director", pay: 260000, perStar: 0.03,  effect: p => `${p}% fewer ground and air traffic control delays` },
-  { id: "pilot", title: "Chief Pilot",         pay: 250000, perStar: 0.01,  effect: p => `Crews can fly ${p}% more hours` },
-  { id: "tech",  title: "Technical Director",  pay: 220000, perStar: 0.03,  effect: p => `${p}% fewer technical faults` },
-  { id: "sales", title: "Commercial Director", pay: 260000, perStar: 0.006, effect: p => `${p}% more passengers` },
-  { id: "hr",    title: "HR Director",         pay: 180000, perStar: 0.05,  effect: p => `Hiring is ${p}% quicker and everybody is a bit more satisfied` },
-  { id: "cfo",   title: "Finance Director",    pay: 240000, perStar: 0.01,  effect: p => `${p}% lower landing fees` },
+  { id: "ops",   title: "Operations Director", pay: 260000, leads: ["ground", "dispatcher"] },
+  { id: "pilot", title: "Chief Pilot",         pay: 250000, leads: ["captain", "fo", "cabin"] },
+  { id: "tech",  title: "Technical Director",  pay: 220000, leads: ["mechanic"] },
+  { id: "sales", title: "Commercial Director", pay: 260000, leads: ["sales"] },
+  { id: "hr",    title: "HR Director",         pay: 180000, leads: ["manager"] },
+  { id: "cfo",   title: "Finance Director",    pay: 240000, leads: ["office"] },
 ];
 
 // ----- How rich each country is: income per person in $ per year -----
@@ -195,12 +200,3 @@ const TYPE_FAMILIES = [
   [/Metro/, "Metroliner"], [/Dornier 228/, "Dornier 228"], [/328JET/, "Dornier 328JET"], [/Dornier 328/, "Dornier 328"],
   [/L1011/, "L-1011"], [/Saab 340/, "Saab 340"], [/Saab 2000/, "Saab 2000"],
 ];
-
-// Made-up people for the top jobs
-const STAFF_FIRST_NAMES = ["Ingrid", "Lars", "Maya", "Tomas", "Elena", "Omar", "Priya", "Jonas", "Sofia", "Kenji", "Amara", "Piotr",
-  "Lucia", "Henrik", "Nadia", "Mateo", "Astrid", "Samir", "Clara", "Viktor", "Aisha", "Marek", "Freya", "Diego", "Hana", "Oskar",
-  "Leila", "Andrei", "Marta", "Emil", "Yuki", "Rafael", "Signe", "Tariq", "Julia", "Nils", "Zara", "Pavel", "Camille", "Ravi"];
-const STAFF_LAST_NAMES = ["Berg", "Novak", "Silva", "Haddad", "Lindqvist", "Tanaka", "Okafor", "Kowalski", "Moreau", "Sharma", "Jansen",
-  "Ferrari", "Kaya", "Nilsen", "Santos", "Petrov", "Weber", "Costa", "Ozols", "Kim", "Dahl", "Rossi", "Mensah", "Horvat", "Larsen",
-  "Ruiz", "Kazlauskas", "Ito", "Farah", "Virtanen", "Dubois", "Popescu", "Hansen", "Chen", "Mendez", "Vogel", "Rahman", "Strand",
-  "Murphy", "Saar"];

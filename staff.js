@@ -10,7 +10,7 @@
 //       pay = compared with the normal pay there (1 = normal), sat = satisfaction 0-100,
 //       n = people, h = flying hours they have left. Jobs without an aircraft type use the type "all".
 //   coming: [{ base, job, type, n, atMs, how }]    people who start later (hired, promoted, moved)
-//   execs: { ops: { name, skill, ask, pay, sat } }, candidates: { day, list }, bonusMs, events: [{ ms, text, bad }]
+//   execs: { ops: { pay, sat } }, execsComing: { cfo: 1799025264488 (start) }, bonusMs, events: [{ ms, text, bad }]
 // }
 // A flying plane remembers its crew in plane.crew = { base, type, captain, fo, cabin }.
 
@@ -89,15 +89,21 @@ function groupDailyCost(baseId, jobId, pay) {
   return wages * (pay || group.pay) * (1 + employerCost(country)) / 365;
 }
 
-function execDailyCost(exec) {
-  return exec.ask * exec.pay * (1 + employerCost(AIRPORT_BY_ID[staffHq()].country)) / 365;
+function execNormalPay(id) {
+  const income = COUNTRY_INCOME[AIRPORT_BY_ID[staffHq()].country] || COUNTRY_INCOME_DEFAULT;
+  const pay = STAFF_EXECS.find(e => e.id === id).pay;
+  return Math.round(pay * Math.pow(income / COUNTRY_INCOME.US, STAFF_EXEC_RICH) / 1000) * 1000;
+}
+
+function execDailyCost(id, exec) {
+  return execNormalPay(id) * exec.pay * (1 + employerCost(AIRPORT_BY_ID[staffHq()].country)) / 365;
 }
 
 function staffDailyCost() {
   if (!state.staff) return 0;
   let sum = 0;
   eachGroup((group, baseId, jobId) => { if (AIRPORT_BY_ID[baseId]) sum += groupDailyCost(baseId, jobId); });
-  Object.values(state.staff.execs).forEach(exec => { sum += execDailyCost(exec); });
+  Object.keys(state.staff.execs).forEach(id => { sum += execDailyCost(id, state.staff.execs[id]); });
   return Math.round(sum);
 }
 
@@ -276,7 +282,7 @@ function calculateStaffNeeds() {
     countPlane(plane, order.airportId, [{ block, perDay, from: order.airportId }, { block, perDay, from: null }]);
   });
 
-  const perPerson = STAFF.crewHoursPerYear / 365 * (1 + execBonus("pilot"));
+  const perPerson = STAFF.crewHoursPerYear / 365;
   Object.keys(sets).forEach(key => {
     const [baseId, jobId, type] = key.split("|");
     const n = Math.max(sets[key], Math.ceil((exact[key] || 0) / perPerson - 0.001));
@@ -331,7 +337,7 @@ function staffInfo() {
     satisfaction += groupCount(group) * group.sat;
   });
   const service = people ? satisfaction / people : STAFF.satNormal;
-  info.demand = (1 + (service - STAFF.satNormal) * 0.0009) * (1 + execBonus("sales")) *
+  info.demand = (1 + (service - STAFF.satNormal) * 0.0009) *
     (info.sales < 1 ? 0.92 + 0.08 * info.sales : 1 + 0.04 * (info.sales - 1));
   return info;
 }
@@ -362,21 +368,16 @@ function staffShortages() {
 }
 
 // ---------- What the staff change in the rest of the game ----------
-function execBonus(id) {
-  const exec = state.staff && state.staff.execs[id];
-  return exec ? exec.skill * STAFF_EXECS.find(e => e.id === id).perStar : 0;
-}
 function staffDemandFactor() { return state.staff ? staffInfo().demand : 1; }                         // demand.js
-function staffLandingFeeFactor() { return 1 - execBonus("cfo"); }                                     // logic.js
 function staffGroundDelayFactor(airportId) {                                                          // delays.js
   const filled = state.staff && state.hubs[airportId] ? staffInfo().ground[airportId] : 1;
-  return (1 + 3 * (1 - filled)) * (1 - execBonus("ops"));
+  return 1 + 3 * (1 - filled);
 }
 function staffAtcDelayFactor() {
-  return state.staff ? (1 + 1.5 * (1 - staffInfo().dispatcher)) * (1 - execBonus("ops")) : 1;
+  return state.staff ? 1 + 1.5 * (1 - staffInfo().dispatcher) : 1;
 }
 function mechanicsFilled(plane) { return state.staff ? staffInfo().mechanic[ensureCrewBase(plane)] ?? 1 : 1; }
-function staffFaultFactor(plane) { return (2 - mechanicsFilled(plane)) * (1 - execBonus("tech")); }   // delays.js, maintenance.js
+function staffFaultFactor(plane) { return 2 - mechanicsFilled(plane); }   // delays.js, maintenance.js
 function staffCheckTimeFactor(plane) { return 2 - mechanicsFilled(plane); }                           // maintenance.js
 
 // ---------- Satisfaction and quitting ----------
@@ -391,7 +392,8 @@ function satisfactionTarget(baseId, jobId, pay) {
   const filled = needed ? Math.min(1, groupCount(group) / needed) : 1;
   add("Too much work", -(1 - filled) * STAFF.satShortage);
   add("Too few managers", -(1 - staffInfo().manager) * STAFF.satNoManagers);
-  add("HR Director", execBonus("hr") * 20);
+  const leader = STAFF_EXECS.find(e => e.leads.includes(jobId));
+  if (execsNeeded() && !state.staff.execs[leader.id]) add(`No ${leader.title}`, -STAFF.satNoExec);
   if (state.money < -overdraftLimit()) add("Worried about the company's money", -STAFF.satUnpaid);
   const target = parts.reduce((sum, part) => sum + part[1], 0);
   return { target: Math.max(0, Math.min(100, target)), parts };
@@ -437,7 +439,7 @@ function hireHours(baseId, jobId, n) {
   const many = 1 + 0.5 * Math.max(0, (n + comingCount(baseId, jobId)) / easy - 1);
   const pay = Math.pow(staffGroup(baseId, jobId).pay, 1.5);
   const office = 2 - staffInfo().office;
-  return Math.max(4, Math.min(21 * 24, job.hireHours * Math.min(4, many) / pay * office * (1 - execBonus("hr"))));
+  return Math.max(4, Math.min(21 * 24, job.hireHours * Math.min(4, many) / pay * office));
 }
 
 function comeLater(baseId, jobId, type, n, hours, how) {
@@ -586,43 +588,33 @@ function checkStrikes() {
 }
 
 // ---------- Top managers ----------
-function makeCandidates() {
-  const country = AIRPORT_BY_ID[staffHq()].country;
-  const rich = Math.pow((COUNTRY_INCOME[country] || COUNTRY_INCOME_DEFAULT) / COUNTRY_INCOME.US, 0.35);
-  const pick = list => list[Math.floor(Math.random() * list.length)];
-  const list = [];
-  STAFF_EXECS.forEach(job => {
-    for (let i = 0; i < 3; i++) {
-      const skill = 1 + Math.floor(Math.random() * 5);
-      list.push({
-        job: job.id, name: `${pick(STAFF_FIRST_NAMES)} ${pick(STAFF_LAST_NAMES)}`, skill: skill,
-        ask: Math.round(job.pay * rich * (0.5 + 0.2 * skill) * randomBetween(0.85, 1.15) / 1000) * 1000,
-      });
-    }
-  });
-  state.staff.candidates = { day: Math.floor(state.clockMs / DAY_MS), list: list };
+// A small airline is led by you. From STAFF.execFromPlanes aircraft the teams expect a director.
+function execsNeeded() { return state.planes.length >= STAFF.execFromPlanes; }
+
+function missingExecs() {
+  return execsNeeded() ? STAFF_EXECS.filter(e => !state.staff.execs[e.id] && !state.staff.execsComing[e.id]).map(e => e.id) : [];
 }
 
-function hireExec(index) {
+function hireExec(id) {
   const s = state.staff;
-  const person = s.candidates.list[index];
-  if (!person || s.execs[person.job]) return;
-  s.execs[person.job] = { name: person.name, skill: person.skill, ask: person.ask, pay: 1, sat: 75 };
-  s.candidates.list = s.candidates.list.filter(c => c !== person);
-  staffEvent(`${person.name} is the new ${STAFF_EXECS.find(e => e.id === person.job).title}`);
-  staffChanged();
+  if (s.execs[id] || s.execsComing[id]) return "This job is already filled.";
+  if (state.money < STAFF.execHireCost) return `Recruiting costs $${STAFF.execHireCost.toLocaleString()}.`;
+  payStaffCost(STAFF.execHireCost);
+  s.execsComing[id] = Math.round(state.clockMs + STAFF.execHireHours * HOUR_MS);
+  return "";
 }
 
-function execSeverance(exec) {
-  return Math.round(exec.ask * exec.pay / 12 * severanceMonths(AIRPORT_BY_ID[staffHq()].country));
+function execSeverance(id) {
+  const exec = state.staff.execs[id];
+  return Math.round(execNormalPay(id) * exec.pay / 12 * severanceMonths(AIRPORT_BY_ID[staffHq()].country));
 }
 
 function fireExec(id) {
   const exec = state.staff.execs[id];
   if (!exec) return;
-  payStaffCost(execSeverance(exec));
+  payStaffCost(execSeverance(id));
   delete state.staff.execs[id];
-  staffEvent(`${exec.name} (${STAFF_EXECS.find(e => e.id === id).title}) was let go`, true);
+  staffEvent(`Your ${STAFF_EXECS.find(e => e.id === id).title} was let go`, true);
   staffChanged();
 }
 
@@ -644,7 +636,7 @@ function processStaff() {
   s.lastMs = now;
 
   // Crews rest: they slowly get flying hours back
-  const perHour = STAFF.crewHoursPerYear / 365 / 24 * (1 + execBonus("pilot"));
+  const perHour = STAFF.crewHoursPerYear / 365 / 24;
   Object.values(s.groups).forEach(jobs => CREW_JOBS.forEach(id => {
     const group = jobs[id];
     if (!group) return;
@@ -660,6 +652,13 @@ function processStaff() {
     staffEvent(`${plural(STAFF_JOB[c.job], c.n)}${STAFF_JOB[c.job].pilot ? ` for the ${c.type}` : ""} started at ${baseCode(baseId)}`);
     staffChanged();
   }
+  Object.keys(s.execsComing).forEach(id => {
+    if (s.execsComing[id] > now) return;
+    delete s.execsComing[id];
+    s.execs[id] = { pay: 1, sat: STAFF.satNormal };
+    staffEvent(`Your new ${STAFF_EXECS.find(e => e.id === id).title} started`);
+    staffChanged();
+  });
   checkStrikes();
 
   const day = Math.floor(now / DAY_MS);
@@ -710,19 +709,22 @@ function staffDay(days) {
 
   Object.keys(s.execs).forEach(id => {
     const exec = s.execs[id];
-    const target = STAFF.satNormal + 5 + (exec.pay < 1 ? (exec.pay - 1) * STAFF.satPerUnderpay : (exec.pay - 1) * STAFF.satPerOverpay);
+    const target = STAFF.satNormal + (exec.pay < 1 ? (exec.pay - 1) * STAFF.satPerUnderpay : (exec.pay - 1) * STAFF.satPerOverpay);
     exec.sat += (target - exec.sat) * move;
     if (Math.random() < quitRate(exec.sat) * days / 365) {
       delete s.execs[id];
-      staffEvent(`${exec.name}, your ${STAFF_EXECS.find(e => e.id === id).title}, quit`, true);
-      toastError("A top manager quit", `${exec.name}, your ${STAFF_EXECS.find(e => e.id === id).title}, has left the airline.`);
+      const title = STAFF_EXECS.find(e => e.id === id).title;
+      staffEvent(`Your ${title} quit`, true);
+      toastError("A top manager quit", `Your ${title} has left the airline.`);
+      if (s.auto !== "off") hireExec(id);
     }
   });
 
-  const day = Math.floor(state.clockMs / DAY_MS);
-  if (day - s.candidates.day >= STAFF.candidateDays || day < s.candidates.day) makeCandidates();
   staffChanged();
-  if (s.auto === "full") hireAllNeeded();
+  if (s.auto === "full") {
+    hireAllNeeded();
+    missingExecs().forEach(hireExec);
+  }
 
 }
 
@@ -734,7 +736,7 @@ function inFuture(ms) { return Boolean(ms && state.clockMs < ms); }
 function createStaff(isOldGame) {
   state.staff = {
     auto: "replace", day: Math.floor(state.clockMs / DAY_MS), lastMs: state.clockMs,
-    groups: {}, coming: [], execs: {}, candidates: { day: 0, list: [] }, bonusMs: null, events: [],
+    groups: {}, coming: [], execs: {}, execsComing: {}, bonusMs: null, events: [],
   };
   if (isOldGame) {
     state.planes.forEach(plane => {
@@ -762,7 +764,7 @@ function createStaff(isOldGame) {
       if (STAFF_JOB[jobId].crew) group.h[type] = n * STAFF.hoursBankPerPerson;
     });
   }));
-  makeCandidates();
+  if (execsNeeded()) STAFF_EXECS.forEach(e => { state.staff.execs[e.id] = { pay: 1, sat: STAFF.startSatisfaction }; });
   staffEvent(isOldGame ? `Your airline now has staff: ${staffCount().toLocaleString()} people joined for free` : "Your first crew is ready to fly");
   staffChanged();
 }
@@ -776,9 +778,12 @@ function startStaff(isOldGame) {
   }
   s.events = Array.isArray(s.events) ? s.events : [];
   s.execs = s.execs || {};
+  s.execsComing = s.execsComing || {};
+  // The first version had top managers with names and skills: they stay in their job as normal employees
+  Object.keys(s.execs).forEach(id => { s.execs[id] = { pay: s.execs[id].pay, sat: s.execs[id].sat }; });
+  delete s.candidates;
   s.lastMs = Number.isFinite(s.lastMs) ? s.lastMs : state.clockMs;
   s.day = Number.isFinite(s.day) ? s.day : Math.floor(state.clockMs / DAY_MS);
-  if (!s.candidates) makeCandidates();
   Object.keys(s.groups).forEach(id => { if (!state.hubs[id]) moveBaseStaff(id); });
   onDuty = null;
   staffChanged();

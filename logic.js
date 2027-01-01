@@ -546,7 +546,7 @@ function destinationAirport(plane) {
 function landingFee(plane, airport) {
   const fee = CONFIG.landingFeePerAirportSize * (airport.size || 1) +
               CONFIG.landingFeePerSeat * plane.seats;
-  return Math.round(fee * hubFeeFactor(airport.id) * staffLandingFeeFactor());
+  return Math.round(fee * hubFeeFactor(airport.id));
 }
 
 // The passengers who could board this plane now, per class
